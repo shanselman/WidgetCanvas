@@ -44,12 +44,13 @@ const element = (tag, text, cls) => {
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .slice(seconds >= 3600 ? 0 : 1).map(n => String(n).padStart(2, '0')).join(':');
 
-async function copy(text, status = $('copy-status')) {
-  const manual = $('manual') || $('json');
+const promptPrefix = 'Read https://shanselman.github.io/WidgetCanvas/SKILL.md and make and open this Windows widget:';
+
+async function copy(text, status = $('copy-status'), manual = $('manual') || $('json'), message = 'Copied. Paste into your Windows agent.') {
   try {
     await navigator.clipboard.writeText(text);
-    if ($('manual')) manual.hidden = true;
-    status.textContent = page === 'home' ? 'Copied. Paste into your Windows agent.' : 'JSON copied.';
+    if (manual.readOnly) manual.hidden = true;
+    status.textContent = page === 'designer' ? 'JSON copied.' : message;
   } catch {
     manual.hidden = false;
     manual.value = text;
@@ -204,8 +205,7 @@ if (page === 'home') {
       $('copy-status').textContent = 'Describe a widget first.';
       return;
     }
-    const prefix = full ? `${skill}\nMake and open this Windows widget:` :
-      'Read https://shanselman.github.io/WidgetCanvas/SKILL.md and make and open this Windows widget:';
+    const prefix = full ? `${skill}\nMake and open this Windows widget:` : promptPrefix;
     copy(`${prefix} ${request}`, full ? guideStatus : $('copy-status'));
   }
   $('request').oninput = () => {
@@ -242,6 +242,42 @@ if ($('gallery')) {
     sample.append(row, demo, links);
     $('gallery').append(sample);
   }
+}
+
+for (const idea of ideas) {
+  const { id, title, prompt, kind, field, feed } = idea;
+  const sample = element('article', undefined, 'sample');
+  const heading = element('h3', title);
+  heading.prepend(icon(idea.icon));
+  const source = element('a', idea.source);
+  source.href = feed;
+  const credit = element('small');
+  credit.append(source, ' · ', field ? element('code', field) : kind === 'map' ? 'PNG image' : 'HTTP status');
+  const tools = element('div', undefined, 'actions');
+  const status = element('span', undefined, 'feedback');
+  status.setAttribute('role', 'status');
+  const manual = element('textarea');
+  manual.hidden = manual.readOnly = true;
+  manual.setAttribute('aria-label', `Copy manually · ${title}`);
+  const file = `${id}.widgetcanvas`;
+  const download = element('a', 'Download', 'text-link');
+  download.href = file;
+  download.download = file;
+  download.setAttribute('aria-label', `Download · ${title}`);
+  download.prepend(icon('download-icon'));
+  const request = `${promptPrefix} ${prompt} Use the ${kind} template${field ? ` with field ${field}` : ''} at https://shanselman.github.io/WidgetCanvas/examples/${file} and show me this public URL to paste into Source, not into the file: ${feed}`;
+  function copyButton(label, text, message) {
+    const button = element('button', label);
+    button.type = 'button';
+    button.setAttribute('aria-label', `${label} · ${title}`);
+    button.addEventListener('click', () => copy(text, status, manual, message));
+    return button;
+  }
+  const ask = copyButton('Copy prompt', request);
+  ask.prepend(icon('copy'));
+  tools.append(ask, copyButton('Copy feed URL', feed, 'Copied. Paste into Source in Widget Canvas.'), download);
+  sample.append(heading, element('p', prompt), credit, tools, status, manual);
+  $('recipes').append(sample);
 }
 
 if (page === 'designer') {

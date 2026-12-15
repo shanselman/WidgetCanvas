@@ -21,6 +21,19 @@ for (const key of ['timer', 'departure', 'status', 'glucose', 'map', 'json', 'no
   write(`examples/${key}.json`, raw);
   write(`examples/${key}.widgetcanvas`, raw);
 }
+const ideas = JSON.parse(read('site/ideas.json'));
+const ids = new Set(Object.keys(examples));
+for (const { feed, prompt, icon, link, ...widget } of ideas) {
+  const url = new URL(feed);
+  if (url.protocol !== 'https:' || url.username || url.password || url.hash || !prompt || !icon || ids.has(widget.id))
+    throw new Error(`Invalid or duplicate idea: ${widget.id}`);
+  ids.add(widget.id);
+  const card = structuredClone(examples[widget.kind].card);
+  if (link) card.actions.push({ type: 'Action.OpenUrl', ...link });
+  const raw = JSON.stringify({ version: 2, ...widget, card }, null, 2);
+  validate(raw);
+  write(`examples/${widget.id}.widgetcanvas`, raw);
+}
 const safeJSON = data => JSON.stringify(data).replaceAll('<', '\\u003c');
 const map = readFileSync(join(repo, 'src/WidgetHost/Assets/Map.png')).toString('base64');
 const icon = readFileSync(join(repo, 'src/WidgetHost/Assets/Square44x44Logo.scale-200.png')).toString('base64');
@@ -44,7 +57,7 @@ for (const [page, title] of Object.entries({
     .replace('{{icons}}', () => read('site/icons.svg'))
     .replace('{{landscape}}', () => read('site/landscape.svg'))
     .replaceAll('{{root}}', path ? '../' : './')
-    .replace('{{code}}', () => script);
+    .replace('{{code}}', () => `const ideas = ${safeJSON(page === 'examples' ? ideas : [])};\n${script}`);
   write(`${path}index.html`, html);
 }
 console.log(`Built Widget Canvas Pages in ${out}`);

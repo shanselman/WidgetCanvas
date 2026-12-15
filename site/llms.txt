@@ -8,6 +8,7 @@
 - [Widget configuration schema](https://shanselman.github.io/WidgetCanvas/schema.json): Version 2 runtime settings and Adaptive Card envelope.
 - [Designer](https://shanselman.github.io/WidgetCanvas/designer/): Browser-only validation and sample preview.
 - [Setup and downloads](https://shanselman.github.io/WidgetCanvas/#install): Windows app and installation instructions.
+- [12 widget ideas](https://shanselman.github.io/WidgetCanvas/examples/#ideas): Eight downloadable widgets with public feeds, plus four concepts that need new integrations. Connect addresses locally in Source.
 
 ## Examples (JSON)
 

@@ -1,6 +1,34 @@
 <div class="intro">
   <h1>Widget gallery</h1>
-  <p>Open a widget in the designer or download it for <a href="../#install">Widget Canvas</a>. Previews use sample data.</p>
+  <p>Download a widget for <a href="../#install">Widget Canvas</a> or <a href="#ideas">try 12 more ideas</a> with your agent. Previews use sample data.</p>
 </div>
 <div id="gallery" class="gallery"></div>
 <noscript>Enable JavaScript to see previews, or <a href="https://github.com/shanselman/WidgetCanvas/tree/main/examples">browse the JSON files on GitHub</a>.</noscript>
+
+<section class="featured" id="ideas" aria-labelledby="ideas-title">
+  <div class="section-head">
+    <h2 id="ideas-title">Eight widgets you can connect today</h2>
+    <a class="text-link" href="https://github.com/shanselman/WidgetCanvas/blob/main/docs/ideas.md">Sources and usage notes <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+  </div>
+  <p>Copy a prompt for your agent or double-click a downloaded widget. Choose <strong>Add to desktop</strong>, then <strong>Copy feed URL</strong> here and paste it into <strong>Source</strong> in the app.</p>
+  <div class="gallery ideas" id="recipes"></div>
+</section>
+
+<section class="featured" aria-labelledby="future-title">
+  <h2 id="future-title">Four ideas that need a new connection</h2>
+  <p>These live feeds aren’t supported yet. Here’s what you can do in the meantime.</p>
+  <div class="settings" id="concepts">
+    <article class="setting">
+      <div><h3>Movie night</h3><p>Set a <a href="../designer/?example=timer">leave-by timer</a> and link to <a href="https://www.fandango.com/movietimes">showtimes</a>. Automatic listings need a licensed feed and local screening times.</p></div>
+    </article>
+    <article class="setting">
+      <div><h3>How’s my commute?</h3><p>Start with a <a href="../designer/?example=map">city map</a>. A live ETA needs traffic data and a way to pick a route. Keep home and work addresses private.</p></div>
+    </article>
+    <article class="setting">
+      <div><h3>Rivian battery</h3><p>Check the charge sensor in <a href="https://github.com/bretterer/home-assistant-rivian">Home Assistant’s community integration</a>. A read-only widget needs a private, authenticated connection. Never paste a token into a widget or prompt.</p></div>
+    </article>
+    <article class="setting">
+      <div><h3>One headline, no news feed</h3><p>Make a <a href="../designer/?example=note">note</a> that links to your favorite publication. Picking the newest headline from a feed like <a href="https://feeds.npr.org/1001/rss.xml">NPR’s</a> needs an RSS reader.</p></div>
+    </article>
+  </div>
+</section>

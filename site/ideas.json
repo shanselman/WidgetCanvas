@@ -1,0 +1,59 @@
+[
+  {
+    "id": "portland-weather", "title": "Portland temperature (°F)", "kind": "json", "icon": "sun",
+    "prompt": "Show the temperature in Portland, Oregon, in °F. Put the last check time below it.",
+    "source": "Open-Meteo", "caption": "°F · Weather by Open-Meteo",
+    "field": "current.temperature_2m",
+    "feed": "https://api.open-meteo.com/v1/forecast?latitude=45.52&longitude=-122.68&current=temperature_2m&temperature_unit=fahrenheit"
+  },
+  {
+    "id": "portland-air", "title": "Portland air quality", "kind": "json", "icon": "wind",
+    "prompt": "Show the modeled US air quality index for Portland, Oregon. Credit CAMS and Open-Meteo.",
+    "source": "CAMS / Open-Meteo", "caption": "Modeled US AQI · CAMS and Open-Meteo",
+    "field": "current.us_aqi",
+    "feed": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.52&longitude=-122.68&current=us_aqi"
+  },
+  {
+    "id": "aurora-watch", "title": "Aurora watch", "kind": "json", "icon": "moon",
+    "prompt": "Show NOAA’s geomagnetic storm level from G0 to G5. It’s a storm indicator, not a local visibility forecast.",
+    "source": "NOAA Space Weather", "caption": "NOAA G scale · 0 quiet, 5 extreme",
+    "field": "0.G.Scale",
+    "feed": "https://services.swpc.noaa.gov/products/noaa-scales.json"
+  },
+  {
+    "id": "earthquakes", "title": "Earthquakes in the last 24 hours", "kind": "json", "icon": "quake",
+    "prompt": "Count earthquakes of magnitude 2.5 or greater worldwide in the past day using the USGS feed.",
+    "source": "USGS", "caption": "Magnitude 2.5+ worldwide · USGS",
+    "field": "metadata.count",
+    "feed": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson"
+  },
+  {
+    "id": "dollar-euro", "title": "Dollars to euros", "kind": "json", "icon": "exchange",
+    "prompt": "Show how many euros one US dollar buys at the latest Frankfurter reference rate.",
+    "source": "Frankfurter", "caption": "EUR per USD · Frankfurter reference rate",
+    "field": "rate",
+    "feed": "https://api.frankfurter.dev/v2/rate/USD/EUR"
+  },
+  {
+    "id": "github-status", "title": "Is GitHub down?", "kind": "json", "icon": "status",
+    "prompt": "Show GitHub’s current service status in big type with a button to open the incident history.",
+    "source": "GitHub Status", "caption": "GitHub service status",
+    "field": "status.description",
+    "feed": "https://www.githubstatus.com/api/v2/status.json",
+    "link": { "title": "Incident history", "url": "https://www.githubstatus.com/history" }
+  },
+  {
+    "id": "connection-check", "title": "Connection check", "kind": "status", "icon": "desktop",
+    "prompt": "Show the HTTP response and the last check time. Expect 204; a different code alone doesn’t prove an outage.",
+    "source": "Google connectivity check",
+    "feed": "https://connectivitycheck.gstatic.com/generate_204"
+  },
+  {
+    "id": "atlantic-outlook", "title": "Atlantic tropical outlook", "kind": "map", "icon": "map",
+    "prompt": "Show the National Hurricane Center’s two-day Atlantic outlook image, with links to the forecast and Miami on the map.",
+    "source": "National Hurricane Center", "caption": "Atlantic outlook · NOAA National Hurricane Center",
+    "latitude": 25.76, "longitude": -80.19,
+    "feed": "https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png",
+    "link": { "title": "Forecast", "url": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc" }
+  }
+]

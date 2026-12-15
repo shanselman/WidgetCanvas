@@ -21,6 +21,6 @@ Replace the timer with your own idea. Your agent checks for Widget Canvas, guide
 
 For live widgets, **Source** is where you connect an address. Keep private URLs and credentials out of prompts and shared files. Use **Export** to give a friend the design without your connection.
 
-**[Copy a prompt](https://shanselman.github.io/WidgetCanvas/) · [Gallery](https://shanselman.github.io/WidgetCanvas/examples/) · [12 widget ideas](docs/ideas.md) · [Current setup](https://shanselman.github.io/WidgetCanvas/#install)**
+**[Copy a prompt](https://shanselman.github.io/WidgetCanvas/) · [Gallery](https://shanselman.github.io/WidgetCanvas/examples/) · [12 widget ideas](https://shanselman.github.io/WidgetCanvas/examples/#ideas) · [Current setup](https://shanselman.github.io/WidgetCanvas/#install)**
 
 For developers: [Build and authoring guide](docs/guide.md) · [Designer](https://shanselman.github.io/WidgetCanvas/designer/) · [Schema](schema/widget.schema.json) · [Signing and releases](docs/signing.md)

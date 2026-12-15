@@ -1,8 +1,8 @@
 # A dozen widgets to try
 
-Start with `Read https://shanselman.github.io/WidgetCanvas/SKILL.md and make and open…` followed by your idea. A tool-enabled agent can create the file on Windows. For live data, choose **Source** in Widget Canvas and supply a permitted HTTPS address locally. Check the service's terms and attribution requirements.
+The [gallery](https://shanselman.github.io/WidgetCanvas/examples/#ideas) has a ready-to-open file, a one-line prompt and a **Copy feed URL** button for each of the first eight ideas. Choose **Add to desktop**, then paste the address into **Source** in Widget Canvas. Check the service's terms and attribution requirements.
 
-## One public source, one useful number
+## Eight public feeds you can use today
 
 | Finish the prompt with… | Source and kind |
 | --- | --- |
@@ -19,7 +19,7 @@ Start with `Read https://shanselman.github.io/WidgetCanvas/SKILL.md and make and
 
 ## Ideas that need more than a single JSON value
 
-These work as shortcuts today. The live integrations below are ideas, not shipping features.
+The live integrations below are ideas, not shipping features.
 
 9. **Movie night.** Start with a leave-by timer and [Showtimes](https://www.fandango.com/movietimes) button. Live local screenings would need a licensed listing feed, array selection and local time formatting.
 10. **Commute.** Start with a city map. A [traffic-aware travel time](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) needs authorized routing data and support for route arrays. Don't share home or work coordinates.
