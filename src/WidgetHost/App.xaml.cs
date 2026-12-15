@@ -14,9 +14,12 @@ public partial class App : Application
         UnhandledException += (_, e) => Log(e.Exception);
     }
 
-    private static void Log(Exception error) =>
+    private static void Log(Exception error)
+    {
+        var message = error is Microsoft.UI.Xaml.Markup.XamlParseException ? error.Message : "";
         File.WriteAllText(Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "last-error.txt"),
-            $"{error.GetType().Name} (0x{error.HResult:X8})\n{error.StackTrace}");
+            $"{error.GetType().Name} (0x{error.HResult:X8})\n{message}\n{error.StackTrace}");
+    }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {

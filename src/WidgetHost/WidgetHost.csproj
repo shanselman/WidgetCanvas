@@ -69,6 +69,15 @@
     <ProjectReference Include="..\WidgetCore\WidgetCore.csproj" />
   </ItemGroup>
 
+  <!-- The self-contained SDK copies its PRI files beside the app. Packaged XAML
+       also needs those resource maps indexed in the application's resources.pri. -->
+  <Target Name="IncludeAppLocalWinUIResources" AfterTargets="_ComputeInputPriFiles"
+          Condition="'$(WindowsAppSDKSelfContained)' == 'true'">
+    <ItemGroup>
+      <_PriFile Include="@(MicrosoftWindowsAppSDKFilesRes)" Exclude="@(_PriFile)" />
+    </ItemGroup>
+  </Target>
+
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
     Explorer "Package and Publish" context menu entry to be enabled for this project even if

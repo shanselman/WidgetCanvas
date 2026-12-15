@@ -26,4 +26,4 @@ Use a Windows machine with PowerShell 7, .NET 11 SDK, the Windows SDK and Visual
 .\scripts\Build-Bundle.ps1
 ```
 
-This produces a local `*-unsigned.msixbundle` and checksum for inspection only. It never connects to Azure. The script checks the actual machine types of the binaries and rejects manifests that still require an external framework. The ARM64 version of the native renderer does not import the x64-only `vcruntime140_1.dll`. Do not publish the unsigned build as a consumer installer.
+This produces a local `*-unsigned.msixbundle` and checksum for inspection only. It never connects to Azure. The script checks the actual machine types of the binaries, verifies the merged WinUI theme resources in `resources.pri`, and rejects manifests that still require an external framework. Putting the framework PRI beside the executable alone causes a XAML load failure on a clean PC. The ARM64 version of the native renderer does not import the x64-only `vcruntime140_1.dll`. Do not publish the unsigned build as a consumer installer.

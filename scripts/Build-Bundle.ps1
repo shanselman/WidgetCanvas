@@ -34,6 +34,12 @@ function Confirm-Layout([string]$Layout, [string]$Arch) {
         $manifest.Package.Dependencies.PackageDependency) {
         throw "Expected a self-contained $Arch app without external framework dependencies."
     }
+    # A loose WinUI PRI beside the EXE is not sufficient for packaged ms-appx resource lookup.
+    $index = Join-Path $work "resources-$Arch.xml"
+    & (Join-Path $sdk.DirectoryName 'makepri.exe') dump /if "$Layout\resources.pri" /of $index /o | Out-Null
+    if ($LASTEXITCODE -or !(Select-String -LiteralPath $index -SimpleMatch 'Files/Microsoft.UI.Xaml/Themes/themeresources.xbf' -Quiet)) {
+        throw "The $Arch package is missing WinUI theme resources in resources.pri."
+    }
     $machine = if ($Arch -eq 'arm64') { 0xAA64 } else { 0x8664 }
     $native = @('WidgetHost.exe','coreclr.dll','Microsoft.WindowsAppRuntime.dll','Microsoft.UI.Xaml.dll',
         'Microsoft.Windows.Widgets.dll','AdaptiveCards.ObjectModel.WinUI3.dll','AdaptiveCards.Rendering.WinUI3.dll',
