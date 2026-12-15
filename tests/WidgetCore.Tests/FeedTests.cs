@@ -11,6 +11,82 @@ public class FeedTests
     private const string Endpoint = "https://example.invalid/api/states/sensor.rivian_battery";
     private const string SyntheticToken = "synthetic-test-only";
 
+    [Theory]
+    [InlineData("2030-07-12T17:30:00-07:00")]
+    [InlineData("2030-07-13T00:30:00Z")]
+    [InlineData("2030-07-13T06:00:00.000+05:30")]
+    public void ProviderEtaPreservesTheInstantAndUsesThisComputersLocalDay(string timestamp)
+    {
+        var recipe = Recipe.Parse((Sensor with { Field = "routes.0.summary.arrivalTime", Format = "arrivalTime" }).Export());
+        var data = JsonSerializer.SerializeToElement(new { routes = new[] { new { summary = new { arrivalTime = timestamp } } } });
+        var instant = new DateTimeOffset(2030, 7, 13, 0, 30, 0, TimeSpan.Zero);
+        var sameDay = Snapshot.Metric(data, recipe.Field!, instant, recipe.Format);
+        Assert.Equal(instant.ToLocalTime().ToString("t"), sameDay.Value);
+        var previousDay = Snapshot.Metric(data, recipe.Field!, instant.AddHours(-26), recipe.Format);
+        Assert.Equal(instant.ToLocalTime().ToString("g"), previousDay.Value);
+        Assert.Equal(instant.AddHours(-26), previousDay.At);
+        Assert.Throws<InvalidDataException>(() => (recipe with { Card = Recipe.Example("note").Card }).Validate());
+    }
+
+    [Theory]
+    [InlineData("2030-07-13T00:30:00")]
+    [InlineData("2030-07-13")]
+    [InlineData("2030-07-13T00:30:00+25:00")]
+    [InlineData("1969-12-31T23:59:59Z")]
+    [InlineData("unknown")]
+    [InlineData("   ")]
+    public void InvalidOrPastProviderTimesDoNotBecomeEtas(string timestamp)
+    {
+        var data = JsonSerializer.SerializeToElement(new { timestamp });
+        var result = Snapshot.Metric(data, "timestamp", Now, "arrivalTime");
+        Assert.NotNull(result.Error);
+        Assert.Null(result.At);
+    }
+
+    [Fact]
+    public void ArrayProjectionCanSelectNestedListsWithoutTakingTheWrongRoute()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"routes":[{"name":"other","legs":[{"seconds":15}]},
+                       {"name":"home","legs":[{"seconds":55},{"seconds":1410}]}]}
+            """);
+        var result = Snapshot.Metric(doc.RootElement, "routes.[name=home].legs.1.seconds", Now, "durationSeconds");
+        Assert.Equal("24 min", result.Value);
+        Assert.NotNull(Snapshot.Metric(doc.RootElement, "routes.0.legs.0.seconds", DateTimeOffset.MaxValue, "arrivalFromSeconds").Error);
+        var atLimit = JsonSerializer.SerializeToElement(Enumerable.Range(0, 1024));
+        Assert.Equal("1023", Snapshot.Metric(atLimit, "1023", Now).Value);
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("unavailable")]
+    public async Task MissingHomeAssistantStateDoesNotLookLikeAnObservation(string state)
+    {
+        var entry = Entry.New(Sensor) with { ProtectedAddress = "bearer:opaque" };
+        var envelope = await Feeds.ProtectJson(entry, Endpoint, SyntheticToken, Task.FromResult);
+        using var client = new HttpClient(new Fixture(_ => new(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { entity_id = "sensor.test", state }))
+        }));
+        var snapshot = await Feeds.Load(entry, envelope[Feeds.BearerPrefix.Length..], default, client);
+        Assert.Equal("The sensor has no current reading.", snapshot.Error);
+        Assert.Null(snapshot.At);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    public async Task AuthErrorsExplainTheNextStepWithoutEchoingTheBody(HttpStatusCode code)
+    {
+        var entry = Entry.New(Sensor) with { ProtectedAddress = "bearer:opaque" };
+        var envelope = await Feeds.ProtectJson(entry, Endpoint, SyntheticToken, Task.FromResult);
+        using var client = new HttpClient(new Fixture(_ => new(code) { Content = new StringContent(SyntheticToken) }));
+        var result = await Feeds.Load(entry, envelope[Feeds.BearerPrefix.Length..], default, client);
+        Assert.Contains($"HTTP {(int)code}", result.Error);
+        Assert.Contains("Source", result.Error);
+        Assert.DoesNotContain(SyntheticToken, result.ToString());
+    }
+
     [Fact]
     public void EstimatedArrivalUsesCheckTimeAndIncludesTheDateAcrossMidnight()
     {

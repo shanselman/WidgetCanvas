@@ -42,6 +42,12 @@
     "note": "Needs a percentage in state, e.g. a Home Assistant sensor. Connect locally in Source, not with a Rivian login."
   },
   {
+    "id": "home-assistant-sensor", "title": "Home Assistant sensor", "kind": "json", "icon": "house",
+    "prompt": "Show one Home Assistant sensor state with the last check time. Leave the entity address and bearer token for me to enter locally in Source.",
+    "source": "Home Assistant", "field": "state", "caption": "Home Assistant · sensor state",
+    "sample": "21.5", "note": "In Source, enter the HTTPS address for one /api/states/<entity_id> sensor and choose Use a bearer token. Desktop only."
+  },
+  {
     "id": "dollar-euro", "title": "USD to EUR", "kind": "json", "icon": "exchange",
     "prompt": "Show the Frankfurter reference rate with a sparkline of the last 32 observations.",
     "source": "Frankfurter", "caption": "EUR per USD · Frankfurter", "display": "€${value}",
@@ -55,6 +61,13 @@
     "art": "freeway", "latitude": 47.6148, "longitude": -122.32943,
     "portable": true, "feed": "https://images.wsdot.wa.gov/nw/005vc16607.jpg",
     "link": { "title": "Traffic", "url": "https://wsdot.com/travel/real-time/cameras/road/005/Seattle/Tacoma" }
+  },
+  {
+    "id": "route-eta", "title": "Traffic ETA", "kind": "json", "icon": "map",
+    "prompt": "Show the first route’s estimated arrival time from the routing provider, converted to my PC’s time zone. Use routes.0.summary.arrivalTime with its offset, not a guess from distance.",
+    "source": "Route arrival time", "caption": "Provider estimate · local time",
+    "field": "routes.0.summary.arrivalTime", "format": "arrivalTime",
+    "note": "Supply a routing feed that includes the arrival timestamp with Z or an offset. Traffic depends on the provider."
   },
   {
     "id": "route-arrival", "title": "ETA if leaving at check time", "kind": "json", "icon": "map",

@@ -29,7 +29,7 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
                 + 9 * Math.Sin(i * .48) + 4 * Math.Sin(i * 1.7)), "Flat")), now, recipe.Hours),
         "status" => new("HTTP 200", now),
         "json" when recipe.Format == "durationSeconds" => new("24 min", now),
-        "json" when recipe.Format == "arrivalFromSeconds" => new("4:17 PM", now),
+        "json" when recipe.Format is "arrivalFromSeconds" or "arrivalTime" => new("4:17 PM", now),
         "json" => new(recipe.Chart switch
         {
             "checks" => recipe.HealthyValue!,
@@ -153,11 +153,17 @@ public static class Feeds
                 return old.ProtectedAddress;
             return await protect(Address(address).AbsoluteUri);
         }
+        var endpoint = AuthenticatedAddress(address, bearer);
+        // Protect the endpoint, token and allowed projection together; never retarget a saved token.
+        var payload = JsonSerializer.Serialize(new[] { r.Id, r.Source, r.Field, endpoint.AbsoluteUri, bearer });
+        return BearerPrefix + await protect(payload);
+    }
+
+    public static Uri AuthenticatedAddress(string address, string bearer)
+    {
         if (!ValidBearer(bearer) || address.Length == 0)
             throw new InvalidDataException("Enter both the HTTPS address and a bearer token without the Bearer prefix.");
-        // Protect the endpoint, token and allowed projection together; never retarget a saved token.
-        var payload = JsonSerializer.Serialize(new[] { r.Id, r.Source, r.Field, Address(address).AbsoluteUri, bearer });
-        return BearerPrefix + await protect(payload);
+        return Address(address);
     }
 
     public static Task<Snapshot> Load(Entry entry, string connection, CancellationToken token) =>
@@ -192,6 +198,8 @@ public static class Feeds
                 status ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, token);
             string code = $"HTTP {(int)response.StatusCode}";
             if (status) return new(code, now);
+            if (bearer != null && response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                return Snapshot.Failure($"{code}. Check the token and its read permissions in Source.");
             if (!response.IsSuccessStatusCode) return Snapshot.Failure(code);
             var bytes = await response.Content.ReadAsByteArrayAsync(token);
             if (recipe.Kind == "map") return new("", now, Image: bytes);
@@ -199,6 +207,9 @@ public static class Feeds
             using var json = JsonDocument.Parse(bytes);
             if (recipe.Kind == "glucose") return Snapshot.Glucose(json.RootElement, now, recipe.Hours);
             var result = Snapshot.Metric(json.RootElement, recipe.Field!, now, recipe.Format);
+            if (bearer != null && result.Value is "unknown" or "unavailable" &&
+                (recipe.Field == "state" || recipe.Field!.EndsWith(".state", StringComparison.Ordinal)))
+                return Snapshot.Failure("The sensor has no current reading.");
             return bearer != null && result.Value.Contains(bearer, StringComparison.Ordinal)
                 ? Snapshot.Failure("Unexpected response from this source.") : result;
         }

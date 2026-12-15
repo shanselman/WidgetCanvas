@@ -52,8 +52,8 @@ public static class CardTemplate
             throw new InvalidDataException("Timer cards require ${remaining} text.");
         if (recipe.Kind == "map" && (!fields.Contains("caption") || !fields.Contains("mapUrl")))
             throw new InvalidDataException("Maps require ${caption} attribution and an OpenUrl with ${mapUrl}.");
-        if ((recipe.Chart != null || recipe.Kind == "rss") && (!fields.Contains("value") || !fields.Contains("time")))
-            throw new InvalidDataException("Charts and headlines require visible ${value} and ${time} text.");
+        if ((recipe.Format != null || recipe.Chart != null || recipe.Kind == "rss") && (!fields.Contains("value") || !fields.Contains("time")))
+            throw new InvalidDataException("Route times, charts and headlines require visible ${value} and ${time} text.");
         if (recipe.Chart != null && !fields.Contains("image"))
             throw new InvalidDataException("Charts require an Image with the ${image} binding.");
 

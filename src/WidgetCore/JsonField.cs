@@ -58,22 +58,37 @@ internal static class JsonField
         if (data.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False))
             return Snapshot.Failure("Expected a short text or numeric value.");
         string text = data.ToString();
-        if (text.Length is 0 or > 80 || text.Contains("://") || text.Any(char.IsControl))
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 80 || text.Contains("://") || text.Any(char.IsControl))
             return Snapshot.Failure("Expected a short text or numeric value.");
+        if (format == "arrivalTime")
+        {
+            // Without an offset the provider's local time could be mistaken for the PC's.
+            if (data.ValueKind != JsonValueKind.String || !Regex.IsMatch(text, @"T.*(?:Z|[+-][0-9]{2}:[0-9]{2})\z")
+                || !data.TryGetDateTimeOffset(out var arrival))
+                return Snapshot.Failure("Expected an ISO 8601 arrival time with Z or a UTC offset.");
+            if (arrival < now) return Snapshot.Failure("The route's arrival time has passed. Check the source.");
+            return Arrival(arrival, now);
+        }
         if (format is "durationSeconds" or "arrivalFromSeconds")
         {
             if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds))
                 return Snapshot.Failure("Expected travel time in whole, non-negative seconds.");
             if (format == "arrivalFromSeconds")
             {
-                var start = now.ToLocalTime();
-                var arrival = now.AddSeconds(seconds).ToLocalTime();
-                return new(arrival.ToString(start.Date == arrival.Date ? "t" : "g", CultureInfo.CurrentCulture), now);
+                if ((DateTimeOffset.MaxValue - now).TotalSeconds < seconds)
+                    return Snapshot.Failure("Travel time is outside the supported date range.");
+                return Arrival(now.AddSeconds(seconds), now);
             }
             int minutes = seconds / 60 + (seconds % 60 == 0 ? 0 : 1);
             text = minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
         }
         return new(text, now);
+    }
+
+    private static Snapshot Arrival(DateTimeOffset arrival, DateTimeOffset now)
+    {
+        var local = arrival.ToLocalTime();
+        return new(local.ToString(local.Date == now.ToLocalTime().Date ? "t" : "g", CultureInfo.CurrentCulture), now);
     }
 
     // TryGetProperty silently takes the last of several properties with the same name.

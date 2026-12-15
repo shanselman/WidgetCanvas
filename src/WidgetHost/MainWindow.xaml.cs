@@ -237,9 +237,29 @@ public sealed partial class MainWindow : Window
         }
         var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = r.Source, Content = new ScrollViewer { Content = panel },
             PrimaryButtonText = "Save", SecondaryButtonText = old.IsDemo ? "" : "Disconnect", CloseButtonText = "Cancel" };
-        var result = await dialog.ShowAsync();
+        if (r.Kind == "json")
+        {
+            var validation = new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false };
+            AutomationProperties.SetAutomationId(validation, "SourceValidation");
+            panel.Children.Add(validation);
+            dialog.PrimaryButtonClick += (_, args) =>
+            {
+                try
+                {
+                    if (authenticated.IsChecked == true) Feeds.AuthenticatedAddress(address.Password, bearer.Password);
+                    else if (address.Password.Length > 0 || old.IsDemo || old.IsAuthenticated) Feeds.Address(address.Password);
+                }
+                catch (InvalidDataException e)
+                {
+                    args.Cancel = true;
+                    validation.Message = e.Message;
+                    validation.IsOpen = true;
+                }
+            };
+        }
         try
         {
+            var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.None) return;
             string? protectedUri = result == ContentDialogResult.Secondary ? null :
                 r.Kind == "json" ? await Feeds.ProtectJson(old, address.Password,

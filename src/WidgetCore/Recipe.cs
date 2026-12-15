@@ -146,8 +146,8 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             throw new InvalidDataException("Maps require coordinates and attribution.");
         if ((Kind == "json" || Field != null) && JsonField.Parse(Field) == null)
             throw new InvalidDataException("Use up to eight JSON field segments, e.g. current.temperature or routes.0.time.");
-        if (Format != null && (Version != 2 || Kind != "json" || Format is not ("durationSeconds" or "arrivalFromSeconds") || Chart != null))
-            throw new InvalidDataException("Use durationSeconds or arrivalFromSeconds only on a JSON widget without a chart.");
+        if (Format != null && (Version != 2 || Kind != "json" || Format is not ("durationSeconds" or "arrivalFromSeconds" or "arrivalTime") || Chart != null))
+            throw new InvalidDataException("Choose a supported route format on a JSON widget without a chart.");
         if (Version == 2)
         {
             if (Blocks != null || Card == null) throw new InvalidDataException("Version 2 requires an Adaptive Card, not blocks.");
