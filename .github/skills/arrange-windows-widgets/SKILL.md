@@ -3,7 +3,7 @@ name: arrange-windows-widgets
 description: Show, move, resize, group, detach, lock, hide or pin Widget Canvas cards on the Windows desktop, another monitor, or the Windows 11 Win+W board.
 ---
 
-With the installed app, choose **Float** in Widget Canvas. Drag the top header or resize the edges. The **…** menu offers **Group with**, **Detach** (ungroup this widget), **Move up**, **Move down**, **Lock position**, **Behind apps**, **Always on top** and **Hide widget**. A group moves together. For the Board use **Win+W → Add widgets → Widget Canvas → My Widget** and select a saved widget. If you cannot operate the Windows UI, give these steps rather than claiming placement. For a new widget see https://widgetcanvas.net/SKILL.md.
+With the installed app, choose **Float** in Widget Canvas. Drag the top header or resize the edges. The **…** menu offers **Group with**, **Ungroup this widget** (formerly **Detach**), **Move up**, **Move down** and **Hide widget**. The selected window mode (**Normal window**, **Always on top** or **Behind apps**) and **Lock position and size** apply to the entire group. For the Board use **Win+W → Add widgets → Widget Canvas → My Widget** and select a saved widget. If you cannot operate the Windows UI, give these steps rather than claiming placement. For a new widget see https://widgetcanvas.net/SKILL.md.
 
 Only if the user is in a Widget Canvas source checkout containing `scripts\Widget.ps1`, you can also use PowerShell 7. Run `.\scripts\Widget.ps1 List` to resolve names to IDs. If two titles match, ask which ID; never guess. Use `Open` if the desktop host is closed.
 
