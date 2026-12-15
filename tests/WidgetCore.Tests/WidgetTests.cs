@@ -233,6 +233,32 @@ public class WidgetTests
     }
 
     [Fact]
+    public void BoardPickerNeverOffersAChoiceWithoutSaveAndAlwaysIncludesDesktopSetup()
+    {
+        var shelf = new Shelf();
+        shelf.Apply(Tea);
+        shelf.Apply(Sugar);
+        const string pinId = "windows-pin-1234";
+        var card = Cards.Pick(shelf, "tea", pinId);
+        using var doc = JsonDocument.Parse(card.Template);
+        var body = doc.RootElement.GetProperty("body").EnumerateArray().ToArray();
+        var picker = Assert.Single(body, item => item.GetProperty("type").ValueEquals("Input.ChoiceSet"));
+        Assert.Equal("tea", picker.GetProperty("value").GetString());
+        Assert.Equal("recipe", picker.GetProperty("id").GetString());
+        var condition = picker.GetProperty("$when").GetString();
+        Assert.Equal("${$host.isUserContextAuthenticated == true}", condition);
+        var actions = doc.RootElement.GetProperty("actions").EnumerateArray().ToArray();
+        Assert.Equal(["save", "cancel"], actions.Select(a => a.GetProperty("verb").GetString()));
+        Assert.All(actions, a => Assert.Equal(condition, a.GetProperty("$when").GetString()));
+        var fallback = Assert.Single(body, item => !item.TryGetProperty("$when", out _));
+        var instructions = fallback.GetProperty("text").GetString();
+        Assert.Contains("Set up Win+W", instructions);
+        Assert.Contains(Cards.PinCode(pinId), instructions);
+        Assert.DoesNotContain(pinId, card.Template);
+        Assert.NotEqual(Cards.PinCode(pinId), Cards.PinCode("windows-pin-5678"));
+    }
+
+    [Fact]
     public void TimerUsesAbsoluteTimeAndPauseSurvivesRestart()
     {
         var timer = Entry.New(Tea).Timer.Act("start", Tea.Seconds, Now);

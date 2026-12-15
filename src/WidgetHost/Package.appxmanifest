@@ -58,13 +58,13 @@
           </com:ComServer>
         </com:Extension>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Widget Canvas" Id="WidgetShelf" PublicFolder="Public">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Canvas Widgets" Id="WidgetShelf" PublicFolder="Public">
             <uap3:Properties>
               <WidgetProvider>
                 <ProviderIcons><Icon Path="Assets\StoreLogo.png" /></ProviderIcons>
                 <Activation><CreateInstance ClassId="6B95AE26-9547-4DAF-B15A-49AA91F834F0" /></Activation>
                 <Definitions>
-                  <Definition Id="ShelfCard" DisplayName="My Widget" Description="Choose a saved Widget Canvas card in Customize widget." AllowMultiple="true" IsCustomizable="true">
+                  <Definition Id="ShelfCard" DisplayName="My Widget" Description="Add this widget first, then choose a saved widget from Widget Canvas and select Save." AllowMultiple="true" IsCustomizable="true">
                     <Capabilities>
                       <Capability><Size Name="small" /></Capability>
                       <Capability><Size Name="medium" /></Capability>

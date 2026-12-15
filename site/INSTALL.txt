@@ -13,8 +13,11 @@ Signed releases starting with 0.3.0 automatically check GitHub for newer
 stable versions. Quit Canvas and reopen it to finish a staged update.
 For earlier versions, install the latest signed bundle once.
 
-For the Windows board, press Win+W > Add widgets > Widget Canvas > My Widget.
-Choose a saved widget and select Save. Use Medium or Large for images.
+Importing does not pin a widget. Choose Library only for a board-only widget.
+Press Win+W > + (Add widgets) > Canvas Widgets > My Widget > Add widget.
+Look under C (formerly Widget Canvas under W), not your widget's name.
+On the board, choose your saved widget and select Save. Use Medium or Large for images.
+If Save is missing, use Set up Win+W in Widget Canvas and match the pin code.
 
 Switching from the unsigned developer preview? Export your widgets first.
 The signed app has a different publisher and separate storage. Open the

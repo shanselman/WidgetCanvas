@@ -29,7 +29,12 @@ For live data, choose **Copy feed URL** in the [widget gallery](https://widgetca
 
 ## Pin a widget to Win+W
 
-Press **Win+W** and choose **Add widgets → Widget Canvas → My Widget → Add widget**. Pick a saved widget and choose **Save**.
+Windows lists the app, not each widget you make. For a board-only widget, choose **Library only** when importing.
+
+1. Press **Win+W**, select **+ (Add widgets)** and find **Canvas Widgets** under **C** (or **Widget Canvas** under **W** on older versions).
+2. Select **My Widget → Add widget**. On the board, choose your saved widget, such as **Hello, World!**, and select **Save**. Repeat for each pin.
+
+**No Save button?** Open **Widget Canvas → Set up Win+W**, match the pin code on the board, choose a saved widget and select **Save** in the app. No account change is needed.
 
 Want just widgets, no news? Open **Settings** (the gear) on the board. Your pinned widgets stay in place.
 

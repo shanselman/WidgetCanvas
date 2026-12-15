@@ -16,7 +16,9 @@ $hostProject = "$root\src\WidgetHost\WidgetHost.csproj"
 $tool = "$root\src\WidgetTool\bin\Debug\net10.0\WidgetTool.dll"
 $command = $Command.ToLowerInvariant()
 if ($command -eq 'board') {
-    'Win+W > Add widgets > Widget Canvas > My Widget > Add widget. Pick a card and Save. Use Customize widget to switch.'
+    'Win+W > + (Add widgets) > Canvas Widgets (under C, formerly Widget Canvas under W) > My Widget > Add widget.'
+    'Windows lists the app first. On the board, choose your saved widget and select Save. Use Customize widget to switch.'
+    'No Save button? In Widget Canvas > Set up Win+W, match the pin code, choose a card and Save.'
     return
 }
 if ($command -eq 'new') {

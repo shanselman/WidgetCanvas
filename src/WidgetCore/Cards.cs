@@ -8,21 +8,30 @@ public record Card(string Template, string Data, bool Placeholder = false);
 public static class Cards
 {
     public const int MaxImageBytes = 45000;
-    private const string SignedIn = "${$host.isUserContextAuthenticated == true}";
+    private const string CanExecute = "${$host.isUserContextAuthenticated == true}";
 
     private static object Button(string verb, string label) => new Dictionary<string, string>
     {
-        ["type"] = "Action.Execute", ["verb"] = verb, ["title"] = label, ["$when"] = SignedIn
+        ["type"] = "Action.Execute", ["verb"] = verb, ["title"] = label, ["$when"] = CanExecute
     };
 
     private static Card Build(List<object> body, List<object> actions, object data, bool placeholder = false) =>
         new(JsonSerializer.Serialize(new { type = "AdaptiveCard", version = "1.5", body, actions }),
             JsonSerializer.Serialize(data), placeholder);
 
-    public static Card Pick(Shelf shelf, string current) => Build([
-        new { type = "TextBlock", text = "Choose a saved widget", weight = "Bolder" },
-        new { type = "Input.ChoiceSet", id = "recipe", value = current, style = "compact",
-            choices = shelf.Widgets.Select(w => new { title = $"{w.Recipe.Title} ({w.Recipe.Id})", value = w.Recipe.Id }) }
+    public static string PinCode(string id) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id)))[..8];
+
+    public static Card Pick(Shelf shelf, string current, string pinId) => Build([
+        new Dictionary<string, object>
+        {
+            ["type"] = "Input.ChoiceSet", ["id"] = "recipe", ["style"] = "compact", ["value"] = current,
+            ["label"] = "Choose a saved widget", ["$when"] = CanExecute,
+            ["choices"] = shelf.Widgets.Select(w => new { title = $"{w.Recipe.Title} ({w.Recipe.Id})", value = w.Recipe.Id })
+        },
+        // Older hosts can omit the context flag entirely. Never gate these instructions on it.
+        new { type = "TextBlock", text = $"No Save button? Open Widget Canvas > Set up Win+W and select pin {PinCode(pinId)}.",
+            size = "Small", wrap = true }
     ], [Button("save", "Save"), Button("cancel", "Cancel")], new { });
 
     public static Card Message(string text) => Build(

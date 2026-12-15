@@ -85,7 +85,7 @@ No arbitrary remote images, HTML, scripts, inputs, embedded links in text, hidde
 
 ## Use the result
 
-For the Windows Board use **Win+W → Add widgets → Widget Canvas → My Widget**, select the saved widget and Save. A running timer shows its finish time on the Board. Placement and grouping are local window settings, not JSON properties.
+Importing does not pin a widget. For the board alone choose **Library only**. Tell the user to press **Win+W → + (Add widgets)**, look for **Canvas Widgets** under C (**Widget Canvas** under W through 0.4.0), not the saved widget's name, and choose **My Widget → Add widget**. Then select the saved widget by name on the board and choose **Save**. If Save is missing, use **Set up Win+W** in Widget Canvas to match the pin code and choose the widget. This needs a build newer than 0.4.0, not a different sign-in. A running timer shows its finish time on the Board. Placement and grouping are local window settings, not JSON properties.
 
 Designer: https://widgetcanvas.net/designer/
 Schema: https://widgetcanvas.net/schema.json

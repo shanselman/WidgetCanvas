@@ -22,8 +22,11 @@ If missing, get it from https://aka.ms/vs/17/release/vc_redist.x64.exe
    and ask your agent to open the widget. You can also double-click a
    .widgetcanvas file. Review the preview and choose Add to desktop.
 
-For the Windows board, use Win+W > Add widgets > Widget Canvas > My Widget.
-Choose a saved card and select Save. Use Medium or Large for images.
+Importing does not pin a widget. Choose Library only for a board-only widget.
+Press Win+W > + (Add widgets) > Canvas Widgets > My Widget > Add widget.
+Look under C (formerly Widget Canvas under W), not your widget's name.
+On the board, choose your saved widget and select Save. Use Medium or Large for images.
+If Save is missing, use Set up Win+W in Widget Canvas and match the pin code.
 
 Quit the running app before an update. Export widgets you want to keep first.
 Removing the app in Windows Settings deletes its local data. Do not uninstall
