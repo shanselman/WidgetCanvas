@@ -4,7 +4,7 @@
 
 ## Authoring
 
-- [Portable agent skill](https://shanselman.github.io/WidgetCanvas/SKILL.md): Read this first. Return one complete JSON object.
+- [Portable agent skill](https://shanselman.github.io/WidgetCanvas/SKILL.md): Read this first. Check the app, create the .widgetcanvas file and open it on Windows. Offer a file instead of raw JSON when local tools are unavailable.
 - [Widget configuration schema](https://shanselman.github.io/WidgetCanvas/schema.json): Version 2 runtime settings and Adaptive Card envelope.
 - [Designer](https://shanselman.github.io/WidgetCanvas/designer/): Browser-only validation and sample preview.
 - [Setup and downloads](https://shanselman.github.io/WidgetCanvas/#install): Windows app and installation instructions.

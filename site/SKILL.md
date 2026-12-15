@@ -1,15 +1,23 @@
 ---
 name: widget-canvas
-description: Make, explain, or revise a Widget Canvas widget for the Windows 11 desktop and Win+W. Produce portable JSON with an Adaptive Card, not an app or a script.
+description: Make and open a Windows 11 widget from a request. Check Widget Canvas, guide installation if needed, save a shareable .widgetcanvas file and launch its native preview.
 ---
 
 # Make a Windows widget
 
-Use this guide with any AI. No repository, plugin, API key or code execution is required.
+The desired result is a visible widget, not a code listing. Use the user's actual request. If no widget was specified, ask what they want to see. The example below illustrates the format, not a request to create a timer.
 
-**Request:** Make a 25-minute focus timer called Deep work. Add a short reminder to silence notifications. Make it readable at Medium size.
+## Tool-enabled agents on the user's Windows PC
 
-Replace that example with the user's actual request. For a creation request, return **one JSON object only**, without Markdown fences or commentary. If file output is available, name it `<id>.widgetcanvas` (UTF-8 JSON). Otherwise the user can copy the JSON into **Widget Canvas → Paste widget**. For a revision, keep the ID and working settings unless asked to change them.
+1. Check the current user with `Get-AppxPackage -Name WindowsWidgetsWithAI.WidgetHost`. If present and healthy, use it. Do not reinstall per widget. Use the Windows app on the user's actual machine, not a cloud shell, container or CI runner.
+2. If missing, tell the user what is needed before installing. Respect their tool and installation permissions. Check `https://api.github.com/repos/shanselman/WidgetCanvas/releases/latest` for a stable release with exactly one `WidgetCanvas-v<major>.<minor>.<patch>.msixbundle` asset. Download only that release's asset from `https://github.com/shanselman/WidgetCanvas/releases/download/` to a new local file. Check its SHA-256 against the release asset digest and require `Get-AuthenticodeSignature` status `Valid`. If authorized, open it with `Invoke-Item -LiteralPath $bundle` to start Windows App Installer. Let the user confirm Install, then check the package again. The package registers `.widgetcanvas`; never write registry associations, add trusted certificates, enable Developer Mode or bypass Windows prompts.
+3. If a signed release isn't available, **still make the file**. Explain that a signed installer isn't available yet and show the [current setup options](https://shanselman.github.io/WidgetCanvas/#install). Do not silently install an unsigned preview. If a download is invalid, do not open it. If already installed but the file association is missing, let the user choose Widget Canvas in Open with.
+4. Write the complete widget described below as a UTF-8 file named `<id>.widgetcanvas` in a user-accessible folder. Use your file tool or a JSON serializer, not an interpolated shell string: `${remaining}` and other bindings must survive literally. Pick a new filename rather than overwriting existing work. Re-read and validate the JSON and required fields. Do not save a `.json` or `.txt` extension after `.widgetcanvas`.
+5. With the app installed, run `Invoke-Item -LiteralPath $file` on that exact file. This shows a native sample preview. Leave confirmation to the user: choose **Add to desktop** (older versions: **Add to library**, then **Float**). For a connected widget, configure the feed under **Source** locally. Report where the file is and what actually opened. Do not paste the JSON into the chat unless asked.
+
+## File-only and chat agents
+
+If you can create an attachment but cannot use the Windows desktop, provide a downloadable `.widgetcanvas` file and say to double-click it. If you're text-only and cannot create files, return a single JSON object without fences and explain **Paste widget** only if requested. For edits, preserve working settings. Importing an existing ID in the app makes a separate copy.
 
 ## Contract
 
@@ -39,7 +47,7 @@ Use version **2** (number) outside, Adaptive Card **"1.5"** (string) inside. Sta
 ```
 
 - Required: `version`, `id` (lowercase letter then letters, digits or hyphens, up to 48 characters), `title` (1–64 characters), `kind`, `card`. Optional `caption` (up to 160 characters). No other fields except those below. Use plain text. Title and sample-data labels are supplied by the host.
-- Choose **one kind**. A source is a short local label (1–48 characters), never an address. Never request or include credentials, private URLs, personal readings or live data. Users configure feeds in the Windows app under **Source**. No HTTP requests or tools are needed to create a widget.
+- Choose **one kind**. A source is a short local label (1–48 characters), never an address. Never request or include credentials, private URLs, personal readings or live data. Users configure feeds in the Windows app under **Source**. No live network request is needed to design a widget.
 - `note`: static text, facts or columns. `timer`: `seconds` from 1 to 86400. Always show `${remaining}` in a visible TextBlock. Keep the three timer actions above.
 - `status`: set `source` to e.g. `Website`. Display `${value}` (HTTP status) and `${time}` (last check).
 - `json`: set `source` and `field` (a dot-separated path such as `current.temperature`, up to eight segments, one short scalar). Display `${value}` and `${time}`. No arbitrary queries or multiple live metrics.
@@ -51,11 +59,11 @@ Use version **2** (number) outside, Adaptive Card **"1.5"** (string) inside. Sta
 
 Use `TextBlock`, `Container` with `items`, `ColumnSet` with `columns` of `Column` with `items`, `FactSet` with `facts` (`title` and `value`), or `Image` (approved `${image}` or small inline base64 PNG). Keep primary information first. Use short lines, `wrap`, `size`, `weight`, `spacing`, `separator`, `isSubtle`, `color` and `horizontalAlignment`. Design for one narrow column. Use `"$when":"${showDetails}"` to omit secondary items at Small. `showImage` is available at Medium and Large. Actions go in the card's top-level `actions` array. `Action.OpenUrl` takes only a fixed public HTTPS link or the map binding above.
 
-No remote images, HTML, scripts, inputs, embedded links in text, hidden actions, arbitrary expressions, invented variables, new data providers or automatic installation. Max 128 elements, 5 actions, 65,536 characters. If essential behavior is unsupported, explain that limitation instead of fabricating data. If the user asks for a static Adaptive Card alone, the `card` object without runtime bindings also works.
+No remote images, HTML, scripts, inputs, embedded links in text, hidden actions, arbitrary expressions, invented variables or installation commands inside a widget. Max 128 elements, 5 actions, 65,536 characters. If essential behavior is unsupported, explain that limitation instead of fabricating data. If the user asks for a static Adaptive Card alone, the `card` object without runtime bindings also works.
 
 ## Use the result
 
-For setup questions: open the file or paste JSON, check the sample preview, add it to the library, then choose **Float**. For the Windows Board use **Win+W → Add widgets → Widget Canvas → My Widget**, select the saved widget and Save. A running timer shows its finish time on the Board. Placement and grouping are local window settings, not JSON properties.
+For the Windows Board use **Win+W → Add widgets → Widget Canvas → My Widget**, select the saved widget and Save. A running timer shows its finish time on the Board. Placement and grouping are local window settings, not JSON properties.
 
 Designer: https://shanselman.github.io/WidgetCanvas/designer/
 Schema: https://shanselman.github.io/WidgetCanvas/schema.json

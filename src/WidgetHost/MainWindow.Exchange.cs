@@ -39,10 +39,10 @@ public sealed partial class MainWindow
         try
         {
             var data = new DataPackage();
-            data.SetText(ReadSkill("widget-canvas") + "\nMy actual request (use this instead of the example):\n");
+            data.SetText(ReadSkill("widget-canvas") + "\nMake and open this widget for me:\n");
             Clipboard.SetContent(data);
             Clipboard.Flush();
-            Success("Prompt copied. Paste it into any AI chat, add your request, then copy the JSON back here.");
+            Success("Paste the prompt into your agent and describe your widget. Ask it to open the file here.");
         }
         catch (Exception e) when (ExchangeError(e)) { Report("Could not copy the prompt. " + e.Message); }
     }
@@ -112,9 +112,14 @@ public sealed partial class MainWindow
             if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
             panel.Children.Add(new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
             var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
-                Content = panel, PrimaryButtonText = "Add to library", CloseButtonText = "Cancel" };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
-                Change(s => s.Import(recipe with { Title = title.Text.Trim() }));
+                Content = panel, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.None) return;
+            Change(s =>
+            {
+                s.Import(recipe with { Title = title.Text.Trim() });
+                if (result == ContentDialogResult.Primary) s.Show(recipe.Id);
+            });
         }
         catch (JsonException e)
         {

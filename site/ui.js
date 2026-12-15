@@ -44,13 +44,12 @@ const element = (tag, text, cls) => {
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .slice(seconds >= 3600 ? 0 : 1).map(n => String(n).padStart(2, '0')).join(':');
 
-async function copy(text) {
-  const status = $('copy-status');
+async function copy(text, status = $('copy-status')) {
   const manual = $('manual') || $('json');
   try {
     await navigator.clipboard.writeText(text);
     if ($('manual')) manual.hidden = true;
-    status.textContent = page === 'home' ? 'Prompt copied. Paste it into your AI chat.' : 'JSON copied.';
+    status.textContent = page === 'home' ? 'Copied. Paste into your Windows agent.' : 'JSON copied.';
   } catch {
     manual.hidden = false;
     manual.value = text;
@@ -134,11 +133,6 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
 }
 
 if (page === 'home') {
-  function revealPrompt() {
-    if (location.hash === '#prompt') $('prompt-panel').open = true;
-  }
-  revealPrompt();
-  window.addEventListener('hashchange', revealPrompt);
   const desktop = document.querySelector('.desktop-demo');
   for (const handle of desktop.querySelectorAll('.grip')) {
     const tile = handle.closest('.tile');
@@ -200,8 +194,26 @@ if (page === 'home') {
     tick();
   };
   $('reset').onclick = () => { clearInterval(timer); end = 0; left = 1500; tick(); };
-  $('prompt-copy').onclick = () => copy(`${skill}\nMy actual request (use this instead of the example):\n${$('request').value.trim()}`);
-  $('short-copy').onclick = () => copy(`Read https://shanselman.github.io/WidgetCanvas/SKILL.md and return only the Widget Canvas JSON for this request: ${$('request').value.trim()}`);
+  const guideStatus = element('div', undefined, 'feedback');
+  guideStatus.setAttribute('role','status');
+  $('prompt-copy').previousElementSibling.append(guideStatus);
+  function copyRequest(full) {
+    const request = $('request').value.trim().replace(/\s+/g, ' ');
+    if (!request) {
+      $('request').focus();
+      $('copy-status').textContent = 'Describe a widget first.';
+      return;
+    }
+    const prefix = full ? `${skill}\nMake and open this Windows widget:` :
+      'Read https://shanselman.github.io/WidgetCanvas/SKILL.md and make and open this Windows widget:';
+    copy(`${prefix} ${request}`, full ? guideStatus : $('copy-status'));
+  }
+  $('request').oninput = () => {
+    $('copy-status').textContent = guideStatus.textContent = '';
+    $('manual').hidden = true;
+  };
+  $('prompt-copy').onclick = () => copyRequest(true);
+  $('short-copy').onclick = () => copyRequest(false);
 }
 
 if ($('gallery')) {

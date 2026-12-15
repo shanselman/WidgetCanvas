@@ -1,13 +1,17 @@
 <section class="hero" aria-labelledby="headline">
   {{landscape}}
-  <div class="pitch">
+  <div class="pitch" id="prompt">
     <h1 id="headline">Windows widgets <br>worth turning <br>back on.</h1>
-    <p>If you turned off widgets to get rid of the news feed, fair enough. With Widget Canvas, you can make your own and put them on your desktop or in Win+W.</p>
+    <p>If you turned off widgets to get rid of the news feed, fair enough. Put your own on the desktop or in Win+W instead.</p>
+    <label for="request">What would you like on your desktop?</label>
+    <textarea id="request" rows="2" maxlength="2000" aria-describedby="privacy">A 25-minute focus timer with a reminder to stretch.</textarea>
     <div class="actions">
-      <a class="button primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Get Widget Canvas</a>
-      <a class="button" href="designer/"><svg class="icon" aria-hidden="true"><use href="#edit"/></svg>Open designer</a>
+      <button id="short-copy" class="primary"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy prompt for my agent</button>
+      <a class="text-link" href="#agent-help">How it works</a>
     </div>
-    <small>Windows 11 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; Developer preview</small>
+    <p class="feedback" id="copy-status" role="status"></p>
+    <textarea id="manual" hidden readonly aria-label="Prompt to copy manually" rows="5"></textarea>
+    <small id="privacy">Paste into an agent on your Windows PC. Keep private URLs and credentials out of the prompt.</small>
   </div>
   <div class="desktop-demo" aria-label="Desktop widget demo" role="group">
     <article class="tile focus">
@@ -49,6 +53,32 @@
   <noscript><a href="examples/">Browse the widget gallery</a></noscript>
 </section>
 
+<section class="section" id="agent-help" aria-labelledby="create-title">
+  <h2 id="create-title">From one sentence to your desktop</h2>
+  <div class="settings">
+    <div class="setting">
+      <svg class="icon" aria-hidden="true"><use href="#copy"/></svg>
+      <div>
+        <h3>Paste the prompt into your agent</h3>
+        <p>The prompt links to the <a href="SKILL.md">Widget Canvas skill</a>. If your agent can’t open links, copy the full guide with your request instead.</p>
+      </div>
+      <button id="prompt-copy">Copy full guide</button>
+    </div>
+    <div class="setting">
+      <svg class="icon" aria-hidden="true"><use href="#desktop"/></svg>
+      <div><h3>See your widget on Windows</h3><p>A local agent checks for Widget Canvas, helps with setup and opens your widget. Review it and choose <strong>Add to desktop</strong>. If your assistant sends a file instead, double-click it.</p></div>
+    </div>
+    <div class="setting">
+      <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>
+      <div><h3>Make it yours</h3><p>Connect a feed in <strong>Source</strong>, group widgets or pin them to Win+W. Export a widget to share the design without sharing your connection.</p></div>
+    </div>
+    <details>
+      <summary><svg class="icon" aria-hidden="true"><use href="#edit"/></svg>Prefer to build it yourself?</summary>
+      <div class="help"><p><a href="designer/">Open the designer</a> to edit an example or preview your own Adaptive Card. You can also paste JSON into the Windows app or install reusable instructions from <strong>… → Install agent skills</strong>.</p></div>
+    </details>
+  </div>
+</section>
+
 <section class="section" id="install" aria-labelledby="install-title">
   <h2 id="install-title">Install Widget Canvas</h2>
   <div class="settings">
@@ -60,7 +90,7 @@
       </div>
       <a class="button primary" href="WidgetCanvas-win-x64.zip" download><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Download ZIP</a>
     </div>
-    <details open>
+    <details>
       <summary><svg class="icon" aria-hidden="true"><use href="#desktop"/></svg>Set up the Windows app</summary>
       <ol>
         <li>Enable <strong>Developer Mode</strong> in Windows Settings if your device allows it. Install the <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ x64 runtime</a> if missing. Extract the ZIP to a folder you’ll keep.</li>
@@ -79,35 +109,8 @@
     <details>
       <summary><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Put a widget on your desktop or in Win+W</summary>
       <div class="help">
-        <p>Open a <a href="examples/">.widgetcanvas file</a>, review the preview and choose <strong>Add to library</strong>. Choose <strong>Float</strong> and drag the header to move it between monitors. Use <strong>…</strong> to group, lock or keep it on top.</p>
+        <p>Open a <a href="examples/">.widgetcanvas file</a>, review the preview and choose <strong>Add to desktop</strong>. Drag the header to move it between monitors. Use <strong>…</strong> to group, lock or keep it on top.</p>
         <p>Press <kbd>Win</kbd> + <kbd>W</kbd>, then choose <strong>Add widgets → Widget Canvas → My Widget</strong>. Pick a saved widget and select <strong>Save</strong>. Choose Medium or Large for charts and maps.</p>
-      </div>
-    </details>
-  </div>
-</section>
-
-<section class="section" id="prompt" aria-labelledby="create-title">
-  <h2 id="create-title">Make your own widget</h2>
-  <div class="settings">
-    <a class="setting" href="designer/">
-      <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
-      <div><h3>Open the designer</h3><p>Edit an example or bring your own Adaptive Card. Preview it here before you download.</p></div>
-      <svg class="icon" aria-hidden="true"><use href="#next"/></svg>
-    </a>
-    <details id="prompt-panel">
-      <summary><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Write a prompt for an AI assistant</summary>
-      <div class="help">
-        <p>Copy the prompt into your preferred assistant, then copy its JSON reply into <strong>Paste widget</strong> in the app. Your widget works after you close the chat.</p>
-        <label for="request">What would you like on your desktop?</label>
-        <textarea id="request" rows="3" maxlength="2000" aria-describedby="privacy">Make a 25-minute focus timer with Start, Pause and Reset. Call it Deep work.</textarea>
-        <p class="sub" id="privacy">Keep private URLs and credentials out of the prompt. The full version includes the guide. The short version links to <a href="SKILL.md">SKILL.md</a>.</p>
-        <div class="actions">
-          <button id="prompt-copy">Copy full prompt</button>
-          <button id="short-copy">Copy short version</button>
-        </div>
-        <p class="feedback" id="copy-status" role="status"></p>
-        <textarea id="manual" hidden readonly aria-label="Prompt to copy manually" rows="6"></textarea>
-        <p class="sub">To reuse the guide, choose <strong>… → Install agent skills</strong> in Widget Canvas.</p>
       </div>
     </details>
   </div>

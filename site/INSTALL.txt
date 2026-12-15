@@ -19,8 +19,8 @@ If missing, get it from https://aka.ms/vs/17/release/vc_redist.x64.exe
    Add-AppxPackage -Register .\AppxManifest.xml
 
 5. Open Widget Canvas from Start. Choose Copy prompt for AI, add your request,
-   then Paste widget. You can also open an example .widgetcanvas file. A file
-   always opens a preview before you decide whether to add it.
+   and ask your agent to open the widget. You can also double-click a
+   .widgetcanvas file. Review the preview and choose Add to desktop.
 
 For the Windows board, use Win+W > Add widgets > Widget Canvas > My Widget.
 Choose a saved card and select Save. Use Medium or Large for images.
