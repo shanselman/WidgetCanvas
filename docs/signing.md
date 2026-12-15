@@ -1,6 +1,6 @@
 # Build and sign Widget Canvas
 
-The [Windows bundle workflow](https://github.com/shanselman/WidgetCanvas/actions/workflows/windows-bundle.yml) makes **one MSIX bundle** for Windows 11 x64 and ARM64. Windows selects the native package. Each payload includes .NET, the Windows App SDK and the Visual C++ runtime DLLs used by the Adaptive Cards renderer. The developer ZIP and GitHub Pages workflow are separate.
+The [Windows bundle workflow](https://github.com/shanselman/WidgetCanvas/actions/workflows/windows-bundle.yml) makes **one MSIX bundle** for Windows 11 x64 and ARM64. Windows selects the native package. Each payload includes .NET, the Windows App SDK and the Visual C++ runtime DLLs used by the Adaptive Cards renderer. Pages links to the latest stable release. The optional unsigned x64 ZIP from `.\scripts\Build-Download.ps1` stays in `artifacts\developer`, outside Pages.
 
 ## Release a version
 

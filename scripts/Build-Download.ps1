@@ -79,11 +79,11 @@ if ($BundleArchitecture) {
     return
 }
 
-$output = New-Item -ItemType Directory -Path "$root\artifacts\pages" -Force
+$output = New-Item -ItemType Directory -Path "$root\artifacts\developer" -Force
 $path = Join-Path $output.FullName 'WidgetCanvas-win-x64.zip'
 $msix = Join-Path $runtimeRoot 'tools\MSIX\win10-x64\Microsoft.WindowsAppRuntime.2.msix'
 if (!(Test-Path -LiteralPath $msix)) { throw 'The official x64 Windows App Runtime dependency is missing.' }
-$files['INSTALL.txt'] = "$root\site\INSTALL.txt"
+$files['INSTALL.txt'] = "$root\docs\developer-zip.txt"
 $files['Dependencies/Microsoft.WindowsAppRuntime.2.msix'] = $msix
 if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
 $zip = [IO.Compression.ZipFile]::Open($path, 'Create')

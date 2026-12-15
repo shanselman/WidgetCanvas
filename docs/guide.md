@@ -12,9 +12,11 @@ Start with the [one-line examples](../README.md). A tool-enabled agent on Window
 
 Use **… → Install agent skills** to add the bundled authoring and arrangement guides to your personal `.copilot\skills`, `.claude\skills` or `.agents\skills` folder. This is optional, does not overwrite existing files, and requires no network request. Restart your agent after installation. To remove them, delete only the installed `widget-canvas` and `arrange-windows-widgets` folders.
 
-## Windows preview
+## Install on Windows 11
 
-The [unsigned x64 ZIP](https://shanselman.github.io/WidgetCanvas/WidgetCanvas-win-x64.zip) requires **Windows 11 Developer Mode**, the [Microsoft Visual C++ v14 x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) and the Windows App Runtime framework. The ZIP includes .NET and the Microsoft-signed x64 framework package. Follow [INSTALL.txt](../site/INSTALL.txt) to register the extracted app without installing a development certificate. This is not a Store installer. No checkout or compiler is needed.
+Download the `.msixbundle` from the [latest signed release](https://github.com/shanselman/WidgetCanvas/releases/latest), double-click it and select **Install**. Windows chooses x64 or ARM64. The app includes .NET, the Windows App SDK and the C++ runtime. No Developer Mode or certificate setup is needed.
+
+If you used the unsigned preview, export your widgets before removing it. The signed app has a different publisher and separate storage. Open the exported files, reconnect sources and pin the widgets again. See [setup notes](../site/INSTALL.txt).
 
 ## Build from source
 
@@ -128,6 +130,6 @@ Manual checks still needed on each target setup: drag across monitors with diffe
 
 ## Build the GitHub Pages site
 
-Run `node .\scripts\build-site.mjs` (Node 22+; no npm install) to generate self-contained pages in `artifacts\pages`. Run `.\scripts\Build-Download.ps1` on Windows with the .NET 11 SDK to add the Release x64 archive and checksum. Serve that folder locally or open its `index.html`. The designer uses an approximate, non-executing browser preview of the supported profile. Native validation remains authoritative. There are no analytics, hosted AI calls or backend services.
+Run `node .\scripts\build-site.mjs` (Node 22+; no npm install) to generate self-contained pages in `artifacts\pages`. Without `WIDGET_RELEASE` the local download links open the latest release page. Serve that folder locally or open its `index.html`. The designer uses an approximate, non-executing browser preview of the supported profile. Native validation remains authoritative. There are no analytics, hosted AI calls or backend services.
 
-The [Pages workflow](../.github/workflows/pages.yml) builds and deploys on pushes to `main`. It copies the public [skill](../site/SKILL.md), [schema](../schema/widget.schema.json) and an explicit list of synthetic examples. It does not publish the workspace or local package data. Keep the site URL in `site\SKILL.md`, `site\llms.txt`, the app and website in sync if deploying a fork. See [signing and releases](signing.md) for the separate tag workflow.
+The [Pages workflow](../.github/workflows/pages.yml) builds on pushes to `main` and after successful version-tag builds. It resolves the latest stable release and links to its installer and checksum. It copies the public [skill](../site/SKILL.md), [schema](../schema/widget.schema.json) and gallery examples, not the workspace or local package data. Keep the site and release URLs in sync if deploying a fork. See [signing and releases](signing.md).

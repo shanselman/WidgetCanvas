@@ -1,30 +1,17 @@
-Widget Canvas / Windows 11 x64 preview
-https://github.com/shanselman/WidgetCanvas
+Widget Canvas for Windows 11 (x64 and ARM64)
+https://github.com/shanselman/WidgetCanvas/releases/latest
 
-This is a developer-mode package, not a signed installer. Only install a
-build you trust. No compiler, AI account or new certificate is required.
-The .NET runtime is included. See Notices for dependency terms and licenses.
-The native renderer requires the Microsoft Visual C++ v14 x64 Redistributable.
-If missing, get it from https://aka.ms/vs/17/release/vc_redist.x64.exe
+1. Download the signed WidgetCanvas-vX.Y.Z.msixbundle from the latest release.
+2. Double-click it and select Install in Windows App Installer.
+3. Open a .widgetcanvas file, review the preview and choose Add to desktop.
 
-1. Enable Developer Mode in Windows Settings if your device policy permits it.
-2. Extract the ZIP into a permanent folder in your user profile. Keep it there.
-3. Open PowerShell in that folder. If you don't already have Microsoft Windows
-   App Runtime 2.7.2 or later (x64, 2.x), install the included Microsoft framework:
+Windows chooses the right architecture. The runtimes are included. You do not
+need Developer Mode, a certificate, PowerShell or a separate C++ installation.
+If your device blocks installation, check with your administrator.
 
-   Add-AppxPackage -Path .\Dependencies\Microsoft.WindowsAppRuntime.2.msix
+For the Windows board, press Win+W > Add widgets > Widget Canvas > My Widget.
+Choose a saved widget and select Save. Use Medium or Large for images.
 
-4. Register the app for your Windows user:
-
-   Add-AppxPackage -Register .\AppxManifest.xml
-
-5. Open Widget Canvas from Start. Choose Copy prompt for AI, add your request,
-   and ask your agent to open the widget. You can also double-click a
-   .widgetcanvas file. Review the preview and choose Add to desktop.
-
-For the Windows board, use Win+W > Add widgets > Widget Canvas > My Widget.
-Choose a saved card and select Save. Use Medium or Large for images.
-
-Quit the running app before an update. Export widgets you want to keep first.
-Removing the app in Windows Settings deletes its local data. Do not uninstall
-the shared Windows App Runtime when removing Widget Canvas.
+Switching from the unsigned developer preview? Export your widgets first.
+The signed app has a different publisher and separate storage. Open the
+exported files and reconnect your sources. Removing an app deletes its data.

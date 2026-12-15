@@ -2,6 +2,10 @@ name: Publish Widget Canvas
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Windows bundle]
+    types: [completed]
+    branches: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -13,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7
@@ -26,9 +31,16 @@ jobs:
       - name: Test the widget runtime
         run: dotnet test .\tests\WidgetCore.Tests -c Release
       - name: Build site and check examples
-        run: node .\scripts\build-site.mjs
-      - name: Build Windows x64 download
-        run: .\scripts\Build-Download.ps1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh api repos/shanselman/WidgetCanvas/releases/latest | ConvertFrom-Json
+          $asset = "WidgetCanvas-$($release.tag_name).msixbundle"
+          if ($LASTEXITCODE -or $asset -cnotin $release.assets.name -or "$asset.sha256" -cnotin $release.assets.name) {
+            throw 'The latest release needs a signed installer and its checksum.'
+          }
+          $env:WIDGET_RELEASE = $release.tag_name
+          node .\scripts\build-site.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: artifacts/pages

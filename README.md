@@ -21,6 +21,15 @@ Replace the timer with your own idea. Your agent checks for Widget Canvas, guide
 
 For live widgets, **Source** is where you connect an address. Keep private URLs and credentials out of prompts and shared files. Use **Export** to give a friend the design without your connection.
 
-**[Copy a prompt](https://shanselman.github.io/WidgetCanvas/) · [Gallery](https://shanselman.github.io/WidgetCanvas/examples/) · [12 widget ideas](https://shanselman.github.io/WidgetCanvas/examples/#ideas) · [Current setup](https://shanselman.github.io/WidgetCanvas/#install)**
+**[Copy a prompt](https://shanselman.github.io/WidgetCanvas/) · [Gallery](https://shanselman.github.io/WidgetCanvas/examples/) · [12 widget ideas](https://shanselman.github.io/WidgetCanvas/examples/#ideas)**
+
+[Download Widget Canvas](https://shanselman.github.io/WidgetCanvas/#install) for Windows 11 x64 or ARM64. Double-click the signed `.msixbundle` and choose **Install**. No Developer Mode or separate runtime installs.
+
+## Just widgets, no news
+
+Press **Win+W** and open **Settings** (the gear). You can hide the news feed and keep your pinned widgets.
+
+- **Newer Windows 11:** Under **Dashboards**, turn off **Discover** (Microsoft Start Feed).
+- **Older Windows 11:** Choose **Show or hide feeds** and turn off **My Feed**.
 
 For developers: [Build and authoring guide](docs/guide.md) · [Designer](https://shanselman.github.io/WidgetCanvas/designer/) · [Schema](schema/widget.schema.json) · [Signing and releases](docs/signing.md)

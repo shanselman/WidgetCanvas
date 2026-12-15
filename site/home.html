@@ -85,25 +85,20 @@
     <div class="setting">
       <img src="{{icon}}" width="52" height="52" alt="">
       <div>
-        <h3>Windows 11 · x64</h3>
-        <p>Unsigned developer preview. Requires Developer Mode. Includes .NET and the Windows App Runtime framework.</p>
+        <h3>Windows 11 · x64 and ARM64</h3>
+        <p>One signed installer. Double-click the download and choose <strong>Install</strong>. No Developer Mode or extra runtimes needed.</p>
       </div>
-      <a class="button primary" href="WidgetCanvas-win-x64.zip" download><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Download ZIP</a>
+      <a class="button primary" href="{{bundle}}"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Download Widget Canvas</a>
     </div>
     <details>
-      <summary><svg class="icon" aria-hidden="true"><use href="#desktop"/></svg>Set up the Windows app</summary>
-      <ol>
-        <li>Enable <strong>Developer Mode</strong> in Windows Settings if your device allows it. Install the <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ x64 runtime</a> if missing. Extract the ZIP to a folder you’ll keep.</li>
-        <li>Open PowerShell in that folder. If you don’t have the x64 Windows App Runtime 2.7.2 or a later 2.x release, install the included framework:
-          <pre><code>Add-AppxPackage -Path .\Dependencies\Microsoft.WindowsAppRuntime.2.msix</code></pre>
-        </li>
-        <li>Register the app for your Windows account, then open <strong>Widget Canvas</strong> from Start.
-          <pre><code>Add-AppxPackage -Register .\AppxManifest.xml</code></pre>
-        </li>
-      </ol>
+      <summary><svg class="icon" aria-hidden="true"><use href="#desktop"/></svg>Installation notes and updates</summary>
+      <div class="help">
+        <p>Windows App Installer chooses the right package for your PC. Open <strong>Widget Canvas</strong> from Start or double-click a widget file.</p>
+        <p>Switching from the unsigned preview? Export your widgets first. The signed app has separate storage. Open the exported files and reconnect your sources.</p>
+      </div>
       <div class="actions resources">
-        <a href="INSTALL.txt">Setup notes</a><a href="WidgetCanvas-win-x64.zip.sha256">SHA-256</a>
-        <a href="https://github.com/shanselman/WidgetCanvas/archive/refs/heads/main.zip">Source ZIP</a>
+        <a href="INSTALL.txt">Setup notes</a><a href="{{checksum}}">SHA-256</a>
+        <a href="https://github.com/shanselman/WidgetCanvas/releases/latest">Release notes</a>
       </div>
     </details>
     <details>
@@ -113,5 +108,13 @@
         <p>Press <kbd>Win</kbd> + <kbd>W</kbd>, then choose <strong>Add widgets → Widget Canvas → My Widget</strong>. Pick a saved widget and select <strong>Save</strong>. Choose Medium or Large for charts and maps.</p>
       </div>
     </details>
+    <div class="setting" id="widgets-only">
+      <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>
+      <div>
+        <h3>Just widgets, no news</h3>
+        <p>Press <kbd>Win</kbd> + <kbd>W</kbd> and open <strong>Settings</strong> (the gear). On newer versions of Windows 11, under <strong>Dashboards</strong>, turn off <strong>Discover</strong> (Microsoft Start Feed).</p>
+        <p>On older versions, choose <strong>Show or hide feeds</strong> and turn off <strong>My Feed</strong>. Your pinned widgets stay on the board.</p>
+      </div>
+    </div>
   </div>
 </section>

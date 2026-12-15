@@ -5,6 +5,10 @@ import { validate } from '../site/profile.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const out = join(repo, 'artifacts', 'pages');
+const releases = 'https://github.com/shanselman/WidgetCanvas/releases';
+const tag = process.env.WIDGET_RELEASE;
+if (tag && !/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error('Expected a stable release tag');
+const bundle = tag ? `${releases}/download/${tag}/WidgetCanvas-${tag}.msixbundle` : `${releases}/latest`;
 const read = path => readFileSync(join(repo, path), 'utf8');
 const write = (path, text) => writeFileSync(join(out, path), text);
 for (const dir of ['', 'examples', 'designer', 'arrange-windows-widgets']) {
@@ -53,6 +57,8 @@ for (const [page, title] of Object.entries({
     .replace('{{page}}', page)
     .replace('{{style}}', () => read('site/style.css'))
     .replace('{{content}}', () => read(`site/${page}.html`))
+    .replace('{{bundle}}', bundle)
+    .replace('{{checksum}}', tag ? `${bundle}.sha256` : bundle)
     .replaceAll('{{icon}}', `data:image/png;base64,${icon}`)
     .replace('{{icons}}', () => read('site/icons.svg'))
     .replace('{{landscape}}', () => read('site/landscape.svg'))
