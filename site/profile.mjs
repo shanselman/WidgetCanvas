@@ -43,8 +43,8 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
     if (kind === 'json' || 'field' in widget) check(typeof widget.field === 'string' && widget.field.length <= 100 &&
       /^(?:[\w-]+|\[[\w-]+=[\w.-]+\])(?:\.(?:[\w-]+|\[[\w-]+=[\w.-]+\])){0,7}$/.test(widget.field),
       'Use up to eight JSON field segments, e.g. current.temperature or routes.0.time.');
-    if ('format' in widget) check(kind === 'json' && widget.format === 'durationSeconds' && !('chart' in widget),
-      'Use durationSeconds only on a JSON widget without a chart.');
+    if ('format' in widget) check(kind === 'json' && ['durationSeconds','arrivalFromSeconds'].includes(widget.format) && !('chart' in widget),
+      'Use durationSeconds or arrivalFromSeconds only on a JSON widget without a chart.');
     for (const [key, limit] of [['latitude',90], ['longitude',180]]) {
       if (kind === 'map' || key in widget) check(Number.isFinite(widget[key]) && Math.abs(widget[key]) <= limit, `Check ${key}.`);
     }

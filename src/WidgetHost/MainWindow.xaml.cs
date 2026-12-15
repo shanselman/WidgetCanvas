@@ -235,7 +235,7 @@ public sealed partial class MainWindow : Window
             panel.Children.Add(consent);
             panel.Children.Add(Ui.Label("Windows can cache cards and may show them on other surfaces. Turning sharing off requests replacement, but cannot erase copies already cached.", "Caption"));
         }
-        var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = r.Source, Content = panel,
+        var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = r.Source, Content = new ScrollViewer { Content = panel },
             PrimaryButtonText = "Save", SecondaryButtonText = old.IsDemo ? "" : "Disconnect", CloseButtonText = "Cancel" };
         var result = await dialog.ShowAsync();
         try

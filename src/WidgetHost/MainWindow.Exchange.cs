@@ -145,7 +145,7 @@ public sealed partial class MainWindow
             else if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
             panel.Children.Add(new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
             var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
-                Content = panel, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
+                Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.None) return;
             var protectedAddress = feed != null && connect?.IsChecked == true
@@ -178,7 +178,7 @@ public sealed partial class MainWindow
             var recipe = entry.Recipe;
             var feed = await WidgetData.ExportableFeed(entry);
             var panel = new StackPanel { Spacing = 12 };
-            panel.Children.Add(Ui.Label("Includes the design, text, public links, coordinates and source label. Excludes readings, timer state and desktop layout."));
+            panel.Children.Add(Ui.Label("Includes the design, text, public links, coordinates, source label and field selector. Excludes credentials, readings, timer state and desktop layout."));
             CheckBox? include = null;
             if (feed != null)
             {

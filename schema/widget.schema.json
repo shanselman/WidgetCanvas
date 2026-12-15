@@ -16,7 +16,7 @@
     "sampleImage": { "type": "string", "pattern": "^(?:data:image/png;base64,iVBORw0KGgo|https://widgetcanvas\\.net/art/[a-z0-9-]+\\.png$)", "maxLength": 60022, "description": "An exact packaged gallery URL from https://widgetcanvas.net/art/index.json, or an inline PNG." },
     "source": { "$ref": "#/$defs/label", "maxLength": 48, "description": "Local connection name, never an address" },
     "field": { "type": "string", "pattern": "^(?:[\\w-]+|\\[[\\w-]+=[\\w.-]+\\])(?:\\.(?:[\\w-]+|\\[[\\w-]+=[\\w.-]+\\])){0,7}$", "maxLength": 100, "description": "One scalar via object keys, zero-based array indexes or exact [key=value] string matches. Arrays: up to 1024 items." },
-    "format": { "const": "durationSeconds", "description": "Display non-negative whole seconds as travel time rounded up to minutes, not an arrival time." },
+    "format": { "enum": ["durationSeconds", "arrivalFromSeconds"], "description": "Display a non-negative whole number of seconds as a duration rounded up to minutes or as the local ETA for departure at check time." },
     "publicFeed": { "type": "string", "pattern": "^https://", "description": "Optional file-only offer. Must exactly match a public gallery feed approved for this kind by the app. Never a credential, private address or permission to connect." },
     "hours": { "type": "integer", "minimum": 1, "maximum": 24, "default": 6 },
     "grid": { "type": "boolean", "default": true },

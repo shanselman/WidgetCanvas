@@ -45,6 +45,7 @@ internal static class WidgetData
             or ArgumentException or InvalidDataException or System.Security.Cryptography.CryptographicException)
         {
             // A stale or unreadable connection must not prevent a design-only export.
+            System.Diagnostics.Trace.TraceWarning("Feed unavailable for export: {0:X8}", e.HResult);
             return null;
         }
     }
@@ -68,7 +69,8 @@ internal static class WidgetData
                 var protectedText = entry.IsAuthenticated ? entry.ProtectedAddress[Feeds.BearerPrefix.Length..] : entry.ProtectedAddress;
                 snap = await Feeds.Load(entry, await Unprotect(protectedText), token);
             }
-            catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException or InvalidDataException)
+            catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException or InvalidDataException
+                or ArgumentException or System.Security.Cryptography.CryptographicException)
             {
                 return Snapshot.Failure("Can't open this source. Reconnect it in Widget Canvas.");
             }

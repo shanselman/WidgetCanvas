@@ -60,10 +60,16 @@ internal static class JsonField
         string text = data.ToString();
         if (text.Length is 0 or > 80 || text.Contains("://") || text.Any(char.IsControl))
             return Snapshot.Failure("Expected a short text or numeric value.");
-        if (format == "durationSeconds")
+        if (format is "durationSeconds" or "arrivalFromSeconds")
         {
             if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds))
                 return Snapshot.Failure("Expected travel time in whole, non-negative seconds.");
+            if (format == "arrivalFromSeconds")
+            {
+                var start = now.ToLocalTime();
+                var arrival = now.AddSeconds(seconds).ToLocalTime();
+                return new(arrival.ToString(start.Date == arrival.Date ? "t" : "g", CultureInfo.CurrentCulture), now);
+            }
             int minutes = seconds / 60 + (seconds % 60 == 0 ? 0 : 1);
             text = minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
         }

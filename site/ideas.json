@@ -57,6 +57,13 @@
     "link": { "title": "Traffic", "url": "https://wsdot.com/travel/real-time/cameras/road/005/Seattle/Tacoma" }
   },
   {
+    "id": "route-arrival", "title": "ETA if leaving at check time", "kind": "json", "icon": "map",
+    "prompt": "Show the local estimated arrival time if I left when my route feed was checked, using its first route’s travel time in seconds.",
+    "source": "Route estimate", "caption": "Local time · first route",
+    "field": "routes.0.summary.travelTimeInSeconds", "format": "arrivalFromSeconds",
+    "note": "Supply a route feed in Source. Traffic is included only if the provider accounts for it."
+  },
+  {
     "id": "route-duration", "title": "Travel time", "kind": "json", "icon": "map",
     "prompt": "Show the first route’s travel time using durationSeconds. Use the provider’s estimate, not an invented arrival time. Keep the route and connection private.",
     "source": "Route summary", "caption": "First route · rounded up",

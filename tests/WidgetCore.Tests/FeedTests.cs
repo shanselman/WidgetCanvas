@@ -12,6 +12,19 @@ public class FeedTests
     private const string SyntheticToken = "synthetic-test-only";
 
     [Fact]
+    public void EstimatedArrivalUsesCheckTimeAndIncludesTheDateAcrossMidnight()
+    {
+        var start = new DateTimeOffset(new DateTime(2026, 1, 5, 23, 55, 0, DateTimeKind.Local));
+        var recipe = Recipe.Parse((Sensor with { Format = "arrivalFromSeconds", Field = "routes.0.seconds" }).Export());
+        var data = JsonSerializer.SerializeToElement(new { routes = new[] { new { seconds = 900 } } });
+        var eta = Snapshot.Metric(data, recipe.Field!, start.ToUniversalTime(), recipe.Format);
+        Assert.Equal(start.AddMinutes(15).ToString("g"), eta.Value);
+        Assert.Equal(start, eta.At);
+        var noon = start.AddHours(-12);
+        Assert.Equal(noon.AddMinutes(15).ToString("t"), Snapshot.Metric(data, recipe.Field!, noon, recipe.Format).Value);
+    }
+
+    [Fact]
     public void RouteDurationUsesTheFirstRouteNotAnArrivalClock()
     {
         var recipe = Recipe.Parse((Sensor with

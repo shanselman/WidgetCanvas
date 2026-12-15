@@ -84,7 +84,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:true, running:false, canRefresh:false };
   const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
   const example = recipes.get(widget.id);
-  const fixture = widget.format === 'durationSeconds' ? '24 min' :
+  const fixture = widget.format === 'durationSeconds' ? '24 min' : widget.format === 'arrivalFromSeconds' ? '4:17 PM' :
     example?.kind === kind && example.field === widget.field ? example.sample : undefined;
   const values = { title, caption, remaining:duration(seconds || 0), startLabel:'Start', range:`Last ${hours} hours`,
     time: kind === 'glucose' ? 'Reading at 3:53 PM' : 'Checked at 3:53 PM', trend:'→ Flat',

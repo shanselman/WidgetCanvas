@@ -29,6 +29,7 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
                 + 9 * Math.Sin(i * .48) + 4 * Math.Sin(i * 1.7)), "Flat")), now, recipe.Hours),
         "status" => new("HTTP 200", now),
         "json" when recipe.Format == "durationSeconds" => new("24 min", now),
+        "json" when recipe.Format == "arrivalFromSeconds" => new("4:17 PM", now),
         "json" => new(recipe.Chart switch
         {
             "checks" => recipe.HealthyValue!,
@@ -172,7 +173,7 @@ public static class Feeds
                 && id == r.Id && source == r.Source && field == r.Field && ValidBearer(bearer))
                 return Request(r, Address(address), bearer, token, client);
         }
-        catch (JsonException) { }
+        catch (JsonException) { return Task.FromResult(Snapshot.Failure("Invalid saved connection. Reconnect it in Widget Canvas.")); }
         return Task.FromResult(Snapshot.Failure("Can't open this source. Reconnect it in Widget Canvas."));
     }
 
