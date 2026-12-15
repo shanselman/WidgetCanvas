@@ -6,7 +6,7 @@ if ($LASTEXITCODE) { throw "GitVersion failed. Run dotnet tool restore first. $(
 $gitVersion = $metadata | ConvertFrom-Json
 $version = $gitVersion.SemVer
 if ($Tag) {
-    if ($Tag -cnotmatch '^v(?<core>[1-9]\d{0,4}\.(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4}))(?<label>-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
+    if ($Tag -cnotmatch '^v(?<core>(?:0|[1-9]\d{0,4})(?:\.(?:0|[1-9]\d{0,4})){2})(?<label>-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
         throw 'Use a vMAJOR.MINOR.PATCH tag, optionally with a prerelease suffix such as -rc.1.'
     }
     $commit = git rev-parse --verify "refs/tags/$Tag^{commit}"
@@ -19,7 +19,7 @@ if ($Tag) {
     $version = $Tag.Substring(1)
 }
 $core = [version]$gitVersion.MajorMinorPatch
-if ($core.Major -lt 1 -or $core.Major -gt 65534 -or $core.Minor -gt 65534 -or $core.Build -gt 65534) {
+if ($core.Major -gt 65534 -or $core.Minor -gt 65534 -or $core.Build -gt 65534) {
     throw 'Version outside the supported Windows assembly version range.'
 }
 $version
