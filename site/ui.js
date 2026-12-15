@@ -84,7 +84,8 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:true, running:false, canRefresh:false };
   const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
   const example = recipes.get(widget.id);
-  const fixture = example?.kind === kind && example.field === widget.field ? example.sample : undefined;
+  const fixture = widget.format === 'durationSeconds' ? '24 min' : widget.format ? '4:17 PM' :
+    example?.kind === kind && example.field === widget.field ? example.sample : undefined;
   const values = { title, caption, remaining:duration(seconds || 0), startLabel:'Start', range:`Last ${hours} hours`,
     time: kind === 'glucose' ? 'Reading at 3:53 PM' : 'Checked at 3:53 PM', trend:'→ Flat',
     value: fixture ?? (kind === 'glucose' ? '108 mg/dL' : kind === 'status' ? 'HTTP 200' :
@@ -328,10 +329,10 @@ if (page === 'designer') {
   function refresh() {
     clearTimeout(timeout);
     try {
-      const widget = validate(input.value, galleryArt);
+      const widget = validate(input.value, galleryArt, ideas);
       draw($('preview'), widget, document.querySelector('input[name=size]:checked').value);
       input.setAttribute('aria-invalid','false');
-      $('validation').textContent = '✓ Passed browser checks';
+      $('validation').textContent = widget.publicFeed ? '✓ Passed browser checks · Includes a public feed URL' : '✓ Passed browser checks';
       $('download').disabled = $('copy-json').disabled = $('format').disabled = false;
       return widget;
     } catch (e) { error(e.message); }
@@ -378,7 +379,7 @@ if (page === 'designer') {
         card.body.unshift({type:'Image', url, altText:'Custom image', size:'Stretch', $when:'${showDetails}'});
       }
       const next = pretty(widget);
-      validate(next, galleryArt);
+      validate(next, galleryArt, ideas);
       input.value = next;
       refresh();
       $('art-status').textContent = 'PNG embedded locally. Review its description before sharing.';

@@ -1,5 +1,5 @@
 // Offline authoring checks. WidgetCore remains authoritative when importing.
-export function validate(source, galleryArt = {}) {
+export function validate(source, galleryArt = {}, feedCatalog = []) {
   const check = (valid, message) => { if (!valid) throw new Error(message); };
   check(source.length <= 65536, 'Keep the JSON under 65,536 characters.');
   const input = JSON.parse(source);
@@ -18,13 +18,17 @@ export function validate(source, galleryArt = {}) {
       `Provide a plain ${key} (up to ${max} characters, no URLs).`);
   };
   if (!raw) {
-    const keys = ['version','id','title','kind','card','source','caption','seconds','hours','grid','latitude','longitude','field','chart','healthyValue','sampleImage'];
+    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage'];
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
     check(feed || ['timer','note'].includes(kind), 'Choose a supported kind: timer, note, status, json, map or glucose.');
     label('title', 64);
     if (feed || 'source' in widget) label('source', 48);
+    if ('publicFeed' in widget)
+      check(['json','map','rss','status'].includes(kind) && typeof widget.publicFeed === 'string' &&
+        feedCatalog.some(idea => idea.portable === true && idea.kind === kind && idea.feed === widget.publicFeed),
+        'Use an approved public gallery feed for this widget kind or remove publicFeed.');
     if ('sampleImage' in widget) check(kind === 'map' && allowedImage(widget.sampleImage), 'Use a gallery image or small inline PNG for the preview.');
     if ('chart' in widget) check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
       (kind === 'status' && widget.chart === 'checks'), 'Choose a supported chart for this feed.');
@@ -37,7 +41,10 @@ export function validate(source, galleryArt = {}) {
     if ('hours' in widget) check(Number.isInteger(widget.hours) && widget.hours >= 1 && widget.hours <= 24, 'Use 1–24 hours.');
     if ('grid' in widget) check(typeof widget.grid === 'boolean', 'Set grid to true or false.');
     if (kind === 'json' || 'field' in widget) check(typeof widget.field === 'string' && widget.field.length <= 100 &&
-      /^[\w-]+(\.[\w-]+){0,7}$/.test(widget.field), 'Enter a field such as current.temperature.');
+      /^(?:[\w-]+|\[[\w-]+=[\w.-]+\])(?:\.(?:[\w-]+|\[[\w-]+=[\w.-]+\])){0,7}$/.test(widget.field),
+      'Use up to eight JSON field segments, e.g. current.temperature or routes.0.time.');
+    if ('format' in widget) check(kind === 'json' && ['durationSeconds','arrivalFromSeconds','arrivalTime'].includes(widget.format) && !('chart' in widget),
+      'Choose a supported route format on a JSON widget without a chart.');
     for (const [key, limit] of [['latitude',90], ['longitude',180]]) {
       if (kind === 'map' || key in widget) check(Number.isFinite(widget[key]) && Math.abs(widget[key]) <= limit, `Check ${key}.`);
     }
@@ -106,7 +113,7 @@ export function validate(source, galleryArt = {}) {
     }
   }
   visit(card, 'root', raw ? 1 : 2, true);
-  const required = widget.chart ? ['value','time','image'] :
+  const required = widget.chart ? ['value','time','image'] : widget.format ? ['value','time'] :
     ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'] }[kind] || []);
   for (const key of required)
     check(visible.has(key), `Missing required visible binding: \${${key}}`);

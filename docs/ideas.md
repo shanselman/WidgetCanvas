@@ -32,10 +32,13 @@ Checked December 15, 2026 with the desktop client's request limits: HTTPS, no re
 
 The gallery uses fictional values for titles and example readings. Before connecting, Windows uses its built-in sample for each widget kind. Missing, malformed and unavailable feeds are not successful checks.
 
-## A timer and a bring-your-own-source gauge
+## A timer and bring-your-own-source widgets
 
 - [Movie night](https://widgetcanvas.net/examples/movie-night.widgetcanvas) pairs a 30-minute timer with a [showtimes](https://www.fandango.com/movietimes) shortcut. It doesn't look up local screenings.
-- [Rivian charge](https://widgetcanvas.net/examples/rivian-charge.widgetcanvas) shows a segmented gauge from a read-only JSON percentage such as `{"state":78}`. It starts in sample mode. It does not connect to Rivian or sign in to Home Assistant. Use only a permitted, non-sensitive HTTPS source reachable by your PC. Do not publish a private sensor or put tokens in a widget.
+- [Rivian charge](https://widgetcanvas.net/examples/rivian-charge.widgetcanvas) shows a segmented gauge from a read-only JSON percentage such as `{"state":"78"}`. Connect an existing Home Assistant sensor in [Source](guide.md#json-fields-and-private-sensors), not a Rivian login. Never publish a private sensor or put tokens in a widget.
+- [Travel time](https://widgetcanvas.net/examples/route-duration.widgetcanvas) reads `routes.0.summary.travelTimeInSeconds` from a routing feed you supply and rounds up to minutes. [Estimated arrival](https://widgetcanvas.net/examples/route-arrival.widgetcanvas) shows when you'd arrive if you left at check time. Only a provider with traffic-adjusted travel times can account for congestion.
+- [Traffic ETA](https://widgetcanvas.net/examples/route-eta.widgetcanvas) uses `routes.0.summary.arrivalTime` directly. It requires the provider’s timestamp with a UTC offset, not a duration or a camera image.
+- [Home Assistant sensor](https://widgetcanvas.net/examples/home-assistant-sensor.widgetcanvas) reads one `state`. Enter the address and token separately in [Source](guide.md#json-fields-and-private-sensors), not in the file. Change the widget name to the sensor’s name before importing.
 
 ## Credits
 

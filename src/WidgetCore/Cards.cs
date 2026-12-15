@@ -28,9 +28,12 @@ public static class Cards
     public static Card Message(string text) => Build(
         [new { type = "TextBlock", text = "${message}", wrap = true }], [], new { message = text }, true);
 
+    public static Card PrivateSource(Entry entry) => Message(entry.IsAuthenticated
+        ? "Private source. View this widget on your desktop." : "Private reading. Enable sharing in Widget Canvas.");
+
     public static Card Render(Entry entry, Snapshot snapshot, string size, DateTimeOffset now, bool desktop = false)
     {
-        if (!desktop && entry.IsPrivate) return Message("Private reading. Enable sharing in Widget Canvas.");
+        if (!desktop && entry.IsPrivate) return PrivateSource(entry);
         var r = entry.Recipe.Version == 1 ? entry.Recipe.Current() : entry.Recipe;
         var enabled = new HashSet<string>();
         if (size != "small") enabled.Add("${showDetails}");

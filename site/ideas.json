@@ -5,7 +5,7 @@
     "route": [{"code":"DCA","city":"Washington"},{"code":"SEA","city":"Seattle"}],
     "source": "SEA weather · Open-Meteo", "caption": "Seattle · Weather by Open-Meteo", "display": "SEA  ${value}°F",
     "field": "current.temperature_2m",
-    "feed": "https://api.open-meteo.com/v1/forecast?latitude=47.45&longitude=-122.31&current=temperature_2m&temperature_unit=fahrenheit",
+    "portable": true, "feed": "https://api.open-meteo.com/v1/forecast?latitude=47.45&longitude=-122.31&current=temperature_2m&temperature_unit=fahrenheit",
     "link": { "title": "Check flight status", "url": "https://www.flightstats.com/v2/flight-tracker/AS/1" }
   },
   {
@@ -14,14 +14,14 @@
     "source": "Open-Meteo", "caption": "Weather by Open-Meteo", "display": "${value}°F",
     "art": "cascades", "alt": "Mount Hood at sunrise",
     "field": "current.temperature_2m",
-    "feed": "https://api.open-meteo.com/v1/forecast?latitude=45.52&longitude=-122.68&current=temperature_2m&temperature_unit=fahrenheit"
+    "portable": true, "feed": "https://api.open-meteo.com/v1/forecast?latitude=45.52&longitude=-122.68&current=temperature_2m&temperature_unit=fahrenheit"
   },
   {
     "id": "github-status", "title": "GitHub status", "kind": "json", "icon": "status",
     "prompt": "Show GitHub’s status with a tick for each check and a link to incident history.",
     "source": "GitHub Status", "caption": "Recent checks · newest on the right",
     "field": "status.description", "chart": "checks", "healthyValue": "All Systems Operational",
-    "feed": "https://www.githubstatus.com/api/v2/status.json",
+    "portable": true, "feed": "https://www.githubstatus.com/api/v2/status.json",
     "link": { "title": "Incident history", "url": "https://www.githubstatus.com/history" }
   },
   {
@@ -29,7 +29,7 @@
     "prompt": "Show NOAA’s northern aurora forecast map, with a link to Fairbanks, Alaska.",
     "source": "NOAA SWPC", "caption": "Northern aurora forecast · NOAA SWPC",
     "art": "polar", "latitude": 64.84, "longitude": -147.72,
-    "feed": "https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg",
+    "portable": true, "feed": "https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg",
     "link": { "title": "Forecast", "url": "https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" }
   },
   {
@@ -39,49 +39,76 @@
     "caption": "Battery charge", "art": "rivian", "alt": "Rivian R1T Front/Side View by Benjamin Hollis, cropped",
     "credit": "Photo: Benjamin Hollis · cropped",
     "link": { "title": "CC BY 2.0", "url": "https://creativecommons.org/licenses/by/2.0/", "$when": "${showDetails}" },
-    "note": "Needs a read-only JSON percentage in state, not a Rivian login."
+    "note": "Needs a percentage in state, e.g. a Home Assistant sensor. Connect locally in Source, not with a Rivian login."
+  },
+  {
+    "id": "home-assistant-sensor", "title": "Home Assistant sensor", "kind": "json", "icon": "house",
+    "prompt": "Show one Home Assistant sensor state with the last check time. Leave the entity address and bearer token for me to enter locally in Source.",
+    "source": "Home Assistant", "field": "state", "caption": "Home Assistant · sensor state",
+    "sample": "21.5", "note": "In Source, enter the HTTPS address for one /api/states/<entity_id> sensor and choose Use a bearer token. Desktop only."
   },
   {
     "id": "dollar-euro", "title": "USD to EUR", "kind": "json", "icon": "exchange",
     "prompt": "Show the Frankfurter reference rate with a sparkline of the last 32 observations.",
     "source": "Frankfurter", "caption": "EUR per USD · Frankfurter", "display": "€${value}",
     "field": "rate", "chart": "sparkline",
-    "feed": "https://api.frankfurter.dev/v2/rate/USD/EUR"
+    "portable": true, "feed": "https://api.frankfurter.dev/v2/rate/USD/EUR"
   },
   {
     "id": "seattle-traffic", "title": "I-5 at Pine Street", "kind": "map", "icon": "map",
     "prompt": "Show the latest public WSDOT traffic camera frame for Seattle’s I-5 at Pine Street, not an estimated commute time.",
     "source": "WSDOT", "caption": "Seattle · WSDOT traffic camera",
     "art": "freeway", "latitude": 47.6148, "longitude": -122.32943,
-    "feed": "https://images.wsdot.wa.gov/nw/005vc16607.jpg",
+    "portable": true, "feed": "https://images.wsdot.wa.gov/nw/005vc16607.jpg",
     "link": { "title": "Traffic", "url": "https://wsdot.com/travel/real-time/cameras/road/005/Seattle/Tacoma" }
+  },
+  {
+    "id": "route-eta", "title": "Traffic ETA", "kind": "json", "icon": "map",
+    "prompt": "Show the first route’s estimated arrival time from the routing provider, converted to my PC’s time zone. Use routes.0.summary.arrivalTime with its offset, not a guess from distance.",
+    "source": "Route arrival time", "caption": "Provider estimate · local time",
+    "field": "routes.0.summary.arrivalTime", "format": "arrivalTime",
+    "note": "Supply a routing feed that includes the arrival timestamp with Z or an offset. Traffic depends on the provider."
+  },
+  {
+    "id": "route-arrival", "title": "ETA if leaving at check time", "kind": "json", "icon": "map",
+    "prompt": "Show the local estimated arrival time if I left when my route feed was checked, using its first route’s travel time in seconds.",
+    "source": "Route estimate", "caption": "Local time · first route",
+    "field": "routes.0.summary.travelTimeInSeconds", "format": "arrivalFromSeconds",
+    "note": "Supply a route feed in Source. Traffic is included only if the provider accounts for it."
+  },
+  {
+    "id": "route-duration", "title": "Travel time", "kind": "json", "icon": "map",
+    "prompt": "Show the first route’s travel time using durationSeconds. Use the provider’s estimate, not an invented arrival time. Keep the route and connection private.",
+    "source": "Route summary", "caption": "First route · rounded up",
+    "field": "routes.0.summary.travelTimeInSeconds", "format": "durationSeconds",
+    "note": "Needs a routing feed with a duration in seconds. A traffic camera cannot supply this."
   },
   {
     "id": "portland-air", "title": "Portland air quality", "kind": "json", "icon": "wind",
     "prompt": "Show the modeled US air quality index for Portland, Oregon. Credit CAMS and Open-Meteo.",
     "source": "CAMS / Open-Meteo", "caption": "Modeled US AQI · CAMS and Open-Meteo",
     "field": "current.us_aqi", "chart": "aqi", "display": "${value} AQI",
-    "feed": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.52&longitude=-122.68&current=us_aqi"
+    "portable": true, "feed": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.52&longitude=-122.68&current=us_aqi"
   },
   {
     "id": "wsl-release", "title": "WSL · includes previews", "kind": "rss", "icon": "terminal",
     "prompt": "Did WSL ship? Show the first release title from Microsoft’s WSL Atom feed, including previews. Link to release notes. Don’t claim it changed since yesterday or compare my installed version.",
     "source": "Microsoft WSL releases", "caption": "Latest feed entry · Microsoft WSL",
-    "sample": "3.0.0-preview", "feed": "https://github.com/microsoft/WSL/releases.atom",
+    "sample": "3.0.0-preview", "portable": true, "feed": "https://github.com/microsoft/WSL/releases.atom",
     "link": { "title": "Release notes", "url": "https://github.com/microsoft/WSL/releases" }
   },
   {
     "id": "xkcd-today", "title": "Latest xkcd", "kind": "json", "icon": "comic",
     "prompt": "What’s the latest xkcd called? Show only the title and a Read comic button. Don’t spoil the strip.",
     "source": "xkcd", "caption": "Randall Munroe · xkcd", "field": "title",
-    "sample": "Synthetic Aperture", "feed": "https://xkcd.com/info.0.json",
+    "sample": "Synthetic Aperture", "portable": true, "feed": "https://xkcd.com/info.0.json",
     "link": { "title": "Read comic", "url": "https://xkcd.com/" }
   },
   {
     "id": "iss-daylight", "title": "ISS · in sunlight?", "kind": "json", "icon": "orbit",
     "prompt": "Is it daytime on the space station? Show the ISS illumination reported by Where the ISS at?, not whether I can see it from home.",
     "source": "Where the ISS at?", "caption": "Station lighting · not local visibility", "field": "visibility",
-    "sample": "daylight", "feed": "https://api.wheretheiss.at/v1/satellites/25544?units=kilometers",
+    "sample": "daylight", "portable": true, "feed": "https://api.wheretheiss.at/v1/satellites/25544?units=kilometers",
     "link": { "title": "Track the ISS", "url": "https://wheretheiss.at/" }
   },
   {
@@ -95,19 +122,19 @@
     "prompt": "Count earthquakes of magnitude 2.5 or greater worldwide in the past day using the USGS feed.",
     "source": "USGS", "caption": "Magnitude 2.5+ worldwide · USGS",
     "art": "world", "alt": "World map illustration, not epicenters", "field": "metadata.count",
-    "feed": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson"
+    "portable": true, "feed": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson"
   },
   {
     "id": "aurora-watch", "title": "Geomagnetic activity", "kind": "json", "icon": "moon",
     "prompt": "Show NOAA’s geomagnetic storm level from G0 to G5. It’s a storm indicator, not a local visibility forecast.",
     "source": "NOAA Space Weather", "caption": "NOAA G scale · 0 quiet, 5 extreme",
     "field": "0.G.Scale", "chart": "storm", "display": "G${value}",
-    "feed": "https://services.swpc.noaa.gov/products/noaa-scales.json"
+    "portable": true, "feed": "https://services.swpc.noaa.gov/products/noaa-scales.json"
   },
   {
     "id": "one-headline", "title": "One headline", "kind": "rss", "icon": "note",
     "prompt": "Show the first headline from NPR’s public RSS feed and a shortcut to NPR.",
-    "source": "NPR News", "caption": "NPR News", "feed": "https://feeds.npr.org/1001/rss.xml",
+    "source": "NPR News", "caption": "NPR News", "portable": true, "feed": "https://feeds.npr.org/1001/rss.xml",
     "link": { "title": "Open NPR", "url": "https://www.npr.org/" }
   },
   {
@@ -115,20 +142,20 @@
     "prompt": "Show the National Hurricane Center’s two-day Atlantic outlook with links to the forecast and Miami on the map.",
     "source": "National Hurricane Center", "caption": "Two-day outlook · NOAA NHC",
     "art": "ocean", "latitude": 25.76, "longitude": -80.19,
-    "feed": "https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png",
+    "portable": true, "feed": "https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png",
     "link": { "title": "Forecast", "url": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc" }
   },
   {
     "id": "earth-now", "title": "Hello, World!", "kind": "map", "icon": "status",
     "source": "NOAA NESDIS STAR", "caption": "GOES East · NOAA NESDIS STAR",
     "art": "earth", "latitude": 0, "longitude": -75.2,
-    "feed": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg",
+    "portable": true, "feed": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg",
     "link": { "title": "Latest image", "url": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg" }
   },
   {
     "id": "connection-check", "title": "Connection check", "kind": "status", "icon": "desktop",
     "prompt": "Show the HTTP response and the last check time. Expect 204; a different code alone doesn’t prove an outage.",
     "source": "Google connectivity check", "chart": "checks", "caption": "HTTP checks · 204 expected",
-    "feed": "https://connectivitycheck.gstatic.com/generate_204"
+    "portable": true, "feed": "https://connectivitycheck.gstatic.com/generate_204"
   }
 ]

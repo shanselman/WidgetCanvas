@@ -104,6 +104,18 @@ public sealed partial class MainWindow
         return (await File.ReadAllTextAsync(path), title.Length is > 0 and <= 64 ? title : "Adaptive Card");
     }
 
+    private static CheckBox FeedChoice(StackPanel panel, PublicFeed feed, bool exporting)
+    {
+        var host = feed.Address.Host;
+        var label = exporting ? $"Include public feed from {host}" : $"Connect to {host} after import";
+        var choice = new CheckBox { Content = Ui.Label(label), IsChecked = false };
+        AutomationProperties.SetAutomationId(choice, exporting ? "IncludePublicFeed" : "ConnectPublicFeed");
+        AutomationProperties.SetName(choice, label);
+        panel.Children.Add(choice);
+        panel.Children.Add(Ui.Label(feed.Address.AbsoluteUri, "Caption"));
+        return choice;
+    }
+
     private async Task Import(Func<Task<(string Text, string Title)?>> read)
     {
         if (importing) { Report("Finish the current import first."); return; }
@@ -112,7 +124,7 @@ public sealed partial class MainWindow
         {
             var input = await read();
             if (input == null) return;
-            var recipe = Recipe.FromExchange(input.Value.Text, input.Value.Title);
+            var recipe = Recipe.FromExchange(input.Value.Text, input.Value.Title, out var feed);
             bool copy = store.Read().Widgets.Any(w => w.Recipe.Id == recipe.Id);
             if (copy) recipe = recipe with { Id = $"card-{Guid.NewGuid():N}" };
             var title = new TextBox { Header = "Widget name", Text = recipe.Title, MaxLength = 64 };
@@ -124,15 +136,25 @@ public sealed partial class MainWindow
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(title);
             if (copy) panel.Children.Add(Ui.Label("This widget already exists. A separate copy will be added."));
-            if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
+            CheckBox? connect = null;
+            if (feed != null)
+            {
+                connect = FeedChoice(panel, feed, exporting: false);
+                panel.Children.Add(Ui.Label("Preview uses sample data. Leave unchecked to stay offline.", "Caption"));
+            }
+            else if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
             panel.Children.Add(new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
             var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
-                Content = panel, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
+                Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.None) return;
+            var protectedAddress = feed != null && connect?.IsChecked == true
+                ? await WidgetData.Protect(feed.Address.AbsoluteUri) : null;
             Change(s =>
             {
                 s.Import(recipe with { Title = title.Text.Trim() });
+                if (protectedAddress != null)
+                    s.Replace(s.Find(recipe.Id) with { ProtectedAddress = protectedAddress });
                 if (result == ContentDialogResult.Primary) s.Show(recipe.Id);
             });
         }
@@ -152,11 +174,22 @@ public sealed partial class MainWindow
     {
         try
         {
-            var recipe = store.Read().Find(id).Recipe;
+            var entry = store.Read().Find(id);
+            var recipe = entry.Recipe;
+            var feed = await WidgetData.ExportableFeed(entry);
+            var panel = new StackPanel { Spacing = 12 };
+            panel.Children.Add(Ui.Label("Includes the design, text, public links, coordinates, source label and field selector. Excludes credentials, readings, timer state and desktop layout."));
+            CheckBox? include = null;
+            if (feed != null)
+            {
+                include = FeedChoice(panel, feed, exporting: true);
+                panel.Children.Add(Ui.Label("Anyone with the file can read this URL if included.", "Caption"));
+            }
+            else panel.Children.Add(Ui.Label("The connected address is not included.", "Caption"));
             var consent = new ContentDialog
             {
                 XamlRoot = Content.XamlRoot, Title = "Export " + recipe.Title + "?",
-                Content = "Includes the design, text, public links, coordinates and source label. Excludes the connected address, readings, timer state and desktop layout.",
+                Content = panel,
                 PrimaryButtonText = "Choose file", CloseButtonText = "Cancel"
             };
             if (await consent.ShowAsync() != ContentDialogResult.Primary) return;
@@ -165,7 +198,8 @@ public sealed partial class MainWindow
             picker.FileTypeChoices.Add("JSON", [".json"]);
             var file = await picker.PickSaveFileAsync();
             if (file == null) return;
-            await File.WriteAllTextAsync(file.Path, recipe.Export());
+            var text = feed != null && include?.IsChecked == true ? feed.Export() : recipe.Export();
+            await File.WriteAllTextAsync(file.Path, text);
             Success("Exported " + Path.GetFileName(file.Path));
         }
         catch (Exception e) when (ExchangeError(e)) { Report("Could not export widget. " + e.Message); }

@@ -51,7 +51,7 @@ function artwork(name) {
   return url;
 }
 const charts = {};
-for (const { feed, prompt, icon, link, art, alt, display, note, credit, route, sample, ...widget } of ideas) {
+for (const { feed, portable, prompt, icon, link, art, alt, display, note, credit, route, sample, ...widget } of ideas) {
   const url = feed && new URL(feed);
   if ((url ? url.protocol !== 'https:' || url.username || url.password || url.hash : !note) ||
       !prompt || !icon || Object.hasOwn(examples, widget.id))
@@ -119,6 +119,10 @@ for (const { feed, prompt, icon, link, art, alt, display, note, credit, route, s
   if (link) card.actions.push({ type: 'Action.OpenUrl', ...link });
   const raw = JSON.stringify({ version: 2, ...widget, card }, null, 2);
   examples[widget.id] = validate(raw, galleryArt);
+  if (portable) {
+    if (!feed || url.href !== feed) throw new Error(`Expected a canonical public feed for ${widget.id}`);
+    validate(JSON.stringify({ ...examples[widget.id], publicFeed: feed }), galleryArt, ideas);
+  }
   write(`examples/${widget.id}.json`, raw);
   write(`examples/${widget.id}.widgetcanvas`, raw);
 }

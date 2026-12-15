@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace WidgetCore;
@@ -26,6 +28,8 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
             .Select(i => new Reading(now.AddMinutes(-5 * i), 108 + (int)(18 * Math.Sin(i * .21)
                 + 9 * Math.Sin(i * .48) + 4 * Math.Sin(i * 1.7)), "Flat")), now, recipe.Hours),
         "status" => new("HTTP 200", now),
+        "json" when recipe.Format == "durationSeconds" => new("24 min", now),
+        "json" when recipe.Format is "arrivalFromSeconds" or "arrivalTime" => new("4:17 PM", now),
         "json" => new(recipe.Chart switch
         {
             "checks" => recipe.HealthyValue!,
@@ -97,20 +101,19 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
         return Failure("No plain-text headline found.");
     }
 
-    public static Snapshot Metric(JsonElement data, string field, DateTimeOffset now)
+    public static Snapshot Metric(JsonElement data, string field, DateTimeOffset now, string? format = null)
     {
-        foreach (string part in field.Split('.'))
-            if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty(part, out data))
-                return Failure("JSON field not found.");
-        string text = data.ToString();
-        return data.ValueKind is JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False
-            && text.Length is > 0 and <= 80 && !text.Contains("://") && !text.Any(char.IsControl)
-            ? new(text, now) : Failure("Expected a short text or numeric value.");
+        // JsonDocument can defer invalid Unicode errors until a property or value is read.
+        try { return JsonField.Read(data, field, now, format); }
+        catch (InvalidOperationException) { return Failure("Invalid JSON text."); }
     }
 }
 
 public static class Feeds
 {
+    // A colon cannot occur in the base64 of a legacy protected address.
+    public const string BearerPrefix = "bearer:";
+
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     {
         Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 1024 * 1024
@@ -137,23 +140,78 @@ public static class Feeds
         }.Uri;
     }
 
-    public static async Task<Snapshot> Load(Recipe recipe, Uri address, CancellationToken token)
+    private static bool ValidBearer(string value) =>
+        value.Length is > 0 and <= 4096 && Regex.IsMatch(value, @"\A[A-Za-z0-9._~+/-]+=*\z");
+
+    public static async Task<string> ProtectJson(Entry old, string address, string? bearer, Func<string, Task<string>> protect)
+    {
+        var r = old.Recipe;
+        if (r.Kind != "json") throw new InvalidDataException("Expected a JSON source.");
+        if (bearer == null)
+        {
+            if (address.Length == 0 && !old.IsAuthenticated && old.ProtectedAddress != null)
+                return old.ProtectedAddress;
+            return await protect(Address(address).AbsoluteUri);
+        }
+        var endpoint = AuthenticatedAddress(address, bearer);
+        // Protect the endpoint, token and allowed projection together; never retarget a saved token.
+        var payload = JsonSerializer.Serialize(new[] { r.Id, r.Source, r.Field, endpoint.AbsoluteUri, bearer });
+        return BearerPrefix + await protect(payload);
+    }
+
+    public static Uri AuthenticatedAddress(string address, string bearer)
+    {
+        if (!ValidBearer(bearer) || address.Length == 0)
+            throw new InvalidDataException("Enter both the HTTPS address and a bearer token without the Bearer prefix.");
+        return Address(address);
+    }
+
+    public static Task<Snapshot> Load(Entry entry, string connection, CancellationToken token) =>
+        Load(entry, connection, token, Client);
+
+    internal static Task<Snapshot> Load(Entry entry, string connection, CancellationToken token, HttpClient client)
+    {
+        var r = entry.Recipe;
+        if (!entry.IsAuthenticated) return Request(r, Address(connection), null, token, client);
+        try
+        {
+            if (r.Kind == "json" && JsonSerializer.Deserialize<string[]>(connection) is [var id, var source, var field, string address, string bearer]
+                && id == r.Id && source == r.Source && field == r.Field && ValidBearer(bearer))
+                return Request(r, Address(address), bearer, token, client);
+        }
+        catch (JsonException) { return Task.FromResult(Snapshot.Failure("Invalid saved connection. Reconnect it in Widget Canvas.")); }
+        return Task.FromResult(Snapshot.Failure("Can't open this source. Reconnect it in Widget Canvas."));
+    }
+
+    public static Task<Snapshot> Load(Recipe recipe, Uri address, CancellationToken token) =>
+        Request(recipe, address, null, token, Client);
+
+    private static async Task<Snapshot> Request(Recipe recipe, Uri address, string? bearer, CancellationToken token, HttpClient client)
     {
         var now = DateTimeOffset.UtcNow;
         try
         {
             bool status = recipe.Kind == "status";
-            using var response = await Client.GetAsync(Query(recipe, address, now),
+            using var request = new HttpRequestMessage(HttpMethod.Get, Query(recipe, address, now));
+            if (bearer != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+            using var response = await client.SendAsync(request,
                 status ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, token);
             string code = $"HTTP {(int)response.StatusCode}";
             if (status) return new(code, now);
+            if (bearer != null && response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                return Snapshot.Failure($"{code}. Check the token and its read permissions in Source.");
             if (!response.IsSuccessStatusCode) return Snapshot.Failure(code);
             var bytes = await response.Content.ReadAsByteArrayAsync(token);
             if (recipe.Kind == "map") return new("", now, Image: bytes);
             if (recipe.Kind == "rss") return Snapshot.Headline(bytes, now);
             using var json = JsonDocument.Parse(bytes);
-            return recipe.Kind == "glucose" ? Snapshot.Glucose(json.RootElement, now, recipe.Hours)
-                : Snapshot.Metric(json.RootElement, recipe.Field!, now);
+            if (recipe.Kind == "glucose") return Snapshot.Glucose(json.RootElement, now, recipe.Hours);
+            var result = Snapshot.Metric(json.RootElement, recipe.Field!, now, recipe.Format);
+            if (bearer != null && result.Value is "unknown" or "unavailable" &&
+                (recipe.Field == "state" || recipe.Field!.EndsWith(".state", StringComparison.Ordinal)))
+                return Snapshot.Failure("The sensor has no current reading.");
+            return bearer != null && result.Value.Contains(bearer, StringComparison.Ordinal)
+                ? Snapshot.Failure("Unexpected response from this source.") : result;
         }
         catch (JsonException) { return Snapshot.Failure("Invalid JSON response."); }
         catch (XmlException) { return Snapshot.Failure("Invalid RSS or Atom response."); }

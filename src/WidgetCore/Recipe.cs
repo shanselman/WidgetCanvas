@@ -8,7 +8,7 @@ namespace WidgetCore;
 public sealed record Recipe(int Version, string Id, string Title, string Kind, string[]? Blocks = null,
     string? Source = null, string? Caption = null, int Seconds = 0, int Hours = 6,
     bool Grid = true, double? Latitude = null, double? Longitude = null, string? Field = null, JsonElement? Card = null,
-    string? Chart = null, string? HealthyValue = null, string? SampleImage = null)
+    string? Chart = null, string? HealthyValue = null, string? SampleImage = null, string? Format = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.General)
     {
@@ -28,10 +28,12 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
     }
 
     public static Recipe Parse(string text, string? importId = null, string? importTitle = null, bool allowPreview = true)
-        => ParseDocument(text, importId, importTitle, allowPreview, standaloneOnly: importId != null);
+        => ParseDocument(text, importId, importTitle, allowPreview, standaloneOnly: importId != null, out _);
 
-    private static Recipe ParseDocument(string text, string? importId, string? importTitle, bool allowPreview, bool standaloneOnly)
+    private static Recipe ParseDocument(string text, string? importId, string? importTitle, bool allowPreview, bool standaloneOnly,
+        out PublicFeed? publicFeed)
     {
+        publicFeed = null;
         if (text.Length > 65536) throw new InvalidDataException("Widget exceeds 64K characters.");
         using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 24 });
         var root = doc.RootElement;
@@ -43,11 +45,23 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             return new Recipe(2, importId ?? "preview", importTitle ?? "Adaptive Card", "note", Card: root.Clone()).Current();
         }
         if (standaloneOnly) throw new InvalidDataException("Import expects a standalone AdaptiveCard. Use Apply for widget files.");
+        if (root.TryGetProperty("publicFeed", out var address))
+        {
+            var design = JsonObject.Create(root)!;
+            design.Remove("publicFeed");
+            var widget = design.Deserialize<Recipe>(Json) ?? throw new InvalidDataException("Empty widget.");
+            if (address.ValueKind != JsonValueKind.String || (publicFeed = PublicFeed.Match(widget, address.GetString()!)) == null)
+                throw new InvalidDataException("Use an approved public gallery feed for this widget kind or remove publicFeed.");
+            return widget.Current();
+        }
         var recipe = root.Deserialize<Recipe>(Json) ?? throw new InvalidDataException("Empty widget.");
         return recipe.Current();
     }
 
     public static Recipe FromExchange(string text, string defaultTitle)
+        => FromExchange(text, defaultTitle, out _);
+
+    public static Recipe FromExchange(string text, string defaultTitle, out PublicFeed? publicFeed)
     {
         text = text.Trim();
         int newline = text.IndexOf('\n');
@@ -55,14 +69,15 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             && newline >= 3 && newline < text.Length - 3
             && text[..newline].Trim().ToLowerInvariant() is "```" or "```json")
             text = text[(newline + 1)..^3].Trim();
-        return ParseDocument(text, $"card-{Guid.NewGuid():N}", defaultTitle, allowPreview: false, standaloneOnly: false);
+        return ParseDocument(text, $"card-{Guid.NewGuid():N}", defaultTitle, allowPreview: false, standaloneOnly: false, out publicFeed);
     }
 
-    public string Export()
+    public string Export() => WriteExchange(Current());
+
+    internal static string WriteExchange<T>(T payload)
     {
-        var recipe = Current();
-        var text = JsonSerializer.Serialize(recipe, Json);
-        if (text.Length > 65536) text = JsonSerializer.Serialize(recipe, new JsonSerializerOptions(Json) { WriteIndented = false });
+        var text = JsonSerializer.Serialize(payload, Json);
+        if (text.Length > 65536) text = JsonSerializer.Serialize(payload, new JsonSerializerOptions(Json) { WriteIndented = false });
         if (text.Length > 65536) throw new InvalidDataException("This widget is too large to share. Shorten it first.");
         return text;
     }
@@ -129,8 +144,10 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
         if (Kind == "timer" && Seconds < 1) throw new InvalidDataException("Set the timer duration in seconds.");
         if (Kind == "map" && (Latitude == null || Longitude == null || Caption == null))
             throw new InvalidDataException("Maps require coordinates and attribution.");
-        if ((Kind == "json" || Field != null) && (Field?.Length > 100 || !Regex.IsMatch(Field ?? "", @"\A[\w-]+(\.[\w-]+){0,7}\z")))
-            throw new InvalidDataException("Use a dot-separated JSON field such as current.temperature.");
+        if ((Kind == "json" || Field != null) && JsonField.Parse(Field) == null)
+            throw new InvalidDataException("Use up to eight JSON field segments, e.g. current.temperature or routes.0.time.");
+        if (Format != null && (Version != 2 || Kind != "json" || Format is not ("durationSeconds" or "arrivalFromSeconds" or "arrivalTime") || Chart != null))
+            throw new InvalidDataException("Choose a supported route format on a JSON widget without a chart.");
         if (Version == 2)
         {
             if (Blocks != null || Card == null) throw new InvalidDataException("Version 2 requires an Adaptive Card, not blocks.");
@@ -186,5 +203,7 @@ public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddr
     [JsonIgnore]
     public bool IsDemo => Recipe.Kind is not ("timer" or "note") && ProtectedAddress == null;
     [JsonIgnore]
-    public bool IsPrivate => Recipe.Kind == "glucose" && !IsDemo && !ShareReading;
+    public bool IsAuthenticated => ProtectedAddress?.StartsWith(Feeds.BearerPrefix, StringComparison.Ordinal) == true;
+    [JsonIgnore]
+    public bool IsPrivate => IsAuthenticated || Recipe.Kind == "glucose" && !IsDemo && !ShareReading;
 }

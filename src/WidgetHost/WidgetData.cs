@@ -23,15 +23,37 @@ internal static class WidgetData
         });
     }
 
-    public static async Task<string> Protect(string address)
+    public static Task<string> Protect(string address) => ProtectText(Feeds.Address(address).AbsoluteUri);
+
+    public static async Task<string> ProtectText(string text)
     {
-        var buffer = CryptographicBuffer.ConvertStringToBinary(Feeds.Address(address).AbsoluteUri, BinaryStringEncoding.Utf8);
+        var buffer = CryptographicBuffer.ConvertStringToBinary(text, BinaryStringEncoding.Utf8);
         return CryptographicBuffer.EncodeToBase64String(await new DataProtectionProvider("LOCAL=user").ProtectAsync(buffer));
+    }
+
+    private static async Task<string> Unprotect(string protectedAddress)
+    {
+        var buffer = CryptographicBuffer.DecodeFromBase64String(protectedAddress);
+        var plain = await new DataProtectionProvider().UnprotectAsync(buffer);
+        return CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plain);
+    }
+
+    public static async Task<PublicFeed?> ExportableFeed(Entry entry)
+    {
+        try { return await PublicFeed.ForExport(entry, Unprotect); }
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException
+            or ArgumentException or InvalidDataException or System.Security.Cryptography.CryptographicException)
+        {
+            // A stale or unreadable connection must not prevent a design-only export.
+            System.Diagnostics.Trace.TraceWarning("Feed unavailable for export: {0:X8}", e.HResult);
+            return null;
+        }
     }
 
     public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false)
     {
         var r = entry.Recipe;
+        if (board && entry.IsPrivate) return Snapshot.Failure("Private source.");
         var now = DateTimeOffset.UtcNow;
         Snapshot snap;
         if (entry.ProtectedAddress == null)
@@ -44,12 +66,11 @@ internal static class WidgetData
         {
             try
             {
-                var buffer = CryptographicBuffer.DecodeFromBase64String(entry.ProtectedAddress);
-                var plain = await new DataProtectionProvider().UnprotectAsync(buffer);
-                var uri = Feeds.Address(CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plain));
-                snap = await Feeds.Load(r, uri, token);
+                var protectedText = entry.IsAuthenticated ? entry.ProtectedAddress[Feeds.BearerPrefix.Length..] : entry.ProtectedAddress;
+                snap = await Feeds.Load(entry, await Unprotect(protectedText), token);
             }
-            catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException or InvalidDataException)
+            catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException or InvalidDataException
+                or ArgumentException or System.Security.Cryptography.CryptographicException)
             {
                 return Snapshot.Failure("Can't open this source. Reconnect it in Widget Canvas.");
             }

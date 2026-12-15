@@ -24,6 +24,10 @@
 - [Standalone Adaptive Card](https://widgetcanvas.net/examples/departure.json)
 - [GitHub check history](https://widgetcanvas.net/examples/github-status.json)
 - [Traffic camera](https://widgetcanvas.net/examples/seattle-traffic.json)
+- [Travel time from a route summary, not an arrival time](https://widgetcanvas.net/examples/route-duration.json)
+- [Local ETA from the provider’s arrival timestamp](https://widgetcanvas.net/examples/route-eta.json)
+- [ETA assuming departure at check time](https://widgetcanvas.net/examples/route-arrival.json)
+- [Home Assistant sensor state](https://widgetcanvas.net/examples/home-assistant-sensor.json): Connect privately in the Windows app, never in a prompt or file.
 - [Aurora forecast](https://widgetcanvas.net/examples/aurora-map.json)
 - [Battery percentage](https://widgetcanvas.net/examples/rivian-charge.json)
 - [RSS headline](https://widgetcanvas.net/examples/one-headline.json)

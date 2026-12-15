@@ -7,8 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="WidgetCore.Tests" />
     <EmbeddedResource Include="..\..\examples\*.json" LogicalName="Examples.%(Filename).json" />
     <EmbeddedResource Include="..\..\site\art\*.png" LogicalName="Gallery.%(Filename).png" />
+    <EmbeddedResource Include="..\..\site\ideas.json" LogicalName="PublicFeeds.json" />
   </ItemGroup>
 
 </Project>

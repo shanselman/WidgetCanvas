@@ -15,7 +15,9 @@
     "healthyValue": { "type": "string", "minLength": 1, "maxLength": 80 },
     "sampleImage": { "type": "string", "pattern": "^(?:data:image/png;base64,iVBORw0KGgo|https://widgetcanvas\\.net/art/[a-z0-9-]+\\.png$)", "maxLength": 60022, "description": "An exact packaged gallery URL from https://widgetcanvas.net/art/index.json, or an inline PNG." },
     "source": { "$ref": "#/$defs/label", "maxLength": 48, "description": "Local connection name, never an address" },
-    "field": { "type": "string", "pattern": "^[\\w-]+(\\.[\\w-]+){0,7}$", "maxLength": 100 },
+    "field": { "type": "string", "pattern": "^(?:[\\w-]+|\\[[\\w-]+=[\\w.-]+\\])(?:\\.(?:[\\w-]+|\\[[\\w-]+=[\\w.-]+\\])){0,7}$", "maxLength": 100, "description": "One scalar via object keys, zero-based array indexes or exact [key=value] string matches. Arrays: up to 1024 items." },
+    "format": { "enum": ["durationSeconds", "arrivalFromSeconds", "arrivalTime"], "description": "Show whole travel seconds as a duration or an ETA for departure at check time, or show an offset-qualified ISO 8601 provider arrivalTime in local time." },
+    "publicFeed": { "type": "string", "pattern": "^https://", "description": "Optional file-only offer. Must exactly match a public gallery feed approved for this kind by the app. Never a credential, private address or permission to connect." },
     "hours": { "type": "integer", "minimum": 1, "maximum": 24, "default": 6 },
     "grid": { "type": "boolean", "default": true },
     "seconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
@@ -40,6 +42,8 @@
       "then": { "required": ["source"] }
     },
     { "if": { "required": ["sampleImage"] }, "then": { "properties": { "kind": { "const": "map" } } } },
+    { "if": { "required": ["format"] }, "then": { "properties": { "kind": { "const": "json" } }, "not": { "required": ["chart"] } } },
+    { "if": { "required": ["publicFeed"] }, "then": { "properties": { "kind": { "enum": ["json", "map", "rss", "status"] } } } },
     { "if": { "required": ["chart"] }, "then": { "anyOf": [
       { "properties": { "kind": { "const": "json" } } },
       { "properties": { "kind": { "const": "status" }, "chart": { "const": "checks" } } }
