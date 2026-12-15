@@ -57,7 +57,7 @@ public sealed partial class MainWindow
             data.SetText($"{prefix} {request}");
             Clipboard.SetContent(data);
             Clipboard.Flush();
-            Success("Copied. Paste into your Windows agent.");
+            Success("Copied. Paste into your agent of choice.");
         }
         catch (Exception e) when (ExchangeError(e)) { Report("Could not copy the prompt. " + e.Message); }
     }

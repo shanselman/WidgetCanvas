@@ -65,7 +65,7 @@ function countdown(total, clock, toggle, reset) {
   tick();
 }
 
-async function copy(text, status = $('copy-status'), manual = $('manual') || $('json'), message = 'Copied. Paste into your Windows agent.') {
+async function copy(text, status = $('copy-status'), manual = $('manual') || $('json'), message = 'Copied. Paste into your agent of choice.') {
   try {
     await navigator.clipboard.writeText(text);
     if (manual.readOnly) manual.hidden = true;
