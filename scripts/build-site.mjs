@@ -23,6 +23,7 @@ for (const key of ['timer', 'departure', 'status', 'glucose', 'map', 'json', 'no
 }
 const safeJSON = data => JSON.stringify(data).replaceAll('<', '\\u003c');
 const map = readFileSync(join(repo, 'src/WidgetHost/Assets/Map.png')).toString('base64');
+const icon = readFileSync(join(repo, 'src/WidgetHost/Assets/Square44x44Logo.scale-200.png')).toString('base64');
 const layout = read('site/layout.html');
 const script = `const examples = ${safeJSON(examples)};
 const skill = ${safeJSON(read('site/SKILL.md'))};
@@ -30,8 +31,8 @@ const sampleMap = "data:image/png;base64,${map}";
 ${read('site/profile.mjs')}
 ${read('site/ui.js')}`;
 for (const [page, title] of Object.entries({
-  home: 'Widget Canvas · Make Windows widgets with any AI',
-  examples: 'Example gallery · Widget Canvas',
+  home: 'Widget Canvas · Desktop widgets for Windows 11',
+  examples: 'Widget gallery · Widget Canvas',
   designer: 'Widget designer · Widget Canvas'
 })) {
   const path = page === 'home' ? '' : `${page}/`;
@@ -39,6 +40,9 @@ for (const [page, title] of Object.entries({
     .replace('{{page}}', page)
     .replace('{{style}}', () => read('site/style.css'))
     .replace('{{content}}', () => read(`site/${page}.html`))
+    .replaceAll('{{icon}}', `data:image/png;base64,${icon}`)
+    .replace('{{icons}}', () => read('site/icons.svg'))
+    .replace('{{landscape}}', () => read('site/landscape.svg'))
     .replaceAll('{{root}}', path ? '../' : './')
     .replace('{{code}}', () => script);
   write(`${path}index.html`, html);

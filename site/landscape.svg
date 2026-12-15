@@ -1,0 +1,85 @@
+<svg class="landscape" viewBox="0 0 1280 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x2=".12" y2="1">
+      <stop stop-color="var(--cp-sky)"/><stop offset=".57" stop-color="var(--cp-horizon)"/>
+      <stop offset="1" stop-color="var(--cp-mist)"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="var(--cp-daylight)" stop-opacity=".94"/>
+      <stop offset="1" stop-color="var(--cp-daylight)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="peaks" x2="0" y2="1">
+      <stop stop-color="var(--cp-summit)"/><stop offset="1" stop-color="var(--cp-mist)"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="var(--cp-foothill)"/><stop offset="1" stop-color="var(--cp-distant)"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="var(--cp-mist)"/><stop offset=".65" stop-color="var(--cp-distant)"/>
+      <stop offset="1" stop-color="var(--cp-foothill)"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".85" y2=".25">
+      <stop stop-color="var(--cp-horizon)"/><stop offset="1" stop-color="var(--cp-snow)"/>
+    </linearGradient>
+    <path id="fir" d="M0 0-3 12-1 11-6 22-3 21-8 30-4 29-11 41-6 39-14 51-8 49-16 60-2 58-2 68H2V58L15 61 9 48 14 51 6 38 11 40 4 27 8 30 3 20 6 22 1 10 3 12Z"/>
+    <g id="copse">
+      <use href="#fir" transform="translate(0 24) scale(.7)"/><use href="#fir" x="17"/>
+      <use href="#fir" transform="translate(33 18) scale(.76)"/><use href="#fir" transform="translate(45 37) scale(.5)"/>
+      <use href="#fir" transform="translate(56 12) scale(.88)"/><use href="#fir" transform="translate(69 19) scale(.75)"/>
+      <use href="#fir" transform="translate(78 32) scale(.53)"/>
+    </g>
+    <g id="forest">
+      <use href="#copse"/><use href="#copse" x="80" y="2"/><use href="#copse" x="160" y="-4"/>
+      <use href="#copse" x="240" y="3"/><use href="#copse" x="320" y="-1"/>
+    </g>
+    <pattern id="ripples" width="284" height="34" patternUnits="userSpaceOnUse">
+      <path d="M0 1h86m32 1h43m-119 7h123m19 3h44M16 16h28m106 4h111m-178 4h71M4 30h65m129-3h55" stroke="var(--cp-horizon)" stroke-width=".8" opacity=".52"/>
+    </pattern>
+    <g id="range">
+      <path fill="var(--cp-distant)" opacity=".48" d="M0 231 184 137 238 176 260 166 326 207 419 147 486 206 528 185 579 211 666 186 695 197 741 156 773 166 863 94 938 161 962 144 1036 207 1176 107 1280 173V365H0Z"/>
+      <path fill="url(#peaks)" d="M195 346 399 241 449 231 492 205 506 204 548 178 569 174 604 149 618 144 638 122 646 123 658 116 675 118 693 137 712 145 725 158 757 165 798 190 813 188 870 221 964 230 1043 361H190Z"/>
+      <path fill="url(#ice)" d="M459 226 492 205 506 204 548 178 569 174 604 149 618 144 638 122 646 123 658 116 675 118 693 137 712 145 725 158 757 165 798 190 749 173 728 170 739 181 691 151 681 150 699 172 676 152 669 153 661 145 650 165 641 158 612 184 624 162 603 178 570 190 594 173 541 194 523 195 499 213Z"/>
+      <path fill="var(--cp-summit)" opacity=".76" d="m658 116 5 17-11 11-13 1-36 24 29-28-14 3-14 5 17-9 17-18 8 1zm15 5 6 17 27 22-9-15 30 16-15-16-19-8Z"/>
+      <path fill="var(--cp-snow)" opacity=".66" d="m624 151-61 44-26 9 31-15 17-15zm39-13-18 46-27 19 18-21 6-18zm14 27 36 32 12 4-29-23zm30 5 52 23 17 16z"/>
+      <path fill="url(#ridge)" opacity=".57" d="M0 264 315 202 349 211 416 190 512 244 543 233 568 237 625 262 668 250 724 232 751 234 827 210 915 111 1042 197 1102 167 1280 108V357H0Z"/>
+      <path fill="url(#ridge)" d="M0 180 167 204 314 169 439 246 472 246 547 276 598 285 649 300 696 290 737 265 789 253 849 229 880 232 953 199 1008 207 1106 139 1280 224V355H0Z"/>
+      <path fill="var(--cp-foothill)" d="M0 234 303 219 430 282 516 297 546 311 674 340 831 300 953 263 1122 251 1280 203V357H0Z"/>
+    </g>
+  </defs>
+  <rect width="1280" height="500" fill="url(#sky)"/>
+  <circle cx="588" cy="100" r="200" fill="url(#glow)" opacity=".45"/>
+  <circle cx="588" cy="75" r="29" fill="var(--cp-daylight)" opacity=".94"/>
+  <g fill="var(--cp-snow)" opacity=".36">
+    <path d="M355 133q76-13 115-4 42-9 117 2-87 2-232 2ZM611 73q38-5 59-3 47-9 126 2ZM417 160q48-9 83-4 23-2 62 3Z"/>
+  </g>
+  <use href="#range"/>
+  <rect y="351" width="1280" height="149" fill="url(#water)"/>
+  <use href="#range" transform="translate(0 596) scale(1 -.69)" opacity=".25"/>
+  <rect y="351" width="1280" height="149" fill="url(#ripples)"/>
+  <g fill="var(--cp-forest)" opacity=".8">
+    <path d="M1280 150 1041 249 957 274 872 311 790 336 746 352 695 362 1280 372Z"/>
+    <use href="#forest" transform="matrix(.53 -.16 0 .65 759 308)"/>
+    <use href="#forest" transform="matrix(.3 -.096 0 .38 703 342)"/>
+    <use href="#forest" transform="matrix(.86 -.35 0 1.04 971 218)"/>
+    <path d="M0 210 342 269 489 326 593 351 636 358 450 363 0 382Z"/>
+    <use href="#forest" transform="matrix(.4 .115 0 .5 461 287)"/>
+  </g>
+  <g fill="var(--cp-forest)">
+    <path d="m1280 289-193 49-56 39-155 21 404 26z"/>
+    <use href="#forest" transform="matrix(.59 -.123 0 1.1 910 337)"/>
+    <use href="#forest" transform="matrix(.85 -.19 0 1.25 1004 299)"/>
+    <path d="M0 316 234 334 372 383 459 399 515 415 0 439Z"/>
+    <use href="#forest" transform="matrix(.53 .17 0 .89 277 292)"/>
+  </g>
+  <g fill="var(--cp-pines)">
+    <path d="M0 312 150 406 307 451 468 500H0ZM1280 321 1113 434 863 492 765 500H1280Z"/>
+    <use href="#forest" transform="matrix(.93 .36 0 1.6 -36 277)"/>
+    <use href="#forest" transform="matrix(1.19 -.4 0 1.63 860 424)"/>
+    <use href="#copse" transform="translate(1204 169) scale(1.93 4.9)"/>
+    <use href="#copse" transform="translate(1101 303) scale(1.8 3)"/>
+    <use href="#fir" transform="translate(1278 75) scale(3.2 6.6)"/>
+  </g>
+  <g fill="none" stroke="var(--cp-forest)" stroke-width="1.5" stroke-linecap="round" opacity=".8">
+    <path d="M733 91q5-2 10 2 3-6 11-6M762 78q4-1 7 2 2-4 7-4M729 70q3 0 6 3 2-4 6-4"/>
+  </g>
+</svg>

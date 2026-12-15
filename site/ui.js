@@ -2,8 +2,39 @@ const $ = id => document.getElementById(id);
 const page = document.body.dataset.page;
 const root = document.body.dataset.root;
 document.querySelector(`[data-nav="${page}"]`)?.setAttribute('aria-current', 'page');
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+const params = new URLSearchParams(location.search);
+let themeChoice = params.get('scoutTheme');
+try { themeChoice ??= localStorage.getItem('widgetCanvasTheme'); }
+catch { /* Storage can be unavailable for downloaded pages. */ }
+function setTheme() {
+  const dark = themeChoice ? themeChoice === 'dark' : systemTheme.matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const label = `Switch to ${dark ? 'light' : 'dark'} theme`;
+  $('theme').title = label;
+  $('theme').setAttribute('aria-label', label);
+  $('theme').querySelector('use').setAttribute('href', dark ? '#sun' : '#moon');
+}
+setTheme();
+$('theme').hidden = false;
+systemTheme.addEventListener('change', setTheme);
+$('theme').onclick = () => {
+  themeChoice = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme();
+  try { localStorage.setItem('widgetCanvasTheme', themeChoice); }
+  catch { /* The selection still applies to the current page. */ }
+};
 const names = {timer:'Tea timer', departure:'Train itinerary', glucose:'Glucose trend', map:'Map snapshot',
   status:'Website status', json:'JSON metric', note:'Reminder'};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class','icon');
+  svg.setAttribute('aria-hidden','true');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', '#' + name);
+  svg.append(use);
+  return svg;
+}
 const element = (tag, text, cls) => {
   const el = document.createElement(tag);
   if (text !== undefined) el.textContent = text;
@@ -28,7 +59,7 @@ async function copy(text) {
   }
 }
 
-function draw(host, widget, size = 'desktop') {
+function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const { kind, card, title, caption, seconds, hours = 6 } = widget;
   const details = size !== 'small';
   const flags = { showDetails: details, showImage: details && ['map','glucose'].includes(kind), canStart:true, running:false, canRefresh:false };
@@ -60,7 +91,7 @@ function draw(host, widget, size = 'desktop') {
         const line = document.createElementNS(svg.namespaceURI, 'polyline');
         line.setAttribute('points', Array.from({length:76}, (_,i) => `${4*i},${43+21*Math.sin((75-i)*.17)+10*Math.sin((75-i)*.48)}`).join(' '));
         line.setAttribute('fill','none');
-        line.setAttribute('stroke','var(--cp-accent)');
+        line.setAttribute('stroke','var(--cp-link)');
         line.setAttribute('stroke-width','2.5');
         svg.append(line);
         block.append(svg);
@@ -86,8 +117,8 @@ function draw(host, widget, size = 'desktop') {
   }
   host.replaceChildren();
   host.dataset.size = size;
-  const head = element('div', undefined, 'widget-head');
-  if (page !== 'examples') head.append(element('strong', title));
+  const head = galleryHeading ?? element('div', undefined, 'widget-head');
+  if (!galleryHeading) head.append(element('strong', title));
   if (['map','glucose','status','json'].includes(kind)) head.append(element('small','Sample data'));
   const body = element('div', undefined, 'card-body');
   for (const item of card.body.filter(show)) body.append(render(item));
@@ -98,17 +129,68 @@ function draw(host, widget, size = 'desktop') {
     actions.append(button);
   }
   if (actions.childElementCount) body.append(actions);
-  if (head.childElementCount) host.append(head);
+  if (!galleryHeading) host.append(head);
   host.append(body);
 }
 
 if (page === 'home') {
+  function revealPrompt() {
+    if (location.hash === '#prompt') $('prompt-panel').open = true;
+  }
+  revealPrompt();
+  window.addEventListener('hashchange', revealPrompt);
+  const desktop = document.querySelector('.desktop-demo');
+  for (const handle of desktop.querySelectorAll('.grip')) {
+    const tile = handle.closest('.tile');
+    let start;
+    function move(x, y) {
+      const bounds = desktop.getBoundingClientRect();
+      const box = tile.getBoundingClientRect();
+      const clamp = (v, max) => Math.max(0, Math.min(max, v));
+      tile.style.left = `${clamp(x, bounds.width - box.width)}px`;
+      tile.style.top = `${clamp(y, bounds.height - box.height)}px`;
+      tile.classList.add('moved');
+      for (const item of desktop.children) item.classList.toggle('front', item === tile);
+    }
+    function reset() {
+      tile.style.removeProperty('left');
+      tile.style.removeProperty('top');
+      tile.classList.remove('moved','front');
+    }
+    handle.title = $('move-help').textContent;
+    handle.onpointerdown = e => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      handle.setPointerCapture(e.pointerId);
+      start = {x:e.clientX, y:e.clientY, left:tile.offsetLeft, top:tile.offsetTop};
+    };
+    handle.onpointermove = e => {
+      if (!start || !handle.hasPointerCapture(e.pointerId)) return;
+      const x = e.clientX - start.x, y = e.clientY - start.y;
+      if (Math.hypot(x, y) > 3 || start.dragging) {
+        start.dragging = true;
+        move(start.left + x, start.top + y);
+      }
+    };
+    handle.onpointercancel = () => { start = null; };
+    handle.onclick = e => {
+      if (!e.detail || !start?.dragging) reset();
+      start = null;
+    };
+    handle.onkeydown = e => {
+      const delta = { ArrowLeft:[-12,0], ArrowRight:[12,0], ArrowUp:[0,-12], ArrowDown:[0,12] }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      move(tile.offsetLeft + delta[0], tile.offsetTop + delta[1]);
+    };
+    new ResizeObserver(reset).observe(desktop);
+  }
   let left = 1500, end = 0, timer;
   function tick() {
     if (end) left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     if (!left) { end = 0; clearInterval(timer); }
     $('clock').textContent = duration(left);
-    $('toggle').textContent = end ? 'Pause' : left && left < 1500 ? 'Resume' : 'Start';
+    $('toggle').querySelector('span').textContent = end ? 'Pause' : left && left < 1500 ? 'Resume' : 'Start';
+    $('toggle').querySelector('use').setAttribute('href', end ? '#pause' : '#play');
     $('arc').setAttribute('stroke-dashoffset', 100 * (1 - left / 1500));
   }
   $('toggle').onclick = () => {
@@ -122,19 +204,27 @@ if (page === 'home') {
   $('short-copy').onclick = () => copy(`Read https://shanselman.github.io/WidgetCanvas/SKILL.md and return only the Widget Canvas JSON for this request: ${$('request').value.trim()}`);
 }
 
-if (page === 'examples') {
-  for (const [key, item] of Object.entries(examples)) {
+if ($('gallery')) {
+  const featured = ['map','glucose','status','note'];
+  const keys = page === 'home' ? featured : [...featured, ...Object.keys(examples).filter(key => !featured.includes(key))];
+  for (const key of keys) {
+    const item = examples[key];
     const sample = element('article', undefined, 'sample');
+    sample.dataset.kind = key;
+    const heading = element(page === 'home' ? 'h3' : 'h2', names[key]);
+    heading.prepend(icon(key === 'json' ? 'braces' : key));
     const row = element('div', undefined, 'row');
-    row.append(element('h2', names[key]), element('small', key === 'departure' ? 'Adaptive Card' : item.kind));
-    const demo = element('div');
-    draw(demo, validate(JSON.stringify(item)), 'medium');
-    const links = element('div', undefined, 'actions');
-    for (const [label, href] of [['Edit',`${root}designer/?example=${key}`],['Download',`${key}.widgetcanvas`],['JSON',`${key}.json`]]) {
-      const link = element('a', label, label === 'Edit' ? 'button primary' : 'button');
+    row.append(heading);
+    const demo = element('div', undefined, 'example-view');
+    draw(demo, validate(JSON.stringify(item)), 'medium', row);
+    const links = element('div', undefined, 'actions gallery-tools');
+    const path = `${root}examples/${key}`;
+    for (const [label, href, glyph] of [['Edit',`${root}designer/?example=${key}`,'edit'],['Download',`${path}.widgetcanvas`,'download-icon'],['JSON',`${path}.json`,'braces']]) {
+      const link = element('a', label, 'text-link');
+      link.prepend(icon(glyph));
       link.href = href;
       link.setAttribute('aria-label', `${label} · ${names[key]}`);
-      if (label === 'Download') link.download = href;
+      if (label === 'Download') link.download = `${key}.widgetcanvas`;
       links.append(link);
     }
     sample.append(row, demo, links);

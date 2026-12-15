@@ -1,69 +1,114 @@
-<section class="hero">
-  <div>
-    <p class="kicker">Windows 11 &nbsp; / &nbsp; Desktop + Win+W</p>
-    <h1>Describe it.<br>Make it <em>yours.</em></h1>
-    <p class="lead">Turn a prompt into a Windows widget. Use any AI, then float the result on your desktop or pin it to the Widgets Board.</p>
+<section class="hero" aria-labelledby="headline">
+  {{landscape}}
+  <div class="pitch">
+    <h1 id="headline">Windows widgets <br>worth turning <br>back on.</h1>
+    <p>If you turned off widgets to get rid of the news feed, fair enough. With Widget Canvas, you can make your own and put them on your desktop or in Win+W.</p>
     <div class="actions">
-      <a class="button primary" href="#install">Get Widget Canvas <span aria-hidden="true">↓</span></a>
-      <a class="button" href="designer/">Try the designer <span aria-hidden="true">→</span></a>
+      <a class="button primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Get Widget Canvas</a>
+      <a class="button" href="designer/"><svg class="icon" aria-hidden="true"><use href="#edit"/></svg>Open designer</a>
     </div>
-    <p class="sub">No AI account or running chat needed once you’ve made a widget.</p>
+    <small>Windows 11 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; Developer preview</small>
   </div>
-  <div class="board">
-    <div class="board-title"><span>LIVE DEMO</span><span>Try the timer ↓</span></div>
+  <div class="desktop-demo" aria-label="Desktop widget demo" role="group">
     <article class="tile focus">
-      <div class="row"><strong>Deep work</strong><span class="muted">Focus timer</span></div>
-      <div class="timer-face"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46"/><circle id="arc" cx="52" cy="52" r="46" pathLength="100" stroke-dasharray="100"/></svg>
-      <span id="clock" role="timer">25:00</span></div>
-      <div class="actions"><button class="primary" id="toggle">Start</button><button id="reset">Reset</button></div>
-    </article>
-    <article class="tile rail">
-      <div class="row"><strong>Portland → Seattle</strong><small>Sample</small></div>
-      <div class="row rail-data"><div><small>DEPARTS</small><strong>9:15 AM</strong></div><div><small>TRACK</small><strong>4</strong></div></div>
-    </article>
-  </div>
-</section>
-<section class="section" id="prompt">
-  <div class="section-head">
-    <div><p class="kicker">Bring your own AI</p><h2>Start with a sentence.</h2></div>
-    <a href="examples/">Explore all examples →</a>
-  </div>
-  <div class="prompt-panel">
-    <div>
-      <label for="request">What would you like on your desktop?</label>
-      <textarea id="request" rows="3" maxlength="2000" aria-describedby="privacy">Make a 25-minute focus timer with Start, Pause and Reset. Call it Deep work.</textarea>
-      <div class="actions">
-        <button id="prompt-copy" class="primary">Copy prompt for AI</button>
-        <button id="short-copy">Copy short version</button>
+      <div class="row">
+        <h2><svg class="icon" aria-hidden="true"><use href="#timer"/></svg>Focus timer</h2>
+        <button class="grip" aria-label="Move focus timer" aria-describedby="move-help"><svg class="icon" aria-hidden="true"><use href="#grip"/></svg></button>
       </div>
-      <p class="feedback" id="copy-status" role="status"></p>
-      <p class="sub" id="privacy">The full prompt includes the guide. The short version links to <a href="SKILL.md">SKILL.md</a>. Keep private URLs and credentials out of the prompt.</p>
-      <textarea id="manual" hidden readonly aria-label="Prompt to copy manually" rows="6"></textarea>
-    </div>
-    <ol class="steps">
-      <li><strong>Ask your agent</strong><span>Paste the prompt into Copilot, Claude, ChatGPT or another assistant.</span></li>
-      <li><strong>Preview the JSON</strong><span>Choose Paste widget in the app or try the <a href="designer/">web designer</a>. No build step.</span></li>
-      <li><strong>Put it where you want it</strong><span>Choose Float, drag it into place, or open Win+W and add Widget Canvas.</span></li>
-    </ol>
+      <div class="row timer-face">
+        <span id="clock" role="timer">25:00</span>
+        <svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46"/><circle id="arc" cx="52" cy="52" r="46" pathLength="100" stroke-dasharray="100"/></svg>
+      </div>
+      <div class="actions">
+        <button id="toggle"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>Start</span></button>
+        <button id="reset"><svg class="icon" aria-hidden="true"><use href="#reset-icon"/></svg>Reset</button>
+      </div>
+    </article>
+    <article class="tile train">
+      <div class="row">
+        <h2><svg class="icon" aria-hidden="true"><use href="#departure"/></svg>Portland to Seattle</h2>
+        <button class="grip" aria-label="Move itinerary" aria-describedby="move-help"><svg class="icon" aria-hidden="true"><use href="#grip"/></svg></button>
+      </div>
+      <dl class="rail-data">
+        <div><dt>Departs</dt><dd>9:15 AM</dd></div>
+        <div><dt>Track</dt><dd>4</dd></div>
+      </dl>
+      <small>Sample itinerary</small>
+    </article>
+    <span class="sr-only" id="move-help">Drag the handle or use arrow keys to move. Press Enter or click to reset the position.</span>
   </div>
 </section>
-<section class="section" id="install">
-  <p class="kicker">Windows 11 · x64 · Developer preview</p>
-  <h2>Get Widget Canvas</h2>
-  <p class="lead">This preview is unsigned and requires Windows Developer Mode. The ZIP includes .NET and the Microsoft Windows App Runtime dependency. No compiler or certificate setup needed.</p>
-  <div class="actions">
-    <a class="button primary" href="WidgetCanvas-win-x64.zip" download>Download Windows ZIP ↓</a>
-    <a href="WidgetCanvas-win-x64.zip.sha256">SHA-256</a>
-    <a href="https://github.com/shanselman/WidgetCanvas/archive/refs/heads/main.zip">Source ZIP</a>
+
+<section class="featured" aria-labelledby="gallery-title">
+  <div class="section-head">
+    <h2 id="gallery-title">Widget gallery</h2>
+    <a href="examples/" class="text-link">See all widgets <svg class="icon" aria-hidden="true"><use href="#next"/></svg></a>
   </div>
-  <ol class="install">
-    <li>Enable <strong>Developer Mode</strong> in Settings if allowed. Install the <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ x64 runtime</a> if missing. Extract the ZIP to a folder you’ll keep.</li>
-    <li>Open PowerShell there. If the x64 Windows App Runtime 2.7.2 or newer 2.x is missing, install the included Microsoft framework first:
-      <pre><code>Add-AppxPackage -Path .\Dependencies\Microsoft.WindowsAppRuntime.2.msix</code></pre>
-    </li>
-    <li>Register the app for your account and open <strong>Widget Canvas</strong> from Start.
-      <pre><code>Add-AppxPackage -Register .\AppxManifest.xml</code></pre>
-    </li>
-  </ol>
-  <p>Open a <a href="examples/">.widgetcanvas example</a> or use <strong>Paste widget</strong>. For a reusable agent skill, choose <strong>… → Install agent skills</strong> in the app. <a href="INSTALL.txt">Full setup instructions</a></p>
+  <p>Try a map of your neighborhood, a chart of your blood sugar, or a status check for your website.</p>
+  <div class="gallery" id="gallery"></div>
+  <noscript><a href="examples/">Browse the widget gallery</a></noscript>
+</section>
+
+<section class="section" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Install Widget Canvas</h2>
+  <div class="settings">
+    <div class="setting">
+      <img src="{{icon}}" width="52" height="52" alt="">
+      <div>
+        <h3>Windows 11 · x64</h3>
+        <p>Unsigned developer preview. Requires Developer Mode. Includes .NET and the Windows App Runtime framework.</p>
+      </div>
+      <a class="button primary" href="WidgetCanvas-win-x64.zip" download><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Download ZIP</a>
+    </div>
+    <details open>
+      <summary><svg class="icon" aria-hidden="true"><use href="#desktop"/></svg>Set up the Windows app</summary>
+      <ol>
+        <li>Enable <strong>Developer Mode</strong> in Windows Settings if your device allows it. Install the <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ x64 runtime</a> if missing. Extract the ZIP to a folder you’ll keep.</li>
+        <li>Open PowerShell in that folder. If you don’t have the x64 Windows App Runtime 2.7.2 or a later 2.x release, install the included framework:
+          <pre><code>Add-AppxPackage -Path .\Dependencies\Microsoft.WindowsAppRuntime.2.msix</code></pre>
+        </li>
+        <li>Register the app for your Windows account, then open <strong>Widget Canvas</strong> from Start.
+          <pre><code>Add-AppxPackage -Register .\AppxManifest.xml</code></pre>
+        </li>
+      </ol>
+      <div class="actions resources">
+        <a href="INSTALL.txt">Setup notes</a><a href="WidgetCanvas-win-x64.zip.sha256">SHA-256</a>
+        <a href="https://github.com/shanselman/WidgetCanvas/archive/refs/heads/main.zip">Source ZIP</a>
+      </div>
+    </details>
+    <details>
+      <summary><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Put a widget on your desktop or in Win+W</summary>
+      <div class="help">
+        <p>Open a <a href="examples/">.widgetcanvas file</a>, review the preview and choose <strong>Add to library</strong>. Choose <strong>Float</strong> and drag the header to move it between monitors. Use <strong>…</strong> to group, lock or keep it on top.</p>
+        <p>Press <kbd>Win</kbd> + <kbd>W</kbd>, then choose <strong>Add widgets → Widget Canvas → My Widget</strong>. Pick a saved widget and select <strong>Save</strong>. Choose Medium or Large for charts and maps.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="prompt" aria-labelledby="create-title">
+  <h2 id="create-title">Make your own widget</h2>
+  <div class="settings">
+    <a class="setting" href="designer/">
+      <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+      <div><h3>Open the designer</h3><p>Edit an example or bring your own Adaptive Card. Preview it here before you download.</p></div>
+      <svg class="icon" aria-hidden="true"><use href="#next"/></svg>
+    </a>
+    <details id="prompt-panel">
+      <summary><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Write a prompt for an AI assistant</summary>
+      <div class="help">
+        <p>Copy the prompt into your preferred assistant, then copy its JSON reply into <strong>Paste widget</strong> in the app. Your widget works after you close the chat.</p>
+        <label for="request">What would you like on your desktop?</label>
+        <textarea id="request" rows="3" maxlength="2000" aria-describedby="privacy">Make a 25-minute focus timer with Start, Pause and Reset. Call it Deep work.</textarea>
+        <p class="sub" id="privacy">Keep private URLs and credentials out of the prompt. The full version includes the guide. The short version links to <a href="SKILL.md">SKILL.md</a>.</p>
+        <div class="actions">
+          <button id="prompt-copy">Copy full prompt</button>
+          <button id="short-copy">Copy short version</button>
+        </div>
+        <p class="feedback" id="copy-status" role="status"></p>
+        <textarea id="manual" hidden readonly aria-label="Prompt to copy manually" rows="6"></textarea>
+        <p class="sub">To reuse the guide, choose <strong>… → Install agent skills</strong> in Widget Canvas.</p>
+      </div>
+    </details>
+  </div>
 </section>

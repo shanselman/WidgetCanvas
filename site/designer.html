@@ -1,33 +1,42 @@
-<section class="intro">
-  <p class="kicker">Widget designer</p>
-  <h1>Make it fit.</h1>
-  <p class="lead">Paste JSON or start from an example. The preview uses sample data and stays in this tab. Your widget is never uploaded.</p>
-</section>
+<div class="intro">
+  <h1>Widget designer</h1>
+  <p>Edit a widget or paste an Adaptive Card. Your changes stay in this tab.</p>
+</div>
 <div class="editor">
+  <div class="toolbar">
+    <label for="example">Example</label>
+    <select id="example"></select>
+    <button id="open-file"><svg class="icon" aria-hidden="true"><use href="#folder"/></svg>Open file</button>
+    <input id="file" type="file" accept=".widgetcanvas,.json" hidden>
+    <button id="copy-json"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy JSON</button>
+    <button id="download" aria-label="Download .widgetcanvas"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Download<span>.widgetcanvas</span></button>
+  </div>
   <div class="source">
-    <div class="row">
-      <label for="example">Start from</label>
-      <select id="example"></select>
-      <button id="open-file">Open file</button>
-      <input id="file" type="file" accept=".widgetcanvas,.json" hidden>
+    <div class="row pane-head">
+      <label for="json"><svg class="icon" aria-hidden="true"><use href="#braces"/></svg>Widget JSON</label>
+      <button id="format">Format</button>
     </div>
-    <div class="row"><label for="json">Widget or Adaptive Card JSON</label><button id="format">Format</button></div>
     <textarea id="json" wrap="soft" rows="20" spellcheck="false" autocapitalize="off" autocorrect="off"
       aria-invalid="false" aria-describedby="validation"></textarea>
     <p id="validation" role="status"></p>
   </div>
   <div class="preview">
-    <fieldset class="modes"><legend>Preview size</legend>
-      <label><input type="radio" name="size" value="desktop" checked>Desktop</label>
-      <label><input type="radio" name="size" value="small">Small</label>
-      <label><input type="radio" name="size" value="medium">Medium</label>
-      <label><input type="radio" name="size" value="large">Large</label>
-    </fieldset>
-    <div class="stage"><article id="preview" class="tile"></article></div>
-    <p class="sub">Approximate Windows layout. Preview actions are disabled. Use Widget Canvas to check the native result and connect live data.</p>
-    <div class="actions"><button id="download" class="primary">Download .widgetcanvas</button><button id="copy-json">Copy JSON</button></div>
-    <p class="feedback" id="copy-status" role="status"></p>
-    <p><a href="../SKILL.md">Supported bindings</a> · <a href="../schema.json">JSON schema</a></p>
+    <div class="row pane-head">
+      <h2>Preview</h2>
+      <fieldset class="modes">
+        <legend class="sr-only">Preview size</legend>
+        <label><input type="radio" name="size" value="desktop" checked><span>Desktop</span></label>
+        <label><input type="radio" name="size" value="small"><span>Small</span></label>
+        <label><input type="radio" name="size" value="medium"><span>Medium</span></label>
+        <label><input type="radio" name="size" value="large"><span>Large</span></label>
+      </fieldset>
+    </div>
+    <div class="stage">{{landscape}}<article id="preview" class="tile"></article></div>
+    <p class="sub">Sample data, actions disabled. The final layout depends on Windows.</p>
   </div>
+</div>
+<div class="row editor-foot">
+  <p class="feedback" id="copy-status" role="status"></p>
+  <div class="actions"><a href="../SKILL.md">Supported bindings</a><a href="../schema.json">JSON schema</a></div>
 </div>
 <noscript>Enable JavaScript to use the local designer.</noscript>
