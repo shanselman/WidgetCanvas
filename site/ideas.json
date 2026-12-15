@@ -64,6 +64,27 @@
     "feed": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.52&longitude=-122.68&current=us_aqi"
   },
   {
+    "id": "wsl-release", "title": "WSL · includes previews", "kind": "rss", "icon": "terminal",
+    "prompt": "Did WSL ship? Show the first release title from Microsoft’s WSL Atom feed, including previews. Link to release notes. Don’t claim it changed since yesterday or compare my installed version.",
+    "source": "Microsoft WSL releases", "caption": "Latest feed entry · Microsoft WSL",
+    "sample": "3.0.0-preview", "feed": "https://github.com/microsoft/WSL/releases.atom",
+    "link": { "title": "Release notes", "url": "https://github.com/microsoft/WSL/releases" }
+  },
+  {
+    "id": "xkcd-today", "title": "Latest xkcd", "kind": "json", "icon": "comic",
+    "prompt": "What’s the latest xkcd called? Show only the title and a Read comic button. Don’t spoil the strip.",
+    "source": "xkcd", "caption": "Randall Munroe · xkcd", "field": "title",
+    "sample": "Synthetic Aperture", "feed": "https://xkcd.com/info.0.json",
+    "link": { "title": "Read comic", "url": "https://xkcd.com/" }
+  },
+  {
+    "id": "iss-daylight", "title": "ISS · in sunlight?", "kind": "json", "icon": "orbit",
+    "prompt": "Is it daytime on the space station? Show the ISS illumination reported by Where the ISS at?, not whether I can see it from home.",
+    "source": "Where the ISS at?", "caption": "Station lighting · not local visibility", "field": "visibility",
+    "sample": "daylight", "feed": "https://api.wheretheiss.at/v1/satellites/25544?units=kilometers",
+    "link": { "title": "Track the ISS", "url": "https://wheretheiss.at/" }
+  },
+  {
     "id": "movie-night", "title": "Movie night", "kind": "timer", "icon": "play",
     "seconds": 1800, "prompt": "Make a 30-minute leave-by timer with a reminder to bring tickets, keys and a parking pass, and a shortcut to showtimes.",
     "caption": "Leave in", "note": "Try the timer here. The showtimes link opens Fandango.",

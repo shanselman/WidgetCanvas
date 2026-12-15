@@ -22,6 +22,16 @@ The [gallery](https://widgetcanvas.net/examples/) has ready-to-open files and on
 
 `${time}` on a JSON widget means the time Widget Canvas checked the feed, not necessarily the time the source changed. Network previews are samples.
 
+## Question-first examples
+
+Checked December 15, 2026 with the desktop client's request limits: HTTPS, no redirects or custom headers, 10 seconds, 1 MiB. Website fixtures are synthetic, not a cache of publisher content. Active cards check approximately every five minutes per open view; additional pins make separate requests.
+
+- **Did WSL ship?** [WSL releases](https://widgetcanvas.net/examples/wsl-release.widgetcanvas) reads the first title from [Microsoft’s Atom feed](https://github.com/microsoft/WSL/releases.atom) (200, `application/atom+xml`, 319,495 bytes). This **includes previews**. It does not detect a change since yesterday or compare with the version installed on your PC. Use [Release notes](https://github.com/microsoft/WSL/releases) to check the channel. The [stable-release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) returned 403 without GitHub’s [required User-Agent](https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api#user-agent); the card does not poll it.
+- **What’s the latest xkcd called?** [Latest xkcd](https://widgetcanvas.net/examples/xkcd-today.widgetcanvas) reads `title` from [the official metadata](https://xkcd.com/info.0.json) (200, `application/json`, 447 bytes). No image, transcript or publication schedule is assumed. Titles beyond the host's 80-character limit are unavailable. [Randall Munroe / xkcd](https://xkcd.com/) · [JSON documentation](https://xkcd.com/json.html) · [CC BY-NC 2.5 and commercial use](https://xkcd.com/license.html). Use the publisher’s terms for reuse.
+- **Is it daytime on the ISS?** [ISS daylight](https://widgetcanvas.net/examples/iss-daylight.widgetcanvas) shows the `visibility` string from [Where the ISS at?](https://api.wheretheiss.at/v1/satellites/25544?units=kilometers) (200, `application/json`, 313 bytes). This describes sunlight at the station, not a pass over your location. The [provider](https://wheretheiss.at/w/developer) allows roughly one request per second. Don't repeatedly refresh or create many copies.
+
+The gallery uses fictional values for titles and example readings. Before connecting, Windows uses its built-in sample for each widget kind. Missing, malformed and unavailable feeds are not successful checks.
+
 ## A timer and a bring-your-own-source gauge
 
 - [Movie night](https://widgetcanvas.net/examples/movie-night.widgetcanvas) pairs a 30-minute timer with a [showtimes](https://www.fandango.com/movietimes) shortcut. It doesn't look up local screenings.

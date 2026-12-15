@@ -27,3 +27,6 @@
 - [Aurora forecast](https://widgetcanvas.net/examples/aurora-map.json)
 - [Battery percentage](https://widgetcanvas.net/examples/rivian-charge.json)
 - [RSS headline](https://widgetcanvas.net/examples/one-headline.json)
+- [WSL release feed including previews](https://widgetcanvas.net/examples/wsl-release.json)
+- [Latest xkcd title](https://widgetcanvas.net/examples/xkcd-today.json)
+- [ISS illumination, not local visibility](https://widgetcanvas.net/examples/iss-daylight.json)

@@ -83,10 +83,12 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const details = size !== 'small';
   const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:true, running:false, canRefresh:false };
   const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
+  const example = recipes.get(widget.id);
+  const fixture = example?.kind === kind && example.field === widget.field ? example.sample : undefined;
   const values = { title, caption, remaining:duration(seconds || 0), startLabel:'Start', range:`Last ${hours} hours`,
     time: kind === 'glucose' ? 'Reading at 3:53 PM' : 'Checked at 3:53 PM', trend:'→ Flat',
-    value: kind === 'glucose' ? '108 mg/dL' : kind === 'status' ? 'HTTP 200' :
-      kind === 'rss' ? 'A new telescope brings the night sky into focus' : samples[chart] ?? '42' };
+    value: fixture ?? (kind === 'glucose' ? '108 mg/dL' : kind === 'status' ? 'HTTP 200' :
+      kind === 'rss' ? 'A new telescope brings the night sky into focus' : samples[chart] ?? '42') };
   const bind = s => s.replace(/\$\{(\w+)\}/g, (_, k) => values[k]);
   const show = node => node.isVisible !== false && (!node.$when || flags[node.$when.slice(2,-1)]);
   function render(node) {

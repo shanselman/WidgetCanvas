@@ -51,7 +51,7 @@ function artwork(name) {
   return url;
 }
 const charts = {};
-for (const { feed, prompt, icon, link, art, alt, display, note, credit, route, ...widget } of ideas) {
+for (const { feed, prompt, icon, link, art, alt, display, note, credit, route, sample, ...widget } of ideas) {
   const url = feed && new URL(feed);
   if ((url ? url.protocol !== 'https:' || url.username || url.password || url.hash : !note) ||
       !prompt || !icon || Object.hasOwn(examples, widget.id))
@@ -78,7 +78,7 @@ for (const { feed, prompt, icon, link, art, alt, display, note, credit, route, .
       value.size = 'Medium';
       value.separator = true;
     }
-    if (widget.healthyValue || kind === 'rss') value.size = 'Large';
+    if (widget.healthyValue || kind === 'rss' || sample) value.size = 'Large';
     if (art) {
       const image = { type: 'Image', url: artwork(art), altText: alt, size: 'Stretch', $when: '${showDetails}' };
       if (chart === 'battery') {

@@ -320,6 +320,36 @@ public class WidgetTests
         Assert.NotNull(Snapshot.Metric(data, "missing.field", Now).Error);
     }
 
+    [Theory]
+    [InlineData("""{"state":{"open":false}}""", "False")]
+    [InlineData("""{"state":{"open":true}}""", "True")]
+    [InlineData("""{"state":{"open":0}}""", "0")]
+    [InlineData("""{"state":{"open":null}}""", null)]
+    [InlineData("""{"state":{}}""", null)]
+    public void PublicFeedDistinguishesFalseAndZeroFromUnavailable(string json, string? expected)
+    {
+        using var data = JsonDocument.Parse(json);
+        var reading = Snapshot.Metric(data.RootElement, "state.open", Now);
+        if (expected == null) Assert.NotNull(reading.Error);
+        else
+        {
+            Assert.Null(reading.Error);
+            Assert.Equal(expected, reading.Value);
+        }
+    }
+
+    [Fact]
+    public void FeedFailuresNeverBecomeSuccessOrClickableData()
+    {
+        var data = JsonSerializer.SerializeToElement(new { title = new string('a', 81) });
+        Assert.NotNull(Snapshot.Metric(data, "title", Now).Error);
+        Assert.Throws<System.Xml.XmlException>(() => Snapshot.Headline("<feed><entry>"u8.ToArray(), Now));
+        var card = Cards.Render(Entry.New(Recipe.Example("json")), Snapshot.Failure("HTTP 429"), "small", Now);
+        Assert.Contains("HTTP 429", card.Data);
+        Assert.DoesNotContain("base64", card.Data);
+        Assert.DoesNotContain("Action.OpenUrl", card.Template);
+    }
+
     [Fact]
     public void StandaloneCardsKeepCustomLayoutsAndCannotOverwriteSavedWidgets()
     {
