@@ -1,12 +1,16 @@
 name: Windows bundle
-run-name: ${{ github.event_name == 'workflow_dispatch' && 'Sign' || 'Check' }} Windows bundle (x64 + ARM64)
+run-name: ${{ github.ref_type == 'tag' && format('Release {0}', github.ref_name) || github.event_name == 'workflow_dispatch' && 'Sign' || 'Check' }} Windows bundle (x64 + ARM64)
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']
     paths:
       - '.github/workflows/windows-bundle.yml'
+      - 'GitVersion.yml'
+      - 'dotnet-tools.json'
+      - 'scripts/Get-BuildVersion.ps1'
       - 'scripts/Build-*.ps1'
       - 'src/**'
       - 'tests/**'
@@ -20,26 +24,48 @@ permissions:
 jobs:
   bundle:
     if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.repository == 'shanselman/WidgetCanvas' && github.actor == github.repository_owner))
+      !github.event.deleted &&
+      ((github.ref == 'refs/heads/main' && github.event_name == 'push') ||
+       (github.repository == 'shanselman/WidgetCanvas' && github.actor == github.repository_owner &&
+        (github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref_type == 'tag'))))
     runs-on: windows-2025
     timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.verify.outputs.sha256 }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      commit: ${{ steps.version.outputs.commit }}
+    env:
+      SIGN_BUILD: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: |
             10.0.x
             11.0.x
+      - name: Determine GitVersion and validate the release ref
+        id: version
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE) { throw 'Release tags must point to a commit on main.' }
+            $tag = $env:GITHUB_REF_NAME
+          }
+          dotnet tool restore
+          if ($LASTEXITCODE) { throw 'Failed to restore GitVersion.' }
+          $version = .\scripts\Get-BuildVersion.ps1 -Tag $tag
+          "commit=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          "BUILD_VERSION=$version" >> $env:GITHUB_ENV
+          "Widget Canvas v$version" >> $env:GITHUB_STEP_SUMMARY
       - name: Test the widget runtime
         run: dotnet test .\tests\WidgetCore.Tests -c Release
       - name: Stage native x64 and ARM64 packages
-        run: .\scripts\Build-Bundle.ps1 -Step Prepare
+        run: .\scripts\Build-Bundle.ps1 -Step Prepare -BuildVersion $env:BUILD_VERSION
       - name: Sign both application executables
-        if: github.event_name == 'workflow_dispatch'
+        if: env.SIGN_BUILD == 'true'
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -59,10 +85,10 @@ jobs:
       - name: Pack both architectures into one MSIX bundle
         id: pack
         run: |
-          $sign = $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'
-          .\scripts\Build-Bundle.ps1 -Step Pack -Revision $env:GITHUB_RUN_NUMBER -Signed:$sign
+          $sign = $env:SIGN_BUILD -eq 'true'
+          .\scripts\Build-Bundle.ps1 -Step Pack -BuildVersion $env:BUILD_VERSION -Revision $env:GITHUB_RUN_NUMBER -Signed:$sign
       - name: Sign the outer bundle
-        if: github.event_name == 'workflow_dispatch'
+        if: env.SIGN_BUILD == 'true'
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -78,14 +104,46 @@ jobs:
           cache-dependencies: false
           exclude-azure-cli-credential: true
       - name: Verify the bundle and report SHA-256
+        id: verify
         run: |
-          $sign = $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'
-          .\scripts\Build-Bundle.ps1 -Step Verify -Revision $env:GITHUB_RUN_NUMBER -Signed:$sign
+          $sign = $env:SIGN_BUILD -eq 'true'
+          .\scripts\Build-Bundle.ps1 -Step Verify -BuildVersion $env:BUILD_VERSION -Revision $env:GITHUB_RUN_NUMBER -Signed:$sign
           Get-Content '${{ steps.pack.outputs.bundle }}.sha256' >> $env:GITHUB_STEP_SUMMARY
       - name: Upload the verified signed installer without a ZIP wrapper
-        if: github.event_name == 'workflow_dispatch'
+        id: upload
+        if: env.SIGN_BUILD == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ steps.pack.outputs.bundle }}
           archive: false
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.bundle.outputs.artifact }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Publish the verified installer and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HASH: ${{ needs.bundle.outputs.sha256 }}
+          EXPECTED_COMMIT: ${{ needs.bundle.outputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="WidgetCanvas-${GITHUB_REF_NAME}.msixbundle"
+          printf '%s  %s\n' "$EXPECTED_HASH" "$file" > "$file.sha256"
+          sha256sum --check "$file.sha256"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$EXPECTED_COMMIT"
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" "$file" "$file.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "Widget Canvas $GITHUB_REF_NAME" "${flags[@]}"

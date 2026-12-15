@@ -1,5 +1,9 @@
 #Requires -Version 7.2
-param([switch]$NoBuild, [ValidateSet('x64', 'arm64')][string]$BundleArchitecture)
+param(
+    [switch]$NoBuild,
+    [ValidateSet('x64', 'arm64')][string]$BundleArchitecture,
+    [string]$BuildVersion
+)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $project = Join-Path $root 'src\WidgetHost\WidgetHost.csproj'
@@ -7,8 +11,14 @@ $arch = if ($BundleArchitecture) { $BundleArchitecture.ToLowerInvariant() } else
 $platform = if ($arch -eq 'arm64') { 'ARM64' } else { 'x64' }
 if (!$NoBuild) {
     $localSdk = [bool]$BundleArchitecture
+    $properties = @()
+    if ($BuildVersion) {
+        $assemblyVersion = ($BuildVersion -split '-', 2)[0] + '.0'
+        $properties = @("-p:Version=$BuildVersion", "-p:AssemblyVersion=$assemblyVersion",
+            "-p:FileVersion=$assemblyVersion", "-p:InformationalVersion=$BuildVersion")
+    }
     dotnet build $project -c Release -r "win-$arch" "-p:Platform=$platform" -p:SelfContained=true `
-        "-p:WindowsAppSDKSelfContained=$localSdk" -v minimal
+        "-p:WindowsAppSDKSelfContained=$localSdk" @properties -v minimal
     if ($LASTEXITCODE) { throw 'Release build failed.' }
 }
 

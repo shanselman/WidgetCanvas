@@ -2,6 +2,7 @@
 param(
     [ValidateSet('Prepare','Pack','Verify')][string]$Step,
     [switch]$Signed,
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$')][string]$BuildVersion,
     [ValidateRange(0,65535)][int]$Revision = 0
 )
 $ErrorActionPreference = 'Stop'
@@ -13,9 +14,11 @@ $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeapp
 if (!$sdk) { throw 'The Windows SDK is required for MakeAppx and SignTool.' }
 $signtool = Join-Path $sdk.DirectoryName 'signtool.exe'
 $source = [xml](Get-Content -LiteralPath "$root\src\WidgetHost\Package.appxmanifest" -Raw)
-$version = ([version]$source.Package.Identity.Version).ToString(3) + ".$Revision"
+if (!$BuildVersion) { $BuildVersion = & "$PSScriptRoot\Get-BuildVersion.ps1" }
+$core = ($BuildVersion -split '-', 2)[0]
+$version = "$core.$Revision"
 $suffix = if ($Signed) { '' } else { '-unsigned' }
-$bundle = Join-Path $work "WidgetCanvas-$version$suffix.msixbundle"
+$bundle = Join-Path $work "WidgetCanvas-v$BuildVersion$suffix.msixbundle"
 
 function Confirm-Signature([string]$Path) {
     & $signtool verify /pa /all /tw /q $Path | Out-Host
@@ -33,6 +36,11 @@ function Confirm-Layout([string]$Layout, [string]$Arch) {
         $manifest.Package.Identity.Name -ne $source.Package.Identity.Name -or
         $manifest.Package.Dependencies.PackageDependency) {
         throw "Expected a self-contained $Arch app without external framework dependencies."
+    }
+    foreach ($appFile in 'WidgetHost.exe','WidgetHost.dll','WidgetCore.dll') {
+        if ((Get-Item -LiteralPath "$Layout\$appFile").VersionInfo.FileVersion -ne "$core.0") {
+            throw "$Arch $appFile does not match the GitVersion build."
+        }
     }
     # A loose WinUI PRI beside the EXE is not sufficient for packaged ms-appx resource lookup.
     $index = Join-Path $work "resources-$Arch.xml"
@@ -60,7 +68,7 @@ if (!$Step -or $Step -eq 'Prepare') {
         throw "Move the previous artifacts\msix folder before starting a new build."
     }
     foreach ($arch in $architectures) {
-        & "$PSScriptRoot\Build-Download.ps1" -BundleArchitecture $arch
+        & "$PSScriptRoot\Build-Download.ps1" -BundleArchitecture $arch -BuildVersion $BuildVersion
         Confirm-Layout "$work\layout\$arch" $arch
     }
     if ($Step) { return }
@@ -110,5 +118,6 @@ try {
     }
 } finally { $zip.Dispose() }
 $hash = (Get-FileHash -LiteralPath $bundle).Hash.ToLowerInvariant()
+if ($env:GITHUB_OUTPUT) { "sha256=$hash" >> $env:GITHUB_OUTPUT }
 "$hash  $(Split-Path $bundle -Leaf)" | Set-Content -LiteralPath "$bundle.sha256" -Encoding ascii
 Write-Output "Verified x64 + ARM64: $bundle ($hash)"
