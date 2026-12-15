@@ -46,6 +46,26 @@ const element = (tag, text, cls) => {
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .slice(seconds >= 3600 ? 0 : 1).map(n => String(n).padStart(2, '0')).join(':');
 
+function countdown(total, clock, toggle, reset, paint) {
+  let left = total, end = 0, timer;
+  function tick() {
+    if (end) left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+    if (!left) { end = 0; clearInterval(timer); }
+    clock.textContent = duration(left);
+    const label = end ? 'Pause' : left && left < total ? 'Resume' : 'Start';
+    (toggle.querySelector('span') ?? toggle).textContent = label;
+    paint?.(left / total, Boolean(end));
+  }
+  toggle.addEventListener('click', () => {
+    clearInterval(timer);
+    if (end) { tick(); end = 0; }
+    else { end = performance.now() + (left || total) * 1000; timer = setInterval(tick, 250); }
+    tick();
+  });
+  reset.addEventListener('click', () => { clearInterval(timer); end = 0; left = total; tick(); });
+  tick();
+}
+
 const promptPrefix = 'Read https://widgetcanvas.net/SKILL.md and make and open this Windows widget:';
 
 async function copy(text, status = $('copy-status'), manual = $('manual') || $('json'), message = 'Copied. Paste into your Windows agent.') {
@@ -74,10 +94,11 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const show = node => node.isVisible !== false && (!node.$when || flags[node.$when.slice(2,-1)]);
   function render(node) {
     const block = element('div');
-    if (node.separator) block.classList.add('divided');
+    if (node.separator) block.classList.add(node.type === 'Column' ? 'column-divider' : 'divided');
     if (node.type === 'TextBlock') {
       block.textContent = bind(node.text);
-      const scale = { small:'.8125rem', medium:'1.125rem', large:'1.3rem', extralarge:size === 'small' ? '1.2rem' : size === 'medium' ? '1.5rem' : '2rem' };
+      if (node.text === '${remaining}') block.setAttribute('role', 'timer');
+      const scale = { small:'.8125rem', medium:'1.125rem', large:'1.3rem', extralarge:size === 'small' ? '1.2rem' : size === 'medium' && !galleryHeading ? '1.5rem' : '2rem' };
       block.style.fontSize = scale[node.size?.toLowerCase()] || '1rem';
       if (node.weight?.toLowerCase() === 'bolder') block.style.fontWeight = '650';
       if (node.isSubtle) block.classList.add('muted');
@@ -129,9 +150,27 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   for (const item of card.body.filter(show)) body.append(render(item));
   const actions = element('div', undefined, 'actions');
   for (const action of (card.actions || []).filter(show)) {
+    if (galleryHeading && action.type === 'Action.OpenUrl') {
+      const link = element('a', action.title, 'text-link');
+      link.href = action.url === '${mapUrl}'
+        ? `https://www.bing.com/maps?cp=${widget.latitude}~${widget.longitude}&lvl=16` : action.url;
+      link.append(icon('external'));
+      actions.append(link);
+      continue;
+    }
     const button = element('button', bind(action.title), action.style === 'positive' ? 'primary' : '');
     button.disabled = true;
+    if (action.verb) button.dataset.verb = action.verb;
     actions.append(button);
+  }
+  if (galleryHeading && kind === 'timer') {
+    const clock = body.querySelector('[role="timer"]');
+    const start = actions.querySelector('[data-verb="start"]');
+    const reset = actions.querySelector('[data-verb="reset"]');
+    if (clock && start && reset) {
+      start.disabled = reset.disabled = false;
+      countdown(seconds, clock, start, reset);
+    }
   }
   if (actions.childElementCount) body.append(actions);
   if (!galleryHeading) host.append(head);
@@ -184,22 +223,10 @@ if (page === 'home') {
     };
     new ResizeObserver(reset).observe(desktop);
   }
-  let left = 1500, end = 0, timer;
-  function tick() {
-    if (end) left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-    if (!left) { end = 0; clearInterval(timer); }
-    $('clock').textContent = duration(left);
-    $('toggle').querySelector('span').textContent = end ? 'Pause' : left && left < 1500 ? 'Resume' : 'Start';
-    $('toggle').querySelector('use').setAttribute('href', end ? '#pause' : '#play');
-    $('arc').setAttribute('stroke-dashoffset', 100 * (1 - left / 1500));
-  }
-  $('toggle').onclick = () => {
-    clearInterval(timer);
-    if (end) end = 0;
-    else { end = Date.now() + (left || 1500) * 1000; timer = setInterval(tick, 250); }
-    tick();
-  };
-  $('reset').onclick = () => { clearInterval(timer); end = 0; left = 1500; tick(); };
+  countdown(1500, $('clock'), $('toggle'), $('reset'), (fraction, running) => {
+    $('toggle').querySelector('use').setAttribute('href', running ? '#pause' : '#play');
+    $('arc').setAttribute('stroke-dashoffset', 100 * (1 - fraction));
+  });
   const guideStatus = element('div', undefined, 'feedback');
   guideStatus.setAttribute('role','status');
   $('prompt-copy').previousElementSibling.append(guideStatus);

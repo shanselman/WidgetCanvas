@@ -56,8 +56,8 @@
   },
   {
     "id": "movie-night", "title": "Movie night", "kind": "timer", "icon": "play",
-    "seconds": 1800, "prompt": "Set a 30-minute leave-by timer with a shortcut to movie times.",
-    "caption": "Time until we leave", "note": "A countdown and a showtimes shortcut, not a live schedule.",
+    "seconds": 1800, "prompt": "Make a 30-minute leave-by timer with a reminder to bring tickets, keys and a parking pass, and a shortcut to showtimes.",
+    "caption": "Leave in", "note": "Try the timer here. The showtimes link opens Fandango.",
     "link": { "title": "Showtimes", "url": "https://www.fandango.com/movietimes" }
   },
   {

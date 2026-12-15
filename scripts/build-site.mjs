@@ -50,12 +50,31 @@ for (const { feed, prompt, icon, link, art, alt, display, note, credit, ...widge
         ] };
       } else card.body.unshift(image);
     }
-    if (kind === 'timer' || kind === 'status')
+    if (kind === 'timer') {
+      const countdown = card.body[0];
+      card.body = [{ type: 'ColumnSet', columns: [
+        { type: 'Column', width: 'auto', verticalContentAlignment: 'Center', items: [
+          { type: 'TextBlock', text: '${caption}', size: 'Small', isSubtle: true, $when: '${showDetails}' }, countdown
+        ] },
+        { type: 'Column', width: 'stretch', separator: true, $when: '${showDetails}', items: [
+          { type: 'TextBlock', text: 'Before you go', weight: 'Bolder', wrap: true },
+          { type: 'TextBlock', text: 'Tickets, keys and parking pass', wrap: true, size: 'Small', spacing: 'Small' }
+        ] }
+      ] }];
+    }
+    if (kind === 'status')
       card.body.splice(1, 0, { type: 'TextBlock', text: '${caption}', wrap: true, $when: '${showDetails}' });
     if (chart) {
       charts[chart] ??= artwork(chart);
       card.body.splice(card.body.findIndex(item => item.text === '${caption}'), 0,
         { type: 'Image', url: '${image}', size: 'Stretch', altText: '${caption}', $when: '${showImage}' });
+    }
+    if (kind === 'json' && art && !chart) {
+      const [banner, metric, caption, time] = card.body;
+      card.body = [banner, { type: 'ColumnSet', columns: [
+        { type: 'Column', width: 'auto', verticalContentAlignment: 'Center', items: [metric] },
+        { type: 'Column', width: 'stretch', verticalContentAlignment: 'Center', items: [caption, time] }
+      ] }];
     }
     if (credit) card.body.push({ type: 'TextBlock', text: credit, size: 'Small', isSubtle: true, wrap: true, $when: '${showDetails}' });
   }
