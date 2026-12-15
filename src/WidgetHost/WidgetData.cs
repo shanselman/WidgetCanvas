@@ -23,15 +23,18 @@ internal static class WidgetData
         });
     }
 
-    public static async Task<string> Protect(string address)
+    public static Task<string> Protect(string address) => ProtectText(Feeds.Address(address).AbsoluteUri);
+
+    public static async Task<string> ProtectText(string text)
     {
-        var buffer = CryptographicBuffer.ConvertStringToBinary(Feeds.Address(address).AbsoluteUri, BinaryStringEncoding.Utf8);
+        var buffer = CryptographicBuffer.ConvertStringToBinary(text, BinaryStringEncoding.Utf8);
         return CryptographicBuffer.EncodeToBase64String(await new DataProtectionProvider("LOCAL=user").ProtectAsync(buffer));
     }
 
     public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false)
     {
         var r = entry.Recipe;
+        if (board && entry.IsPrivate) return Snapshot.Failure("Private source.");
         var now = DateTimeOffset.UtcNow;
         Snapshot snap;
         if (entry.ProtectedAddress == null)
@@ -44,10 +47,10 @@ internal static class WidgetData
         {
             try
             {
-                var buffer = CryptographicBuffer.DecodeFromBase64String(entry.ProtectedAddress);
+                var protectedText = entry.IsAuthenticated ? entry.ProtectedAddress[Feeds.BearerPrefix.Length..] : entry.ProtectedAddress;
+                var buffer = CryptographicBuffer.DecodeFromBase64String(protectedText);
                 var plain = await new DataProtectionProvider().UnprotectAsync(buffer);
-                var uri = Feeds.Address(CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plain));
-                snap = await Feeds.Load(r, uri, token);
+                snap = await Feeds.Load(entry, CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plain), token);
             }
             catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException or InvalidDataException)
             {

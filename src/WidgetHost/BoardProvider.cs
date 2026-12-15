@@ -154,7 +154,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
         pin.Due = DateTimeOffset.MaxValue;
         var entry = shelf.Widgets.Find(w => w.Recipe.Id == pin.Binding);
         if (pin.Editing || entry == null) { Send(pin, Cards.Pick(shelf, pin.Binding)); return; }
-        if (entry.IsPrivate) { Send(pin, Cards.Message("Private reading. Enable sharing in Widget Canvas.")); return; }
+        if (entry.IsPrivate) { Send(pin, Cards.PrivateSource(entry)); return; }
         if (!pin.Active && entry.ProtectedAddress != null)
         {
             Send(pin, Cards.Message("Open this widget to refresh."));

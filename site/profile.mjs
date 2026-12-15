@@ -18,7 +18,7 @@ export function validate(source, galleryArt = {}) {
       `Provide a plain ${key} (up to ${max} characters, no URLs).`);
   };
   if (!raw) {
-    const keys = ['version','id','title','kind','card','source','caption','seconds','hours','grid','latitude','longitude','field','chart','healthyValue','sampleImage'];
+    const keys = ['version','id','title','kind','card','source','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage'];
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
@@ -37,7 +37,10 @@ export function validate(source, galleryArt = {}) {
     if ('hours' in widget) check(Number.isInteger(widget.hours) && widget.hours >= 1 && widget.hours <= 24, 'Use 1–24 hours.');
     if ('grid' in widget) check(typeof widget.grid === 'boolean', 'Set grid to true or false.');
     if (kind === 'json' || 'field' in widget) check(typeof widget.field === 'string' && widget.field.length <= 100 &&
-      /^[\w-]+(\.[\w-]+){0,7}$/.test(widget.field), 'Enter a field such as current.temperature.');
+      /^(?:[\w-]+|\[[\w-]+=[\w.-]+\])(?:\.(?:[\w-]+|\[[\w-]+=[\w.-]+\])){0,7}$/.test(widget.field),
+      'Use up to eight JSON field segments, e.g. current.temperature or routes.0.time.');
+    if ('format' in widget) check(kind === 'json' && widget.format === 'durationSeconds' && !('chart' in widget),
+      'Use durationSeconds only on a JSON widget without a chart.');
     for (const [key, limit] of [['latitude',90], ['longitude',180]]) {
       if (kind === 'map' || key in widget) check(Number.isFinite(widget[key]) && Math.abs(widget[key]) <= limit, `Check ${key}.`);
     }

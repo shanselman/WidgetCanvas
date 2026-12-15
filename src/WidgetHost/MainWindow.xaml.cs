@@ -144,7 +144,7 @@ public sealed partial class MainWindow : Window
 
         var keyNow = JsonSerializer.Serialize(shelf.Widgets.Select(w => new
         {
-            w.Recipe.Id, w.Recipe.Title, w.Recipe.Source, w.IsDemo, w.ShareReading,
+            w.Recipe.Id, w.Recipe.Title, w.Recipe.Source, w.IsDemo, w.ShareReading, w.IsAuthenticated,
             shown = shelf.Groups.Any(g => g.Items.Contains(w.Recipe.Id))
         }));
         if (keyNow == libraryKey) return;
@@ -194,16 +194,42 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetAutomationId(address, "Connection");
         var consent = new CheckBox { Content = "Also share readings with Windows Widgets", IsChecked = old.ShareReading };
         AutomationProperties.SetAutomationId(consent, "BoardConsent");
+        var authenticated = new CheckBox { Content = "Use a bearer token (desktop only)", IsChecked = old.IsAuthenticated };
+        var bearer = new PasswordBox { Header = "Bearer token", PlaceholderText = "Token only, without “Bearer”",
+            PasswordRevealMode = PasswordRevealMode.Hidden };
         var panel = new StackPanel { Spacing = 12 };
         panel.Children.Add(Ui.Label(r.Kind switch
         {
             "glucose" => "Nightscout entries.json · read every five minutes while displayed. The address is encrypted for your Windows user.",
             "map" => "Use a public map or camera image you have permission to display. The snapshot refreshes every five minutes.",
             "rss" => "Read the first headline from a public RSS or Atom feed. Headlines may appear in Windows Widgets.",
-            "json" => $"Read the public value at {r.Field}. Values may appear in Windows Widgets.",
+            "json" => $"Read {r.Field} by HTTPS GET every five minutes while displayed.",
             _ => "Check one web address every minute while displayed. The response status may appear in Windows Widgets."
         }));
         panel.Children.Add(address);
+        if (r.Kind == "json")
+        {
+            AutomationProperties.SetAutomationId(authenticated, "UseBearer");
+            AutomationProperties.SetAutomationId(bearer, "BearerToken");
+            panel.Children.Add(authenticated);
+            panel.Children.Add(bearer);
+            var notice = Ui.Label("", "Caption");
+            panel.Children.Add(notice);
+            void UpdateMode()
+            {
+                bool useToken = authenticated.IsChecked == true;
+                bearer.Visibility = useToken ? Visibility.Visible : Visibility.Collapsed;
+                bearer.Password = "";
+                address.PlaceholderText = old.IsDemo || old.IsAuthenticated || useToken
+                    ? "Enter the full HTTPS address" : "Leave blank to keep current address";
+                notice.Text = useToken
+                    ? "Enter both address and token to save. Use a trusted read-only endpoint. Both are encrypted for your Windows user. Readings stay off Windows Widgets."
+                    : "Use public data only. Windows Widgets may display and cache this value.";
+            }
+            address.PasswordChanged += (_, _) => bearer.Password = "";
+            authenticated.Click += (_, _) => UpdateMode();
+            UpdateMode();
+        }
         if (r.Kind == "glucose")
         {
             panel.Children.Add(consent);
@@ -212,17 +238,20 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = r.Source, Content = panel,
             PrimaryButtonText = "Save", SecondaryButtonText = old.IsDemo ? "" : "Disconnect", CloseButtonText = "Cancel" };
         var result = await dialog.ShowAsync();
-        if (result == ContentDialogResult.None) return;
         try
         {
+            if (result == ContentDialogResult.None) return;
             string? protectedUri = result == ContentDialogResult.Secondary ? null :
+                r.Kind == "json" ? await Feeds.ProtectJson(old, address.Password,
+                    authenticated.IsChecked == true ? bearer.Password : null, WidgetData.ProtectText) :
                 address.Password.Length == 0 && old.ProtectedAddress != null ? old.ProtectedAddress :
                 await WidgetData.Protect(address.Password);
             bool share = protectedUri != null && r.Kind == "glucose" && consent.IsChecked == true;
             Change(s =>
             {
                 var current = s.Find(r.Id);
-                if (current.Recipe.Source != r.Source || current.Recipe.Field != r.Field)
+                if (current.Recipe.Kind != r.Kind || current.Recipe.Source != r.Source || current.Recipe.Field != r.Field ||
+                    current.ProtectedAddress != old.ProtectedAddress)
                     throw new InvalidOperationException("The source changed. Please reopen Source.");
                 s.Replace(current with { ProtectedAddress = protectedUri, ShareReading = share });
             });
@@ -234,6 +263,7 @@ public sealed partial class MainWindow : Window
         {
             Report("Windows could not complete the source or Board update. Check the saved source and remove any old pin.");
         }
+        finally { bearer.Password = address.Password = ""; }
     }
 }
 

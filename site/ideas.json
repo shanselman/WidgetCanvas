@@ -39,7 +39,7 @@
     "caption": "Battery charge", "art": "rivian", "alt": "Rivian R1T Front/Side View by Benjamin Hollis, cropped",
     "credit": "Photo: Benjamin Hollis · cropped",
     "link": { "title": "CC BY 2.0", "url": "https://creativecommons.org/licenses/by/2.0/", "$when": "${showDetails}" },
-    "note": "Needs a read-only JSON percentage in state, not a Rivian login."
+    "note": "Needs a percentage in state, e.g. a Home Assistant sensor. Connect locally in Source, not with a Rivian login."
   },
   {
     "id": "dollar-euro", "title": "USD to EUR", "kind": "json", "icon": "exchange",
@@ -55,6 +55,13 @@
     "art": "freeway", "latitude": 47.6148, "longitude": -122.32943,
     "feed": "https://images.wsdot.wa.gov/nw/005vc16607.jpg",
     "link": { "title": "Traffic", "url": "https://wsdot.com/travel/real-time/cameras/road/005/Seattle/Tacoma" }
+  },
+  {
+    "id": "route-duration", "title": "Travel time", "kind": "json", "icon": "map",
+    "prompt": "Show the first route’s travel time using durationSeconds. Use the provider’s estimate, not an invented arrival time. Keep the route and connection private.",
+    "source": "Route summary", "caption": "First route · rounded up",
+    "field": "routes.0.summary.travelTimeInSeconds", "format": "durationSeconds",
+    "note": "Needs a routing feed with a duration in seconds. A traffic camera cannot supply this."
   },
   {
     "id": "portland-air", "title": "Portland air quality", "kind": "json", "icon": "wind",

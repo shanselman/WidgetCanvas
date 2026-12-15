@@ -16,4 +16,6 @@ For a standalone `AdaptiveCard` JSON file (no widget wrapper), run Test and Prev
 
 For live charts, RSS headlines or camera snapshots, use the [visual gallery](https://widgetcanvas.net/examples/) templates. Run `node .\scripts\build-site.mjs` for local copies in `artifacts\pages\examples`. See `docs\guide.md` for chart inputs. Never treat a sample chart as a live history or a camera as a route estimate.
 
+For JSON, `field` can select an array item by index (`routes.0.summary.travelTimeInSeconds`) or unique string key (`items.[id=north].value`). Use `format: "durationSeconds"` without a chart for supplied travel time, not arrival time. For a Home Assistant percentage sensor, use `field: "state"` and `chart: "battery"` as in the Rivian example. Only the user can configure an authenticated HTTPS GET via **Source > Use a bearer token (desktop only)**. Do not request credentials or private entity IDs, or configure controls. See `docs\guide.md` for limits and synthetic examples.
+
 Example: “Make a tea timer for three minutes with a reminder to remove the bag.” Set `seconds` to `180` and append `{"type":"TextBlock","text":"Remove the bag","wrap":true}` to `card.body`. A later “call it Earl Grey” edits only the title. A duration change intentionally resets the timer.

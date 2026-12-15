@@ -89,7 +89,7 @@ In the library select **Source** beside the widget, paste an HTTPS address and c
 | `status` | GET the configured address and show the HTTP response code. Network failures and timeouts are different from HTTP error responses. Redirects are not followed. |
 | `map` | A periodically refreshed map or camera image, caption and Bing Maps link. Optional `sampleImage` is a catalog or inline PNG, never a feed URL. Credit the provider in the caption. Board snapshots over 45,000 bytes fall back to the caption and link. |
 | `rss` | The first plain-text RSS item or Atom entry title (up to 300 characters). No HTML, linked images, dynamic navigation or external entities. Only fixed HTTPS actions in the template can open a site. |
-| `json` | Read one short scalar such as `current.temperature` from a JSON object. Use public, non-sensitive metrics only. |
+| `json` | Read [one short scalar](#json-fields-and-private-sensors) from objects or arrays. Public values may appear on Win+W. Bearer connections are desktop only. |
 | `note` | A static Adaptive Card. No data connection. |
 
 Active status widgets refresh approximately once a minute; other active feeds refresh approximately every five minutes, with backoff after failures. Requests time out after ten seconds. Body downloads are limited to 1 MiB. Windows controls Board activation and caching, so check the timestamp. This is a glanceable display, not a medical alarm or treatment tool.
@@ -97,6 +97,22 @@ Active status widgets refresh approximately once a minute; other active feeds re
 The app encrypts addresses for the current Windows user. Titles, captions, coordinates, recipe options, placement and timer state are **not** secret. `Export` includes only the recipe. A duplicate starts with no private connection. Changing the source label or selected JSON field clears the connection. A failed live request never switches to demo data. **Disconnect** deliberately returns the widget to sample mode.
 
 Real glucose stays off Win+W unless you also check **Also share readings with Windows Widgets**. Windows may cache cards or show them on other surfaces. Revoking permission requests replacement of existing cards, not erasure of all Windows caches. Remove the pin if necessary. Configure only data you want visible on the selected surface.
+
+### JSON fields and private sensors
+
+`field` selects one string, number or boolean (up to 80 characters), not a list. Use up to eight dot-separated segments and 100 characters total. On an object, `0` names a property; on an array, it selects the first item. Use decimal indexes without leading zeros. Arrays are limited to 1,024 items. `[key=value]` selects exactly one object by a case-sensitive string match. Every item must have that text key. Keys allow word characters and hyphens; match values also allow dots. Missing or duplicate fields, no match, multiple matches, invalid indexes, nulls and non-scalars show an error. No wildcards, expressions or sorting.
+
+| Synthetic response | Widget settings | Result |
+| --- | --- | --- |
+| `{"state":"21.5"}` | `field: "state"` | Home Assistant sensor: `21.5` |
+| `[{"entity_id":"sensor.rivian_battery","state":"78"}]` | `field: "[entity_id=sensor.rivian_battery].state"`, `chart: "battery"` | `78` on a 0–100 gauge. Use `${value}%` for the label. |
+| `{"routes":[{"summary":{"travelTimeInSeconds":1401}}]}` | `field: "routes.0.summary.travelTimeInSeconds"`, `format: "durationSeconds"` | First route: `24 min`. Whole non-negative seconds round up to minutes. No chart with this format. |
+
+**Home Assistant:** Prefer the single-entity read endpoint `/api/states/<entity_id>` and `field: "state"` over downloading all states. For example, the [Rivian charge card](https://widgetcanvas.net/examples/rivian-charge.widgetcanvas) expects a battery percentage, not a Rivian login. Choose an existing sensor and verify its units. A field selector, including an entity ID, is part of the exported recipe; keep private identifiers in the local address instead.
+
+In **Source**, check **Use a bearer token (desktop only)** before saving a private JSON connection. Enter the complete trusted HTTPS read endpoint and token in their separate masked fields locally, never in a URL, prompt, command, or widget. Use the least privilege available: a Home Assistant token can have more permissions than this app needs. Canvas only sends GET with a Bearer header to that endpoint, without cookies or redirects. It cannot control devices, sign in or renew credentials. The address and token are encrypted together for the current Windows user. To replace either, re-enter both; switching to public mode requires a new address. **Disconnect** removes the saved connection, not the token at its issuer. Authenticated readings never go to Win+W; the title and ID can still appear in its picker.
+
+**Travel time:** Connect the [travel time card](https://widgetcanvas.net/examples/route-duration.widgetcanvas) to a permitted routing feed with the shape above. The provider determines whether traffic is included. `${time}` is the check time, not departure or arrival. A camera image cannot supply an ETA.
 
 ## Arrange and pin
 

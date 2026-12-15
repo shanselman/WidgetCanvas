@@ -24,6 +24,7 @@
 - [Standalone Adaptive Card](https://widgetcanvas.net/examples/departure.json)
 - [GitHub check history](https://widgetcanvas.net/examples/github-status.json)
 - [Traffic camera](https://widgetcanvas.net/examples/seattle-traffic.json)
+- [Travel time from a route summary, not an arrival time](https://widgetcanvas.net/examples/route-duration.json)
 - [Aurora forecast](https://widgetcanvas.net/examples/aurora-map.json)
 - [Battery percentage](https://widgetcanvas.net/examples/rivian-charge.json)
 - [RSS headline](https://widgetcanvas.net/examples/one-headline.json)

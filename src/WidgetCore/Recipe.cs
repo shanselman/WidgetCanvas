@@ -8,7 +8,7 @@ namespace WidgetCore;
 public sealed record Recipe(int Version, string Id, string Title, string Kind, string[]? Blocks = null,
     string? Source = null, string? Caption = null, int Seconds = 0, int Hours = 6,
     bool Grid = true, double? Latitude = null, double? Longitude = null, string? Field = null, JsonElement? Card = null,
-    string? Chart = null, string? HealthyValue = null, string? SampleImage = null)
+    string? Chart = null, string? HealthyValue = null, string? SampleImage = null, string? Format = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.General)
     {
@@ -129,8 +129,10 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
         if (Kind == "timer" && Seconds < 1) throw new InvalidDataException("Set the timer duration in seconds.");
         if (Kind == "map" && (Latitude == null || Longitude == null || Caption == null))
             throw new InvalidDataException("Maps require coordinates and attribution.");
-        if ((Kind == "json" || Field != null) && (Field?.Length > 100 || !Regex.IsMatch(Field ?? "", @"\A[\w-]+(\.[\w-]+){0,7}\z")))
-            throw new InvalidDataException("Use a dot-separated JSON field such as current.temperature.");
+        if ((Kind == "json" || Field != null) && JsonField.Parse(Field) == null)
+            throw new InvalidDataException("Use up to eight JSON field segments, e.g. current.temperature or routes.0.time.");
+        if (Format != null && (Version != 2 || Kind != "json" || Format != "durationSeconds" || Chart != null))
+            throw new InvalidDataException("Use durationSeconds only on a JSON widget without a chart.");
         if (Version == 2)
         {
             if (Blocks != null || Card == null) throw new InvalidDataException("Version 2 requires an Adaptive Card, not blocks.");
@@ -186,5 +188,7 @@ public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddr
     [JsonIgnore]
     public bool IsDemo => Recipe.Kind is not ("timer" or "note") && ProtectedAddress == null;
     [JsonIgnore]
-    public bool IsPrivate => Recipe.Kind == "glucose" && !IsDemo && !ShareReading;
+    public bool IsAuthenticated => ProtectedAddress?.StartsWith(Feeds.BearerPrefix, StringComparison.Ordinal) == true;
+    [JsonIgnore]
+    public bool IsPrivate => IsAuthenticated || Recipe.Kind == "glucose" && !IsDemo && !ShareReading;
 }
