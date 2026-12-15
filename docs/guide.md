@@ -10,7 +10,11 @@ Start with the [one-line examples](../README.md). A tool-enabled agent on Window
 
 The app and homepage build **Copy prompt for my agent** from the same [prompt and example](../site/prompt.json). Edit the request before copying it. If your agent can't browse, use **Copy full guide** (under **…** in the app) to include the bundled [skill](../site/SKILL.md). Older builds have only **Copy prompt for AI**, which copies the full guide.
 
-**Import file** accepts standalone Adaptive Card JSON or full version 2 widgets. Reusing an ID creates a separate copy in the app. **Export** saves the design and runtime options as `.widgetcanvas` (plain UTF-8 JSON) or `.json`. It never includes the configured connection, permissions, live data, placement or timer state. Review the design, labels, links and coordinates before sharing.
+**Import file** accepts standalone Adaptive Card JSON or full version 2 widgets. Reusing an ID creates a separate copy in the app. **Export** saves the design and runtime options as `.widgetcanvas` (plain UTF-8 JSON) or `.json`. It leaves the address out by default and never transfers credentials, permissions, live data, placement or timer state. Review the design, labels, links and coordinates before sharing.
+
+For a connected JSON, map, RSS or status widget using an approved [gallery](https://widgetcanvas.net/examples/) feed, **Export** offers **Include public feed from …**. Check it only if everyone receiving the file can see the full URL. The app matches the exact address, including any fixed query, and widget kind against the gallery entries marked `portable` in the installed build. Custom endpoints, added parameters, authenticated sources and glucose feeds are not eligible.
+
+Opening or pasting a file with `publicFeed` shows the actual host and address alongside an offline sample. Check **Connect to … after import** to use it. Otherwise the widget stays in sample mode, and you can use **Source** later. Both choices start unchecked each time. The offer is not saved with the design; older app versions may require a design-only export.
 
 Use **… → Install agent skills** to add the bundled authoring and arrangement guides to your personal `.copilot\skills`, `.claude\skills` or `.agents\skills` folder. This is optional, does not overwrite existing files, and requires no network request. Restart your agent after installation. To remove them, delete only the installed `widget-canvas` and `arrange-windows-widgets` folders.
 
@@ -94,7 +98,7 @@ In the library select **Source** beside the widget, paste an HTTPS address and c
 
 Active status widgets refresh approximately once a minute; other active feeds refresh approximately every five minutes, with backoff after failures. Requests time out after ten seconds. Body downloads are limited to 1 MiB. Windows controls Board activation and caching, so check the timestamp. This is a glanceable display, not a medical alarm or treatment tool.
 
-The app encrypts addresses for the current Windows user. Titles, captions, coordinates, recipe options, placement and timer state are **not** secret. `Export` includes only the recipe. A duplicate starts with no private connection. Changing the source label or selected JSON field clears the connection. A failed live request never switches to demo data. **Disconnect** deliberately returns the widget to sample mode.
+The app encrypts addresses for the current Windows user. Titles, captions, coordinates, recipe options, placement and timer state are **not** secret. Scripted `Test`, `Preview` and `Apply` validate but discard `publicFeed`; they never connect to the offered URL. Scripted `Export` includes only the recipe. A duplicate starts with no connection. Changing the source label or selected JSON field clears the connection. A failed live request never switches to demo data. **Disconnect** deliberately returns the widget to sample mode.
 
 Real glucose stays off Win+W unless you also check **Also share readings with Windows Widgets**. Windows may cache cards or show them on other surfaces. Revoking permission requests replacement of existing cards, not erasure of all Windows caches. Remove the pin if necessary. Configure only data you want visible on the selected surface.
 

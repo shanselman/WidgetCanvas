@@ -28,10 +28,12 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
     }
 
     public static Recipe Parse(string text, string? importId = null, string? importTitle = null, bool allowPreview = true)
-        => ParseDocument(text, importId, importTitle, allowPreview, standaloneOnly: importId != null);
+        => ParseDocument(text, importId, importTitle, allowPreview, standaloneOnly: importId != null, out _);
 
-    private static Recipe ParseDocument(string text, string? importId, string? importTitle, bool allowPreview, bool standaloneOnly)
+    private static Recipe ParseDocument(string text, string? importId, string? importTitle, bool allowPreview, bool standaloneOnly,
+        out PublicFeed? publicFeed)
     {
+        publicFeed = null;
         if (text.Length > 65536) throw new InvalidDataException("Widget exceeds 64K characters.");
         using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 24 });
         var root = doc.RootElement;
@@ -43,11 +45,23 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             return new Recipe(2, importId ?? "preview", importTitle ?? "Adaptive Card", "note", Card: root.Clone()).Current();
         }
         if (standaloneOnly) throw new InvalidDataException("Import expects a standalone AdaptiveCard. Use Apply for widget files.");
+        if (root.TryGetProperty("publicFeed", out var address))
+        {
+            var design = JsonObject.Create(root)!;
+            design.Remove("publicFeed");
+            var widget = design.Deserialize<Recipe>(Json) ?? throw new InvalidDataException("Empty widget.");
+            if (address.ValueKind != JsonValueKind.String || (publicFeed = PublicFeed.Match(widget, address.GetString()!)) == null)
+                throw new InvalidDataException("Use an approved public gallery feed for this widget kind or remove publicFeed.");
+            return widget.Current();
+        }
         var recipe = root.Deserialize<Recipe>(Json) ?? throw new InvalidDataException("Empty widget.");
         return recipe.Current();
     }
 
     public static Recipe FromExchange(string text, string defaultTitle)
+        => FromExchange(text, defaultTitle, out _);
+
+    public static Recipe FromExchange(string text, string defaultTitle, out PublicFeed? publicFeed)
     {
         text = text.Trim();
         int newline = text.IndexOf('\n');
@@ -55,14 +69,15 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             && newline >= 3 && newline < text.Length - 3
             && text[..newline].Trim().ToLowerInvariant() is "```" or "```json")
             text = text[(newline + 1)..^3].Trim();
-        return ParseDocument(text, $"card-{Guid.NewGuid():N}", defaultTitle, allowPreview: false, standaloneOnly: false);
+        return ParseDocument(text, $"card-{Guid.NewGuid():N}", defaultTitle, allowPreview: false, standaloneOnly: false, out publicFeed);
     }
 
-    public string Export()
+    public string Export() => WriteExchange(Current());
+
+    internal static string WriteExchange<T>(T payload)
     {
-        var recipe = Current();
-        var text = JsonSerializer.Serialize(recipe, Json);
-        if (text.Length > 65536) text = JsonSerializer.Serialize(recipe, new JsonSerializerOptions(Json) { WriteIndented = false });
+        var text = JsonSerializer.Serialize(payload, Json);
+        if (text.Length > 65536) text = JsonSerializer.Serialize(payload, new JsonSerializerOptions(Json) { WriteIndented = false });
         if (text.Length > 65536) throw new InvalidDataException("This widget is too large to share. Shorten it first.");
         return text;
     }

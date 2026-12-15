@@ -31,6 +31,24 @@ internal static class WidgetData
         return CryptographicBuffer.EncodeToBase64String(await new DataProtectionProvider("LOCAL=user").ProtectAsync(buffer));
     }
 
+    private static async Task<string> Unprotect(string protectedAddress)
+    {
+        var buffer = CryptographicBuffer.DecodeFromBase64String(protectedAddress);
+        var plain = await new DataProtectionProvider().UnprotectAsync(buffer);
+        return CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plain);
+    }
+
+    public static async Task<PublicFeed?> ExportableFeed(Entry entry)
+    {
+        try { return await PublicFeed.ForExport(entry, Unprotect); }
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException
+            or ArgumentException or InvalidDataException or System.Security.Cryptography.CryptographicException)
+        {
+            // A stale or unreadable connection must not prevent a design-only export.
+            return null;
+        }
+    }
+
     public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false)
     {
         var r = entry.Recipe;
@@ -48,9 +66,7 @@ internal static class WidgetData
             try
             {
                 var protectedText = entry.IsAuthenticated ? entry.ProtectedAddress[Feeds.BearerPrefix.Length..] : entry.ProtectedAddress;
-                var buffer = CryptographicBuffer.DecodeFromBase64String(protectedText);
-                var plain = await new DataProtectionProvider().UnprotectAsync(buffer);
-                snap = await Feeds.Load(entry, CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plain), token);
+                snap = await Feeds.Load(entry, await Unprotect(protectedText), token);
             }
             catch (Exception e) when (e is COMException or UnauthorizedAccessException or FormatException or InvalidDataException)
             {

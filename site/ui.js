@@ -329,10 +329,10 @@ if (page === 'designer') {
   function refresh() {
     clearTimeout(timeout);
     try {
-      const widget = validate(input.value, galleryArt);
+      const widget = validate(input.value, galleryArt, ideas);
       draw($('preview'), widget, document.querySelector('input[name=size]:checked').value);
       input.setAttribute('aria-invalid','false');
-      $('validation').textContent = '✓ Passed browser checks';
+      $('validation').textContent = widget.publicFeed ? '✓ Passed browser checks · Includes a public feed URL' : '✓ Passed browser checks';
       $('download').disabled = $('copy-json').disabled = $('format').disabled = false;
       return widget;
     } catch (e) { error(e.message); }
@@ -379,7 +379,7 @@ if (page === 'designer') {
         card.body.unshift({type:'Image', url, altText:'Custom image', size:'Stretch', $when:'${showDetails}'});
       }
       const next = pretty(widget);
-      validate(next, galleryArt);
+      validate(next, galleryArt, ideas);
       input.value = next;
       refresh();
       $('art-status').textContent = 'PNG embedded locally. Review its description before sharing.';
