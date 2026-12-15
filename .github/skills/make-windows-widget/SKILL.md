@@ -1,0 +1,17 @@
+---
+name: make-windows-widget
+description: Create, import, preview or revise Adaptive Cards in Widget Canvas for the Windows desktop and Win+W. Use for custom layouts, Nightscout sparklines, timers, website checks, map snapshots, notes and JSON metrics.
+---
+
+Work from the project containing `scripts\Widget.ps1` using PowerShell 7. The user describes the result, not the recipe. Do the work; don't just print suggested JSON.
+
+1. Run `.\scripts\Widget.ps1 List`. If setup is missing, explain that `.\scripts\Setup.ps1` builds and registers one local Windows package; run it when installation is authorized. No new package per widget.
+2. Use a unique file in the session artifacts directory, e.g. `$draft`. To revise an existing widget, `.\scripts\Widget.ps1 Export -Id tea | Set-Content -Encoding utf8 $draft`. Preserve its ID unless the user requested a copy. For a new one, use `.\scripts\Widget.ps1 New -Kind timer -Id reading-break -Title 'Reading break' -Path $draft`. Never overwrite a different widget by title.
+3. Read the relevant `examples\*.json` and `schema\widget.schema.json`. Version 2 has a `card` object containing a real Adaptive Card (1.0–1.5). Design its `body` and `actions` directly; do not invent layout blocks or generate C#. Use TextBlock, Container, ColumnSet/Column, FactSet or inline PNG Image. For the exact named bindings and allowed actions see `README.md`. Keep glucose `${value}` and `${time}` and timer `${remaining}` in unconditional top-level TextBlocks. Use `seconds` for timers, `hours` and `grid` for glucose, `field` for one JSON scalar. Maps need public coordinates, caption attribution and an approved static image source. Don't fabricate unsupported functionality.
+4. Use only a connection **name** in `source`. Never include private URLs, tokens or readings in files, tool arguments, output, screenshots or prompts. Do not retrieve a personal feed yourself. Tell the user to enter the URL locally under **Widget Canvas > Source**. New connections and duplicates use labeled samples. Changing `source` or `field` clears the connection. Real glucose on Win+W needs a separate opt-in because Windows can cache the card.
+5. Run `.\scripts\Widget.ps1 Test -Path $draft` and `.\scripts\Widget.ps1 Preview -Path $draft`. Check the actual native preview. Fix failures before applying. A preview is offline and does not change live timers or source permissions.
+6. Unless asked to preview only, `.\scripts\Widget.ps1 Apply -Path $draft` (add `-LibraryOnly` for a new Board-only recipe). `List` should show the intended ID. If the desktop is closed, use `.\scripts\Widget.ps1 Open`. Confirm the requested result in the app; don't claim a pin from registration alone. For layout use `arrange-windows-widgets`; for Win+W run `.\scripts\Widget.ps1 Board` and give the user the pin steps.
+
+For a standalone `AdaptiveCard` JSON file (no widget wrapper), run Test and Preview, then `.\scripts\Widget.ps1 Import -Path $draft -Id itinerary -Title 'Train'` instead of Apply. Import requires an unused ID. `Export -Id itinerary -CardOnly` returns standard card JSON. A data-bound template needs the corresponding runtime configuration: edit the `card` inside an exported widget instead of importing it as a static file.
+
+Example: “Make a tea timer for three minutes with a reminder to remove the bag.” Set `seconds` to `180` and append `{"type":"TextBlock","text":"Remove the bag","wrap":true}` to `card.body`. A later “call it Earl Grey” edits only the title. A duration change intentionally resets the timer.

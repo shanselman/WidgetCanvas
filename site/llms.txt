@@ -1,0 +1,20 @@
+# Widget Canvas
+
+> Build a Windows 11 desktop or Win+W widget using one JSON file. No agent connection is needed at runtime. Never include credentials, private endpoints, or personal readings.
+
+## Authoring
+
+- [Portable agent skill](https://shanselman.github.io/WidgetCanvas/SKILL.md): Read this first. Return one complete JSON object.
+- [Widget configuration schema](https://shanselman.github.io/WidgetCanvas/schema.json): Version 2 runtime settings and Adaptive Card envelope.
+- [Designer](https://shanselman.github.io/WidgetCanvas/designer/): Browser-only validation and sample preview.
+- [Setup and downloads](https://shanselman.github.io/WidgetCanvas/#install): Windows app and installation instructions.
+
+## Examples (JSON)
+
+- [Timer](https://shanselman.github.io/WidgetCanvas/examples/timer.json)
+- [Note](https://shanselman.github.io/WidgetCanvas/examples/note.json)
+- [Website status](https://shanselman.github.io/WidgetCanvas/examples/status.json)
+- [JSON metric](https://shanselman.github.io/WidgetCanvas/examples/json.json)
+- [Nightscout sparkline](https://shanselman.github.io/WidgetCanvas/examples/glucose.json)
+- [Map snapshot](https://shanselman.github.io/WidgetCanvas/examples/map.json)
+- [Standalone Adaptive Card](https://shanselman.github.io/WidgetCanvas/examples/departure.json)

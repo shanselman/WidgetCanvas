@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WidgetCore/WidgetCore.csproj" />
+    <Project Path="src/WidgetHost/WidgetHost.csproj" />
+    <Project Path="src/WidgetTool/WidgetTool.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WidgetCore.Tests/WidgetCore.Tests.csproj" />
+  </Folder>
+</Solution>

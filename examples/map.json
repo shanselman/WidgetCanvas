@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "map",
+  "title": "Downtown Portland",
+  "kind": "map",
+  "source": "Map snapshot",
+  "latitude": 45.52,
+  "longitude": -122.675,
+  "caption": "Portland, Oregon",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "Image", "id": "snapshot", "url": "${image}", "size": "Stretch", "altText": "${caption}", "$when": "${showImage}" },
+      { "type": "TextBlock", "id": "caption", "text": "${caption}", "wrap": true, "isSubtle": true }
+    ],
+    "actions": [
+      { "type": "Action.OpenUrl", "title": "Open in Maps", "url": "${mapUrl}" }
+    ]
+  }
+}

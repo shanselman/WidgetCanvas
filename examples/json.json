@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "temperature",
+  "kind": "json",
+  "title": "Outside",
+  "source": "Weather",
+  "field": "current.temperature",
+  "caption": "Degrees Celsius",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "TextBlock", "id": "value", "text": "${value}", "size": "ExtraLarge", "weight": "Bolder", "wrap": true },
+      { "type": "TextBlock", "id": "caption", "text": "${caption}", "wrap": true, "$when": "${showDetails}" },
+      { "type": "TextBlock", "id": "time", "text": "${time}", "isSubtle": true, "size": "Small" }
+    ],
+    "actions": [
+      { "type": "Action.Execute", "verb": "refresh", "title": "Refresh", "$when": "${canRefresh}" }
+    ]
+  }
+}

@@ -1,0 +1,187 @@
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.AppLifecycle;
+using Microsoft.Windows.Storage.Pickers;
+using WidgetCore;
+using Windows.ApplicationModel.Activation;
+using Windows.ApplicationModel.DataTransfer;
+
+namespace WidgetHost;
+
+public sealed partial class MainWindow
+{
+    private static readonly string[] SkillNames = ["widget-canvas", "arrange-windows-widgets"];
+    private bool importing;
+
+    private static string ReadSkill(string name)
+    {
+        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream($"Skills.{name}")
+            ?? throw new InvalidDataException("The packaged skill is missing.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private void Success(string message)
+    {
+        Problem.Severity = InfoBarSeverity.Success;
+        Problem.Message = message;
+        Problem.IsOpen = true;
+    }
+
+    private static bool ExchangeError(Exception error) => error is IOException or UnauthorizedAccessException
+        or InvalidDataException or JsonException or COMException or ArgumentException or InvalidOperationException;
+
+    private void CopyPrompt(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            var data = new DataPackage();
+            data.SetText(ReadSkill("widget-canvas") + "\nMy actual request (use this instead of the example):\n");
+            Clipboard.SetContent(data);
+            Clipboard.Flush();
+            Success("Prompt copied. Paste it into any AI chat, add your request, then copy the JSON back here.");
+        }
+        catch (Exception e) when (ExchangeError(e)) { Report("Could not copy the prompt. " + e.Message); }
+    }
+
+    private async void PasteWidget(object sender, RoutedEventArgs args)
+    {
+        await Import(async () =>
+        {
+            var data = Clipboard.GetContent();
+            if (!data.Contains(StandardDataFormats.Text)) throw new InvalidDataException("Copy widget JSON first.");
+            return (await data.GetTextAsync(), "Pasted card");
+        });
+    }
+
+    private async void ImportCard(object sender, RoutedEventArgs args)
+    {
+        await Import(async () =>
+        {
+            var picker = new FileOpenPicker(AppWindow.Id);
+            picker.FileTypeFilter.Add(".widgetcanvas");
+            picker.FileTypeFilter.Add(".json");
+            var file = await picker.PickSingleFileAsync();
+            return file == null ? null : await ReadWidget(file.Path);
+        });
+    }
+
+    internal async void HandleActivation(AppActivationArguments activation)
+    {
+        Open();
+        if (activation.Kind != ExtendedActivationKind.File) return;
+        if (activation.Data is not IFileActivatedEventArgs files || files.Files.Count != 1)
+        {
+            Report("Open one .widgetcanvas file at a time.");
+            return;
+        }
+        string path = files.Files[0].Path;
+        await Import(async () => await ReadWidget(path));
+    }
+
+    private static async Task<(string Text, string Title)> ReadWidget(string path)
+    {
+        if (new FileInfo(path).Length > 262144) throw new InvalidDataException("Choose a widget under 64K characters.");
+        string title = Path.GetFileNameWithoutExtension(path);
+        return (await File.ReadAllTextAsync(path), title.Length is > 0 and <= 64 ? title : "Adaptive Card");
+    }
+
+    private async Task Import(Func<Task<(string Text, string Title)?>> read)
+    {
+        if (importing) { Report("Finish the current import first."); return; }
+        importing = true;
+        try
+        {
+            var input = await read();
+            if (input == null) return;
+            var recipe = Recipe.FromExchange(input.Value.Text, input.Value.Title);
+            bool copy = store.Read().Widgets.Any(w => w.Recipe.Id == recipe.Id);
+            if (copy) recipe = recipe with { Id = $"card-{Guid.NewGuid():N}" };
+            var title = new TextBox { Header = "Widget name", Text = recipe.Title, MaxLength = 64 };
+            AutomationProperties.SetAutomationId(title, "ImportTitle");
+            var sample = Entry.New(recipe);
+            using var previewCard = new AdaptiveCardView(true);
+            var snapshot = await WidgetData.Load(sample, CancellationToken.None);
+            previewCard.Render(Cards.Render(sample, snapshot, "large", DateTimeOffset.UtcNow, desktop: true).Template);
+            var panel = new StackPanel { Spacing = 12 };
+            panel.Children.Add(title);
+            if (copy) panel.Children.Add(Ui.Label("This widget already exists. A separate copy will be added."));
+            if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
+            panel.Children.Add(new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
+            var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
+                Content = panel, PrimaryButtonText = "Add to library", CloseButtonText = "Cancel" };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                Change(s => s.Import(recipe with { Title = title.Text.Trim() }));
+        }
+        catch (JsonException e)
+        {
+            Report($"Invalid widget JSON at line {(e.LineNumber ?? 0) + 1}. Copy only the JSON object, not surrounding prose.");
+        }
+        catch (Exception e) when (ExchangeError(e)) { Report("Could not import widget. " + e.Message); }
+        finally { importing = false; }
+    }
+
+    private async Task ExportWidget(string id)
+    {
+        try
+        {
+            var recipe = store.Read().Find(id).Recipe;
+            var consent = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot, Title = "Export " + recipe.Title + "?",
+                Content = "Includes the design, text, public links, coordinates and source label. Excludes the connected address, readings, timer state and desktop layout.",
+                PrimaryButtonText = "Choose file", CloseButtonText = "Cancel"
+            };
+            if (await consent.ShowAsync() != ContentDialogResult.Primary) return;
+            var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = id, DefaultFileExtension = ".widgetcanvas" };
+            picker.FileTypeChoices.Add("Widget Canvas", [".widgetcanvas"]);
+            picker.FileTypeChoices.Add("JSON", [".json"]);
+            var file = await picker.PickSaveFileAsync();
+            if (file == null) return;
+            await File.WriteAllTextAsync(file.Path, recipe.Export());
+            Success("Exported " + Path.GetFileName(file.Path));
+        }
+        catch (Exception e) when (ExchangeError(e)) { Report("Could not export widget. " + e.Message); }
+    }
+
+    private async void InstallSkills(object sender, RoutedEventArgs args)
+    {
+        var paths = new[] { @".copilot\skills", @".claude\skills", @".agents\skills" };
+        var choices = new RadioButtons { Header = "Personal skills folder", SelectedIndex = 0,
+            ItemsSource = new[] { "Copilot  ·  " + paths[0], "Claude Code  ·  " + paths[1], "Other agents  ·  " + paths[2] } };
+        AutomationProperties.SetAutomationId(choices, "SkillLocation");
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(Ui.Label("Add the widget authoring and placement guides to your user profile. These are Markdown instructions, not executable plugins. Existing files are never overwritten."));
+        panel.Children.Add(choices);
+        var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Install agent skills", Content = panel,
+            PrimaryButtonText = "Install", CloseButtonText = "Cancel" };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || choices.SelectedIndex < 0) return;
+        int written = 0;
+        try
+        {
+            string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), paths[choices.SelectedIndex]);
+            foreach (var name in SkillNames)
+            {
+                string directory = Path.Combine(root, name);
+                string file = Path.Combine(directory, "SKILL.md");
+                if (File.Exists(file)) continue;
+                string text = ReadSkill(name);
+                Directory.CreateDirectory(directory);
+                using var writer = new StreamWriter(new FileStream(file, FileMode.CreateNew, FileAccess.Write));
+                writer.Write(text);
+                written++;
+            }
+            Success($"Installed {written} skills in {root}. Skipped {SkillNames.Length - written} existing files. Restart your agent to discover them.");
+        }
+        catch (Exception e) when (ExchangeError(e)) { Report($"Installed {written} skills before an error. " + e.Message); }
+    }
+
+    private async void OpenDesigner(object sender, RoutedEventArgs args)
+    {
+        if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("https://shanselman.github.io/WidgetCanvas/designer/")))
+            Report("Could not open the designer in your browser.");
+    }
+}

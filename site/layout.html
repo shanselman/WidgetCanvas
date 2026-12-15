@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Design Adaptive Cards with any AI, preview them locally and float them on your Windows 11 desktop or pin them to Win+W.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>{{title}}</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>{{style}}</style>
+</head>
+<body data-page="{{page}}" data-root="{{root}}">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <nav aria-label="Primary" class="wrap">
+    <a class="brand" href="{{root}}">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="var(--cp-accent)"/>
+        <g fill="var(--cp-accent-fg)"><rect x="6" y="7" width="20" height="7" rx="2"/><rect x="6" y="17" width="8" height="8" rx="2"/><rect x="17" y="17" width="9" height="8" rx="2"/></g>
+      </svg>Widget Canvas
+    </a>
+    <a href="{{root}}examples/" data-nav="examples">Examples</a>
+    <a href="{{root}}designer/" data-nav="designer">Designer</a>
+    <a href="{{root}}SKILL.md">SKILL.md</a>
+    <a class="github" href="https://github.com/shanselman/WidgetCanvas">GitHub ↗</a>
+  </nav>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+{{content}}
+</main>
+<footer class="wrap">
+  <span>Widget Canvas · Windows 11</span>
+  <a href="{{root}}#install">Install</a>
+  <a href="{{root}}schema.json">Schema</a>
+  <a href="{{root}}llms.txt">llms.txt</a>
+  <a href="https://github.com/shanselman/WidgetCanvas#readme">Documentation ↗</a>
+</footer>
+<script type="module">{{code}}</script>
+</body>
+</html>

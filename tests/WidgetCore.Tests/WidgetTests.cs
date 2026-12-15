@@ -1,0 +1,348 @@
+using System.Text.Json;
+using WidgetCore;
+
+namespace WidgetCore.Tests;
+
+public class WidgetTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Recipe Tea = new(1, "tea", "Tea", "timer", ["countdown", "controls"], Seconds: 240);
+    private static readonly Recipe Sugar = new(1, "sugar", "Blood Sugar", "glucose",
+        ["value", "trend", "time", "sparkline"], "Glucose");
+
+    [Fact]
+    public void FileAndClipboardImportShareOneOfflineFormat()
+    {
+        var timer = Recipe.Example("timer") with { Id = "preview", Seconds = 1500 };
+        var pasted = Recipe.FromExchange("```json\r\n" + timer.Export() + "\r\n```", "Ignored");
+        Assert.Equal("preview", pasted.Id);
+        Assert.Equal(1500, pasted.Seconds);
+        Assert.True(CardTemplate.HasAction(pasted, "pause"));
+        var card = Recipe.FromExchange("""{"type":"AdaptiveCard","version":"1.5","body":[{"type":"TextBlock","text":"Trip"}]}""", "Train");
+        Assert.Equal("Train", card.Title);
+        Assert.StartsWith("card-", card.Id);
+        Assert.ThrowsAny<JsonException>(() => Recipe.FromExchange("text before " + timer.Export(), "Ignored"));
+    }
+
+    [Fact]
+    public void WidgetExportDoesNotTransferSourcePermissionOrLiveState()
+    {
+        var live = new Entry(Recipe.Example("glucose"), new Countdown(31415), "private-address", true);
+        var json = live.Recipe.Export();
+        Assert.DoesNotContain("private-address", json);
+        Assert.DoesNotContain("31415", json);
+        var imported = Entry.New(Recipe.FromExchange(json, "Ignored"));
+        Assert.True(imported.IsDemo);
+        Assert.False(imported.ShareReading);
+        Assert.Equal("glucose", imported.Recipe.Kind);
+        Assert.True(JsonElement.DeepEquals(live.Recipe.Card!.Value, imported.Recipe.Card!.Value));
+        Assert.Throws<JsonException>(() => Recipe.FromExchange(JsonSerializer.Serialize(live, Recipe.Json), "Ignored"));
+    }
+
+    [Fact]
+    public void TimeWindowUsesSensorTimeAndDoesNotFillMissingSamples()
+    {
+        var data = JsonSerializer.SerializeToElement(new object[]
+        {
+            new { sgv = 117, date = Now.AddMinutes(-15).ToUnixTimeMilliseconds(), direction = "Flat" },
+            new { sgv = 999, date = Now.ToUnixTimeMilliseconds() },
+            new { sgv = 104, dateString = "2026-01-01T10:15:00Z" },
+            new { sgv = 105, dateString = "2026-01-01T10:15:00Z" },
+            new { sgv = 120, dateString = "2026-01-01T05:59:59Z" },
+            new { sgv = 122, dateString = "2026-01-01T12:00:01Z" },
+            new { type = "mbg", sgv = 116, date = Now.ToUnixTimeMilliseconds() },
+            new { sgv = "bad" }
+        });
+        var view = Snapshot.Glucose(data, Now, 6);
+        Assert.Equal("117 mg/dL", view.Value);
+        Assert.Equal([104, 117], view.Series!.Select(r => r.Value));
+        Assert.Contains("Flat", view.Trend);
+        Assert.Contains("Stale", view.TimeLabel(Now));
+        Assert.DoesNotContain("Stale", view.TimeLabel(Now.AddMinutes(-1)));
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("[null, 1, {}, {\"sgv\": 112, \"date\": -42}]")]
+    [InlineData("{\"error\":\"unavailable\"}")]
+    public void EmptyAndInvalidLiveDataNeverBecomeFakeReadings(string text)
+    {
+        using var doc = JsonDocument.Parse(text);
+        var view = Snapshot.Glucose(doc.RootElement, Now, 6);
+        Assert.NotNull(view.Error);
+        Assert.Null(view.Series);
+        Assert.DoesNotContain("mg/dL", view.Value);
+    }
+
+    [Fact]
+    public void NightscoutRequestBoundsTheWindowAndKeepsExistingParameters()
+    {
+        var uri = Feeds.Query(Sugar, Feeds.Address("https://example.org/entries.json?unit=test"), Now);
+        var query = Uri.UnescapeDataString(uri.Query);
+        Assert.Contains("unit=test&", query);
+        Assert.Contains($"find[date][$gte]={Now.AddHours(-6).ToUnixTimeMilliseconds()}", query);
+        Assert.Contains($"find[date][$lte]={Now.ToUnixTimeMilliseconds()}", query);
+        Assert.Contains("count=361", query);
+        Assert.Throws<InvalidDataException>(() => Feeds.Address("http://example.org"));
+        Assert.Throws<InvalidDataException>(() => Feeds.Address("https://guest@example.org"));
+    }
+
+    [Fact]
+    public void ConsentControlsTheEntireCardNotJustVisibility()
+    {
+        var entry = Entry.New(Sugar) with { ProtectedAddress = "opaque-connection" };
+        var view = new Snapshot("103 mg/dL", Now, "Flat", [], [1, 2, 3]);
+        var shared = Cards.Render(entry with { ShareReading = true }, view, "large", Now);
+        Assert.Contains("103 mg/dL", shared.Data);
+        Assert.Contains("data:image/png;base64", shared.Data);
+        Assert.DoesNotContain("opaque-connection", shared.Template + shared.Data);
+        var small = Cards.Render(entry with { ShareReading = true }, view, "small", Now);
+        Assert.DoesNotContain("base64", small.Data);
+        var revoked = Cards.Render(entry, view, "large", Now);
+        Assert.True(revoked.Placeholder);
+        foreach (var secret in new[] { "103", "Flat", "base64", "opaque-connection" })
+            Assert.DoesNotContain(secret, revoked.Template + revoked.Data);
+    }
+
+    [Theory]
+    [InlineData("glucose")]
+    [InlineData("map")]
+    public void MediumBoardIncludesTheBoundImageAndKeepsItsContext(string kind)
+    {
+        var recipe = Recipe.Example(kind);
+        var snapshot = Snapshot.Sample(recipe, Now) with { Image = [1, 2, 3] };
+        var medium = Cards.Render(Entry.New(recipe), snapshot, "medium", Now);
+        using var template = JsonDocument.Parse(medium.Template);
+        using var data = JsonDocument.Parse(medium.Data);
+        var body = template.RootElement.GetProperty("body");
+        Assert.Equal("data:image/png;base64,AQID", data.RootElement.GetProperty("image").GetString());
+        if (kind == "glucose")
+        {
+            Assert.Contains(body.EnumerateArray(), item => item.TryGetProperty("text", out var text) && text.ValueEquals("${time}"));
+            Assert.Contains(body.EnumerateArray(), item => item.TryGetProperty("text", out var text) && text.ValueEquals("${trend}"));
+            var plot = body.EnumerateArray().Single(item => item.GetProperty("type").ValueEquals("Container"));
+            Assert.Contains(plot.GetProperty("items").EnumerateArray(), item =>
+                item.GetProperty("type").ValueEquals("Image") && item.GetProperty("url").ValueEquals("${image}"));
+        }
+        else
+        {
+            Assert.Contains(body.EnumerateArray(), item => item.GetProperty("type").ValueEquals("Image")
+                && item.GetProperty("url").ValueEquals("${image}"));
+            Assert.Contains(body.EnumerateArray(), item => item.TryGetProperty("text", out var text) && text.ValueEquals("${caption}"));
+            Assert.Equal("${mapUrl}", template.RootElement.GetProperty("actions")[0].GetProperty("url").GetString());
+        }
+    }
+
+    [Theory]
+    [InlineData("small", 100)]
+    [InlineData("medium", 0)]
+    [InlineData("medium", 45001)]
+    public void BoardOmitsTheImageAndItsBindingTogether(string size, int length)
+    {
+        var recipe = Recipe.Example("map");
+        var card = Cards.Render(Entry.New(recipe), new Snapshot("", Image: new byte[length]), size, Now);
+        Assert.DoesNotContain("${image}", card.Template);
+        Assert.DoesNotContain("base64", card.Data);
+        Assert.Contains("${caption}", card.Template);
+        Assert.Contains("Action.OpenUrl", card.Template);
+    }
+
+    [Fact]
+    public void TimerUsesAbsoluteTimeAndPauseSurvivesRestart()
+    {
+        var timer = Entry.New(Tea).Timer.Act("start", Tea.Seconds, Now);
+        Assert.Equal(0, timer.Left(Now.AddDays(1)));
+        var paused = timer.Act("pause", Tea.Seconds, Now.AddSeconds(30));
+        var restored = JsonSerializer.Deserialize<Countdown>(JsonSerializer.Serialize(paused))!;
+        Assert.Equal(210, restored.Left(Now.AddDays(1)));
+        var resumed = restored.Act("start", Tea.Seconds, Now.AddDays(1));
+        Assert.Equal(150, resumed.Left(Now.AddDays(1).AddMinutes(1)));
+        var card = Cards.Render(new Entry(Tea, resumed), new(""), "medium", Now.AddDays(1));
+        Assert.Contains("Ends", card.Data);
+        Assert.Contains("pause", card.Template);
+        Assert.Contains("isUserContextAuthenticated", card.Template);
+    }
+
+    [Fact]
+    public void GroupEditAndDetachPreserveSharedStateAndCopiesAreIndependent()
+    {
+        var shelf = new Shelf();
+        shelf.Apply(Tea);
+        shelf.Apply(Sugar);
+        shelf.Apply(Tea with { Id = "coffee" });
+        shelf.Arrange("tea", "group", "sugar");
+        shelf.Arrange("tea", "up");
+        shelf.Arrange("tea", "lock");
+        shelf.Arrange("sugar", "behind");
+        var group = Assert.Single(shelf.Groups);
+        Assert.Equal(["tea", "sugar"], group.Items);
+        Assert.True(group.Locked);
+        Assert.Equal("behind", group.Mode);
+        shelf.TimerAction("tea", "start");
+        var deadline = shelf.Find("tea").Timer.Deadline;
+        shelf.Apply(Tea with { Title = "Earl Grey" });
+        shelf.Arrange("tea", "detach");
+        Assert.NotNull(deadline);
+        Assert.Equal(deadline, shelf.Find("tea").Timer.Deadline);
+        Assert.Null(shelf.Find("coffee").Timer.Deadline);
+        Assert.Equal(2, shelf.Groups.Count);
+        shelf.Arrange("tea", "hide");
+        Assert.Single(shelf.Groups);
+        Assert.Equal(deadline, shelf.Find("tea").Timer.Deadline);
+    }
+
+    [Fact]
+    public void NewBindingDoesNotInheritConsent()
+    {
+        var shelf = new Shelf();
+        shelf.Apply(Sugar);
+        shelf.Replace(shelf.Find("sugar") with { ProtectedAddress = "opaque", ShareReading = true });
+        shelf.Apply(Sugar with { Grid = false });
+        Assert.True(shelf.Find("sugar").ShareReading);
+        shelf.Apply(Sugar with { Source = "Different source" });
+        Assert.Null(shelf.Find("sugar").ProtectedAddress);
+        Assert.False(shelf.Find("sugar").ShareReading);
+    }
+
+    [Fact]
+    public void FailedEditingLeavesExistingFileUntouched()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var store = new Store(dir.FullName);
+            store.Change(s => s.Apply(Tea));
+            var before = File.ReadAllText(store.FileName);
+            Assert.Throws<InvalidDataException>(() => store.Change(s =>
+            {
+                s.Show("tea");
+                s.Apply(Tea with { Blocks = ["countdown", "execute"] });
+            }));
+            Assert.Equal(before, File.ReadAllText(store.FileName));
+            Assert.Throws<JsonException>(() => Recipe.Parse("""{"version":1,"script":"untrusted"}"""));
+            Assert.Throws<InvalidDataException>(() => (Sugar with { Source = "https://example.org" }).Validate());
+            Assert.Throws<InvalidDataException>(() => (Sugar with { Blocks = ["value"] }).Validate());
+        }
+        finally { File.Delete(Path.Combine(dir.FullName, "shelf.json")); dir.Delete(); }
+    }
+
+    [Fact]
+    public void JsonMetricOnlyReadsTheSelectedScalar()
+    {
+        var data = JsonSerializer.SerializeToElement(new { current = new { temperature = 17.5, other = "hidden" } });
+        Assert.Equal("17.5", Snapshot.Metric(data, "current.temperature", Now).Value);
+        Assert.NotNull(Snapshot.Metric(data, "current", Now).Error);
+        Assert.NotNull(Snapshot.Metric(data, "missing.field", Now).Error);
+    }
+
+    [Fact]
+    public void StandaloneCardsKeepCustomLayoutsAndCannotOverwriteSavedWidgets()
+    {
+        const string text = """
+            {"type":"AdaptiveCard","version":"1.5","body":[
+              {"type":"ColumnSet","columns":[
+                {"type":"Column","width":2,"items":[{"type":"TextBlock","text":"Platform"}]},
+                {"type":"Column","width":"auto","items":[{"type":"TextBlock","text":"4","weight":"Bolder"}]}
+              ]},
+              {"type":"FactSet","facts":[{"title":"Train","value":"Northbound"}]}
+            ]}
+            """;
+        var standalone = Recipe.Parse(text, "train", "Departure");
+        var shelf = new Shelf();
+        shelf.Import(standalone);
+        Assert.Throws<InvalidOperationException>(() => shelf.Import(standalone with { Title = "Oops" }));
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(text, allowPreview: false));
+        var entry = shelf.Find("train");
+        Assert.Equal("Departure", entry.Recipe.Title);
+        var desktop = Cards.Render(entry, new(""), "large", Now, desktop: true);
+        var board = Cards.Render(entry, new(""), "large", Now);
+        using var original = JsonDocument.Parse(text);
+        using var native = JsonDocument.Parse(desktop.Template);
+        using var pin = JsonDocument.Parse(board.Template);
+        Assert.True(JsonElement.DeepEquals(original.RootElement, native.RootElement));
+        Assert.True(JsonElement.DeepEquals(native.RootElement.GetProperty("body")[0], pin.RootElement.GetProperty("body")[1]));
+    }
+
+    [Fact]
+    public void OldLibraryUpgradesWithoutLosingConnectionsPlacementOrTimer()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var store = new Store(dir.FullName);
+            store.Change(s =>
+            {
+                s.Widgets.Add(new(Sugar with { Blocks = ["time", "value", "sparkline"] }, new(0), "protected", true));
+                s.Widgets.Add(new(Tea, new(77)));
+                s.Arrange("tea", "group", "sugar");
+            });
+            var first = store.Read();
+            var glucose = first.Find("sugar");
+            Assert.Equal("protected", glucose.ProtectedAddress);
+            Assert.True(glucose.ShareReading);
+            Assert.Equal("time", glucose.Recipe.Card!.Value.GetProperty("body")[0].GetProperty("id").GetString());
+            Assert.Null(glucose.Recipe.Blocks);
+            store.Change(s => s.Apply(s.Find("tea").Recipe with { Title = "Breakfast" }));
+            var second = store.Read();
+            Assert.Equal(77, second.Find("tea").Timer.Remaining);
+            Assert.Equal(["sugar", "tea"], Assert.Single(second.Groups).Items);
+            Assert.DoesNotContain("\"blocks\"", File.ReadAllText(store.FileName));
+        }
+        finally { File.Delete(Path.Combine(dir.FullName, "shelf.json")); dir.Delete(); }
+    }
+
+    [Fact]
+    public void SameTimerTemplateProducesLocalTicksAndAuthenticatedBoardActions()
+    {
+        var entry = new Entry(Recipe.Example("timer"), new Countdown(0, Now.AddSeconds(70)));
+        var native = Cards.Render(entry, new(""), "large", Now, desktop: true);
+        var pin = Cards.Render(entry, new(""), "small", Now);
+        Assert.Contains("01:10", native.Template);
+        Assert.DoesNotContain("${", native.Template);
+        Assert.Contains("pause", native.Template);
+        Assert.DoesNotContain("\"start\"", native.Template);
+        Assert.Contains("Ends", pin.Data);
+        Assert.Contains("isUserContextAuthenticated", pin.Template);
+        Assert.DoesNotContain("reset", pin.Template);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"Image","url":"https://example.org/image.png"}""")]
+    [InlineData("""{"type":"Container","items":[],"backgroundImage":"https://example.org/remote"}""")]
+    [InlineData("""{"type":"TextBlock","text":"${unrecognized}"}""")]
+    [InlineData("""{"type":"TextBlock","text":"${if(x,y,z)}"}""")]
+    [InlineData("""{"type":"TextBlock","text":"ok","selectAction":{"type":"Action.Execute","verb":"save"}}""")]
+    [InlineData("""{"type":"TextBlock","text":"ok","wrap":"sometimes"}""")]
+    [InlineData("""{"type":"ColumnSet","columns":[{"type":"Column","items":[{"type":"Media"}]}]}""")]
+    public void ImportRejectsUnsupportedContentEvenWhenNested(string element)
+    {
+        string document = """{"type":"AdaptiveCard","version":"1.5","body":[""" + element + "]}";
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(document));
+    }
+
+    [Theory]
+    [InlineData("""{"type":"Action.Execute","title":"Save","verb":"save"}""")]
+    [InlineData("""{"type":"Action.Execute","title":"Start","verb":"start"}""")]
+    [InlineData("""{"type":"Action.OpenUrl","title":"Open","url":"file:///private"}""")]
+    [InlineData("""{"type":"Action.OpenUrl","title":"Open","url":"https://example.org/?value=${title}"}""")]
+    public void StaticCardCannotInvokeRuntimeOperationsOrDynamicLinks(string action)
+    {
+        string document = """{"type":"AdaptiveCard","version":"1.5","body":[],"actions":[""" + action + "]}";
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(document));
+    }
+
+    [Fact]
+    public void DesktopCanRenderAPrivateReadingWhileBoardGetsNoData()
+    {
+        var entry = Entry.New(Recipe.Example("glucose")) with { ProtectedAddress = "private-endpoint" };
+        var snapshot = new Snapshot("110 mg/dL", Now, "Flat", [new Reading(Now, 110, "Flat")], [1, 2, 3]);
+        var desktop = Cards.Render(entry, snapshot, "large", Now, desktop: true);
+        Assert.Contains("110 mg/dL", desktop.Template);
+        Assert.Contains("data:image/png;base64", desktop.Template);
+        Assert.DoesNotContain("private-endpoint", desktop.Template);
+        var pin = Cards.Render(entry, snapshot, "large", Now);
+        Assert.True(pin.Placeholder);
+        Assert.DoesNotContain("110", pin.Template + pin.Data);
+        Assert.DoesNotContain("base64", pin.Template + pin.Data);
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "id": "blood-sugar",
+  "title": "Blood Sugar",
+  "kind": "glucose",
+  "source": "Glucose",
+  "hours": 6,
+  "grid": true,
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "TextBlock", "id": "value", "text": "${value}", "size": "ExtraLarge", "weight": "Bolder", "wrap": true },
+      { "type": "TextBlock", "id": "trend", "text": "${trend}", "weight": "Bolder", "$when": "${showDetails}" },
+      { "type": "TextBlock", "id": "time", "text": "${time}", "isSubtle": true, "spacing": "Small", "wrap": true },
+      {
+        "type": "Container", "id": "sparkline", "separator": true, "spacing": "Medium", "$when": "${showImage}",
+        "items": [
+          { "type": "TextBlock", "text": "${range}", "size": "Small", "wrap": true },
+          { "type": "Image", "url": "${image}", "size": "Stretch", "altText": "${range}" }
+        ]
+      }
+    ]
+  }
+}

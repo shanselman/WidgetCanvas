@@ -1,0 +1,30 @@
+Widget Canvas / Windows 11 x64 preview
+https://github.com/shanselman/WidgetCanvas
+
+This is a developer-mode package, not a signed installer. Only install a
+build you trust. No compiler, AI account or new certificate is required.
+The .NET runtime is included. See Notices for dependency terms and licenses.
+The native renderer requires the Microsoft Visual C++ v14 x64 Redistributable.
+If missing, get it from https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+1. Enable Developer Mode in Windows Settings if your device policy permits it.
+2. Extract the ZIP into a permanent folder in your user profile. Keep it there.
+3. Open PowerShell in that folder. If you don't already have Microsoft Windows
+   App Runtime 2.7.2 or later (x64, 2.x), install the included Microsoft framework:
+
+   Add-AppxPackage -Path .\Dependencies\Microsoft.WindowsAppRuntime.2.msix
+
+4. Register the app for your Windows user:
+
+   Add-AppxPackage -Register .\AppxManifest.xml
+
+5. Open Widget Canvas from Start. Choose Copy prompt for AI, add your request,
+   then Paste widget. You can also open an example .widgetcanvas file. A file
+   always opens a preview before you decide whether to add it.
+
+For the Windows board, use Win+W > Add widgets > Widget Canvas > My Widget.
+Choose a saved card and select Save. Use Medium or Large for images.
+
+Quit the running app before an update. Export widgets you want to keep first.
+Removing the app in Windows Settings deletes its local data. Do not uninstall
+the shared Windows App Runtime when removing Widget Canvas.

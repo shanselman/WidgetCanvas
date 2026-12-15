@@ -1,0 +1,69 @@
+<section class="hero">
+  <div>
+    <p class="kicker">Windows 11 &nbsp; / &nbsp; Desktop + Win+W</p>
+    <h1>Describe it.<br>Make it <em>yours.</em></h1>
+    <p class="lead">Turn a prompt into a Windows widget. Use any AI, then float the result on your desktop or pin it to the Widgets Board.</p>
+    <div class="actions">
+      <a class="button primary" href="#install">Get Widget Canvas <span aria-hidden="true">↓</span></a>
+      <a class="button" href="designer/">Try the designer <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="sub">No AI account or running chat needed once you’ve made a widget.</p>
+  </div>
+  <div class="board">
+    <div class="board-title"><span>LIVE DEMO</span><span>Try the timer ↓</span></div>
+    <article class="tile focus">
+      <div class="row"><strong>Deep work</strong><span class="muted">Focus timer</span></div>
+      <div class="timer-face"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46"/><circle id="arc" cx="52" cy="52" r="46" pathLength="100" stroke-dasharray="100"/></svg>
+      <span id="clock" role="timer">25:00</span></div>
+      <div class="actions"><button class="primary" id="toggle">Start</button><button id="reset">Reset</button></div>
+    </article>
+    <article class="tile rail">
+      <div class="row"><strong>Portland → Seattle</strong><small>Sample</small></div>
+      <div class="row rail-data"><div><small>DEPARTS</small><strong>9:15 AM</strong></div><div><small>TRACK</small><strong>4</strong></div></div>
+    </article>
+  </div>
+</section>
+<section class="section" id="prompt">
+  <div class="section-head">
+    <div><p class="kicker">Bring your own AI</p><h2>Start with a sentence.</h2></div>
+    <a href="examples/">Explore all examples →</a>
+  </div>
+  <div class="prompt-panel">
+    <div>
+      <label for="request">What would you like on your desktop?</label>
+      <textarea id="request" rows="3" maxlength="2000" aria-describedby="privacy">Make a 25-minute focus timer with Start, Pause and Reset. Call it Deep work.</textarea>
+      <div class="actions">
+        <button id="prompt-copy" class="primary">Copy prompt for AI</button>
+        <button id="short-copy">Copy short version</button>
+      </div>
+      <p class="feedback" id="copy-status" role="status"></p>
+      <p class="sub" id="privacy">The full prompt includes the guide. The short version links to <a href="SKILL.md">SKILL.md</a>. Keep private URLs and credentials out of the prompt.</p>
+      <textarea id="manual" hidden readonly aria-label="Prompt to copy manually" rows="6"></textarea>
+    </div>
+    <ol class="steps">
+      <li><strong>Ask your agent</strong><span>Paste the prompt into Copilot, Claude, ChatGPT or another assistant.</span></li>
+      <li><strong>Preview the JSON</strong><span>Choose Paste widget in the app or try the <a href="designer/">web designer</a>. No build step.</span></li>
+      <li><strong>Put it where you want it</strong><span>Choose Float, drag it into place, or open Win+W and add Widget Canvas.</span></li>
+    </ol>
+  </div>
+</section>
+<section class="section" id="install">
+  <p class="kicker">Windows 11 · x64 · Developer preview</p>
+  <h2>Get Widget Canvas</h2>
+  <p class="lead">This preview is unsigned and requires Windows Developer Mode. The ZIP includes .NET and the Microsoft Windows App Runtime dependency. No compiler or certificate setup needed.</p>
+  <div class="actions">
+    <a class="button primary" href="WidgetCanvas-win-x64.zip" download>Download Windows ZIP ↓</a>
+    <a href="WidgetCanvas-win-x64.zip.sha256">SHA-256</a>
+    <a href="https://github.com/shanselman/WidgetCanvas/archive/refs/heads/main.zip">Source ZIP</a>
+  </div>
+  <ol class="install">
+    <li>Enable <strong>Developer Mode</strong> in Settings if allowed. Install the <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ x64 runtime</a> if missing. Extract the ZIP to a folder you’ll keep.</li>
+    <li>Open PowerShell there. If the x64 Windows App Runtime 2.7.2 or newer 2.x is missing, install the included Microsoft framework first:
+      <pre><code>Add-AppxPackage -Path .\Dependencies\Microsoft.WindowsAppRuntime.2.msix</code></pre>
+    </li>
+    <li>Register the app for your account and open <strong>Widget Canvas</strong> from Start.
+      <pre><code>Add-AppxPackage -Register .\AppxManifest.xml</code></pre>
+    </li>
+  </ol>
+  <p>Open a <a href="examples/">.widgetcanvas example</a> or use <strong>Paste widget</strong>. For a reusable agent skill, choose <strong>… → Install agent skills</strong> in the app. <a href="INSTALL.txt">Full setup instructions</a></p>
+</section>

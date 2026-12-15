@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "site",
+  "title": "Site status",
+  "kind": "status",
+  "source": "Website",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "TextBlock", "id": "status", "text": "${value}", "size": "ExtraLarge", "weight": "Bolder", "wrap": true },
+      { "type": "TextBlock", "id": "time", "text": "${time}", "isSubtle": true, "wrap": true }
+    ],
+    "actions": [
+      { "type": "Action.Execute", "verb": "refresh", "title": "Refresh", "$when": "${canRefresh}" }
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+name: Publish Widget Canvas
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Test the widget runtime
+        run: dotnet test .\tests\WidgetCore.Tests -c Release
+      - name: Build site and check examples
+        run: node .\scripts\build-site.mjs
+      - name: Build Windows x64 download
+        run: .\scripts\Build-Download.ps1
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: artifacts/pages
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

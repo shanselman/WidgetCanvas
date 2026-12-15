@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "tea",
+  "title": "Tea timer",
+  "kind": "timer",
+  "seconds": 240,
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "TextBlock", "id": "countdown", "text": "${remaining}", "size": "ExtraLarge", "weight": "Bolder", "wrap": true }
+    ],
+    "actions": [
+      { "type": "Action.Execute", "title": "${startLabel}", "verb": "start", "style": "positive", "$when": "${canStart}" },
+      { "type": "Action.Execute", "title": "Pause", "verb": "pause", "style": "positive", "$when": "${running}" },
+      { "type": "Action.Execute", "title": "Reset", "verb": "reset", "$when": "${showDetails}" }
+    ]
+  }
+}

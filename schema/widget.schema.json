@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Widget Canvas",
+  "description": "A local runtime configuration and a standard Adaptive Card. Use Widget.ps1 Test to check the supported offline profile and bindings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "title", "kind", "card"],
+  "properties": {
+    "version": { "const": 2 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+    "title": { "$ref": "#/$defs/label", "maxLength": 64 },
+    "caption": { "$ref": "#/$defs/label", "maxLength": 160 },
+    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note"] },
+    "source": { "$ref": "#/$defs/label", "maxLength": 48, "description": "Local connection name, never an address" },
+    "field": { "type": "string", "pattern": "^[\\w-]+(\\.[\\w-]+){0,7}$", "maxLength": 100 },
+    "hours": { "type": "integer", "minimum": 1, "maximum": 24, "default": 6 },
+    "grid": { "type": "boolean", "default": true },
+    "seconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+    "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+    "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+    "card": {
+      "description": "Adaptive Card (https://adaptivecards.io/schemas/adaptive-card.json). The runtime validates the shared Windows host subset offline.",
+      "type": "object",
+      "required": ["type", "version", "body"],
+      "properties": {
+        "type": { "const": "AdaptiveCard" },
+        "version": { "enum": ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"] },
+        "body": { "type": "array", "items": { "type": "object", "required": ["type"] } },
+        "actions": { "type": "array", "maxItems": 5, "items": { "type": "object", "required": ["type", "title"] } }
+      }
+    }
+  },
+  "$defs": { "label": { "type": "string", "minLength": 1, "pattern": "^(?!.*://)(?=.*\\S)[^\\u0000-\\u001f]+$" } },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "enum": ["glucose", "status", "json", "map"] } } },
+      "then": { "required": ["source"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "timer" } } },
+      "then": { "required": ["seconds"], "properties": { "seconds": { "minimum": 1 } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "json" } } },
+      "then": { "required": ["field"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "map" } } },
+      "then": { "required": ["latitude", "longitude", "caption"] }
+    }
+  ]
+}

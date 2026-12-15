@@ -1,0 +1,104 @@
+// Offline authoring checks. WidgetCore remains authoritative when importing.
+export function validate(source) {
+  const check = (valid, message) => { if (!valid) throw new Error(message); };
+  check(source.length <= 65536, 'Keep the JSON under 65,536 characters.');
+  const input = JSON.parse(source);
+  const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  check(object(input), 'Expected a widget or Adaptive Card object.');
+  const raw = input.type === 'AdaptiveCard';
+  const widget = raw ? { title: 'Adaptive Card', id: 'card', kind: 'note', card: input } : input;
+  const { kind, card } = widget;
+  const feed = ['glucose', 'status', 'json', 'map'].includes(kind);
+  const label = (key, max) => {
+    const s = widget[key];
+    check(typeof s === 'string' && s.trim() && s.length <= max && !/:\/\/|[\u0000-\u001f]/.test(s),
+      `Provide a plain ${key} (up to ${max} characters, no URLs).`);
+  };
+  if (!raw) {
+    const keys = ['version','id','title','kind','card','source','caption','seconds','hours','grid','latitude','longitude','field'];
+    for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
+    check(widget.version === 2, 'Use version 2 (number) on the widget.');
+    check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
+    check(feed || ['timer','note'].includes(kind), 'Choose a supported kind: timer, note, status, json, map or glucose.');
+    label('title', 64);
+    if (feed || 'source' in widget) label('source', 48);
+    if (kind === 'map' || 'caption' in widget) label('caption', 160);
+    if (kind === 'timer' || 'seconds' in widget)
+      check(Number.isInteger(widget.seconds) && widget.seconds >= (kind === 'timer' ? 1 : 0) && widget.seconds <= 86400,
+        'Set seconds to a whole number from 1 to 86400.');
+    if ('hours' in widget) check(Number.isInteger(widget.hours) && widget.hours >= 1 && widget.hours <= 24, 'Use 1–24 hours.');
+    if ('grid' in widget) check(typeof widget.grid === 'boolean', 'Set grid to true or false.');
+    if (kind === 'json' || 'field' in widget) check(typeof widget.field === 'string' && widget.field.length <= 100 &&
+      /^[\w-]+(\.[\w-]+){0,7}$/.test(widget.field), 'Enter a field such as current.temperature.');
+    for (const [key, limit] of [['latitude',90], ['longitude',180]]) {
+      if (kind === 'map' || key in widget) check(Number.isFinite(widget[key]) && Math.abs(widget[key]) <= limit, `Check ${key}.`);
+    }
+  }
+  check(object(card) && card.type === 'AdaptiveCard' && typeof card.version === 'string' && /^1\.[0-5]$/.test(card.version),
+    'Expected an AdaptiveCard with a string version from "1.0" to "1.5".');
+  const fields = new Set(['title']);
+  if (widget.caption) fields.add('caption');
+  if (kind === 'timer') { fields.add('remaining'); fields.add('startLabel'); }
+  if (kind === 'glucose') { fields.add('trend'); fields.add('range'); }
+  if (feed && kind !== 'map') { fields.add('value'); fields.add('time'); }
+  const visible = new Set();
+  const styles = ['type','id','size','weight','color','fontType','spacing','style','width','height','minHeight',
+    'horizontalAlignment','verticalContentAlignment','lang','fallbackText','backgroundColor'];
+  const bools = ['isSubtle','wrap','separator','bleed','rtl','isVisible'];
+  let count = 0;
+  function visit(node, parent, depth, shown) {
+    check(object(node) && ++count <= 128 && depth <= 24, 'Too many elements or invalid nesting.');
+    const type = node.type;
+    const childKey = { AdaptiveCard:'body', ColumnSet:'columns', Column:'items', Container:'items', FactSet:'facts' }[type];
+    shown = shown && node.isVisible !== false && !('$when' in node);
+    if (parent === 'body' || parent === 'items')
+      check(['TextBlock','Container','ColumnSet','Image','FactSet'].includes(type), `Unsupported element: ${type}`);
+    if (parent === 'columns') check(type === 'Column', 'Use Column inside columns.');
+    if (parent === 'facts') check(!type && typeof node.title === 'string' && typeof node.value === 'string', 'A fact needs title and value.');
+    if (type === 'TextBlock') check(typeof node.text === 'string', 'TextBlock needs text.');
+    if (type === 'Image') {
+      const embedded = typeof node.url === 'string' && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(node.url);
+      check((embedded && atob(node.url.split(',')[1]).length <= 45000) ||
+        (['glucose','map'].includes(kind) && node.url === '${image}'), 'Use a small inline PNG or the approved image binding.');
+    }
+    if (parent === 'actions') {
+      check(typeof node.title === 'string', 'Actions need a title.');
+      if (type === 'Action.Execute')
+        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || (feed && node.verb === 'refresh'),
+          `Unsupported ${kind} action.`);
+      else if (type === 'Action.OpenUrl') {
+        if (kind === 'map' && node.url === '${mapUrl}' && shown) visible.add('mapUrl');
+        else {
+          check(typeof node.url === 'string' && !node.url.includes('${'), 'Use a fixed public HTTPS link.');
+          const link = new URL(node.url);
+          check(link.protocol === 'https:' && !link.username && !link.password && !link.hash, 'Use a fixed public HTTPS link.');
+        }
+      } else throw new Error('Only Action.Execute and Action.OpenUrl are supported.');
+    }
+    if (childKey) check(Array.isArray(node[childKey]), `${type} requires a ${childKey} array.`);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === childKey || (type === 'AdaptiveCard' && key === 'actions')) {
+        check(Array.isArray(value) && (key !== 'actions' || value.length <= 5), 'Use an array of at most five actions.');
+        value.forEach(child => visit(child, key, depth + 2, shown));
+      } else if (key === '$when' && type !== 'AdaptiveCard')
+        check(['${showDetails}','${showImage}','${running}','${canStart}','${canRefresh}'].includes(value), 'Unknown $when condition.');
+      else if (['title','value','text','altText'].includes(key)) {
+        check(typeof value === 'string' && !/\]\(|:\/\/|</.test(value), 'Use plain text; links belong in Action.OpenUrl.');
+        const rest = value.replace(/\$\{([a-zA-Z]+)\}/g, (_, name) => {
+          check(fields.has(name), `Unavailable binding: ${name}`);
+          if (shown && type === 'TextBlock' && key === 'text') visible.add(name);
+          return '';
+        });
+        check(!rest.includes('${'), 'Only named bindings are supported.');
+      } else if (key === 'url' && ['Image','Action.OpenUrl'].includes(type) || key === 'verb' && type === 'Action.Execute') continue;
+      else if (bools.includes(key)) check(typeof value === 'boolean', `Expected true or false for ${key}.`);
+      else if (['maxLines','width'].includes(key) && Number.isInteger(value)) check(value >= 0 && value <= 4096, `Invalid ${key}.`);
+      else check((styles.includes(key) || (type === 'AdaptiveCard' && ['version','$schema'].includes(key))) &&
+        typeof value === 'string' && !value.includes('${'), `Unsupported property or value: ${key}`);
+    }
+  }
+  visit(card, 'root', raw ? 1 : 2, true);
+  for (const key of ({ glucose:['value','time'], timer:['remaining'], map:['caption','mapUrl'] }[kind] || []))
+    check(visible.has(key), `Missing required visible binding: \${${key}}`);
+  return widget;
+}

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "note",
+  "kind": "note",
+  "title": "Reminder",
+  "caption": "Take a stretch break.",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "TextBlock", "id": "caption", "text": "${caption}", "wrap": true, "size": "Large" }
+    ]
+  }
+}

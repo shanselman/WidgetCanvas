@@ -1,0 +1,212 @@
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.UI.Input;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using WidgetCore;
+using Windows.Graphics;
+
+namespace WidgetHost;
+
+internal sealed class DesktopWindow : Window
+{
+    private readonly MainWindow? library;
+    private readonly StackPanel stack = new() { Spacing = 8 };
+    private readonly List<WidgetView> views = [];
+    private readonly OverlappedPresenter presenter;
+    private Group group;
+    private string? signature;
+    private bool dismissing;
+    private DateTime? saveAt;
+    private RectInt32 expected;
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
+    internal static double Scale(Window window) => GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(window)) / 96d;
+
+    public DesktopWindow(MainWindow? library, Group group, Shelf shelf)
+    {
+        this.library = library;
+        this.group = group;
+        SystemBackdrop = new MicaBackdrop();
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        presenter = (OverlappedPresenter)AppWindow.Presenter;
+        presenter.IsMaximizable = false;
+        presenter.SetBorderAndTitleBar(true, false);
+        Content = new ScrollViewer { Content = stack };
+        stack.SizeChanged += (_, _) => DragRegion();
+        AppWindow.Changed += (_, e) =>
+        {
+            if (dismissing || (!e.DidPositionChange && !e.DidSizeChange) || presenter.State == OverlappedPresenterState.Minimized) return;
+            if (this.group.Locked && expected.Width > 0 && !AtExpectedBounds()) AppWindow.MoveAndResize(expected);
+            else if (!AtExpectedBounds()) saveAt = DateTime.UtcNow.AddMilliseconds(350);
+            DragRegion();
+        };
+        Activated += (_, e) =>
+        {
+            if (e.WindowActivationState == WindowActivationState.Deactivated && this.group.Mode == "behind" && !dismissing)
+                AppWindow.MoveInZOrderAtBottom();
+        };
+        AppWindow.Closing += (_, e) =>
+        {
+            if (dismissing || library == null) return;
+            e.Cancel = true;
+            DispatcherQueue.TryEnqueue(() => library.Change(s => s.Groups.RemoveAll(g => g.Key == this.group.Key)));
+        };
+        Closed += (_, _) => Clear();
+        Apply(group, shelf);
+    }
+
+    private bool AtExpectedBounds() => AppWindow.Position.X == expected.X && AppWindow.Position.Y == expected.Y &&
+        AppWindow.Size.Width == expected.Width && AppWindow.Size.Height == expected.Height;
+
+    public void Reveal()
+    {
+        if (group.Mode == "behind") { AppWindow.Show(false); AppWindow.MoveInZOrderAtBottom(); }
+        else Activate();
+    }
+
+    public void Dismiss()
+    {
+        dismissing = true;
+        Close();
+    }
+
+    private void Clear()
+    {
+        foreach (var item in views) item.Dispose();
+        views.Clear();
+        stack.Children.Clear();
+    }
+
+    private void DragRegion()
+    {
+        if (dismissing) return;
+        var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+        double scale = Scale(this);
+        source.SetRegionRects(NonClientRegionKind.Caption, group.Locked ? [] :
+            [new RectInt32(0, 0, Math.Max(1, AppWindow.ClientSize.Width - (int)(80 * scale)), (int)(52 * scale))]);
+    }
+
+    private static DisplayArea[] Monitors()
+    {
+        // Some DisplayArea vector views implement indexed access but not IIterable.
+        var displays = DisplayArea.FindAll();
+        return Enumerable.Range(0, displays.Count).Select(i => displays[i]).OrderByDescending(m => m.IsPrimary)
+            .ThenBy(m => m.WorkArea.X).ThenBy(m => m.WorkArea.Y).ToArray();
+    }
+
+    private void Place()
+    {
+        var monitors = Monitors();
+        var work = (monitors.ElementAtOrDefault(group.Monitor - 1) ?? DisplayArea.Primary).WorkArea;
+        var current = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+        if (current.WorkArea.X != work.X || current.WorkArea.Y != work.Y)
+        {
+            expected = default;
+            AppWindow.Move(new PointInt32(work.X, work.Y));
+        }
+        var scale = Scale(this);
+        int width = Math.Min((int)(group.Width * scale), work.Width);
+        int height = Math.Min((int)(group.Height * scale), work.Height);
+        int inset = (int)(20 * scale);
+        int x = group.X is int left ? (int)(left * scale) : work.Width - width - inset;
+        int y = group.Y is int top ? (int)(top * scale) : inset;
+        expected = new(work.X + Math.Clamp(x, 0, work.Width - width), work.Y + Math.Clamp(y, 0, work.Height - height), width, height);
+        AppWindow.MoveAndResize(expected);
+        saveAt = null;
+    }
+
+    public void Apply(Group next, Shelf shelf)
+    {
+        bool move = signature == null || (group.X, group.Y, group.Width, group.Height, group.Monitor) !=
+            (next.X, next.Y, next.Width, next.Height, next.Monitor);
+        group = next;
+        if (move) Place();
+        var entries = group.Items.Select(shelf.Find).ToArray();
+        string key = JsonSerializer.Serialize(new { entries = entries.Select(e => new { e.Recipe, e.ProtectedAddress }),
+            group.Locked, group.Mode, targets = shelf.Widgets.Select(e => (e.Recipe.Id + ":" + e.Recipe.Title)) });
+        if (signature == key)
+        {
+            for (int i = 0; i < views.Count; i++) views[i].SetTimer(entries[i].Timer);
+            return;
+        }
+        signature = key;
+        Title = (library == null ? "Preview · " : "") + string.Join(" + ", entries.Select(e => e.Recipe.Title));
+        presenter.IsResizable = !group.Locked;
+        presenter.IsAlwaysOnTop = group.Mode == "top";
+        if (group.Mode == "behind") AppWindow.MoveInZOrderAtBottom();
+        Clear();
+        foreach (var entry in entries)
+        {
+            var menu = Menu(entry.Recipe.Id, shelf);
+            var view = new WidgetView(entry, menu, library);
+            views.Add(view);
+            stack.Children.Add(view.Root);
+        }
+        DragRegion();
+    }
+
+    private MenuFlyout Menu(string id, Shelf shelf)
+    {
+        var menu = new MenuFlyout();
+        void Add(string label, string action, Action run)
+        {
+            var item = new MenuFlyoutItem { Text = label };
+            AutomationProperties.SetAutomationId(item, action + "-" + id);
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        if (library == null) { Add("Close preview", "Close", Close); return menu; }
+        void Arrange(string label, string action) => Add(label, action, () => library.Change(s => s.Arrange(id, action)));
+        Add("Open Widget Canvas", "Library", library.Open);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Arrange("Normal window", "normal");
+        Arrange("Always on top", "top");
+        Arrange("Behind apps", "behind");
+        Arrange(group.Locked ? "Unlock position" : "Lock position", group.Locked ? "unlock" : "lock");
+        var targets = new MenuFlyoutSubItem { Text = "Group with" };
+        AutomationProperties.SetAutomationId(targets, "Group-" + id);
+        foreach (var other in shelf.Widgets.Where(e => !group.Items.Contains(e.Recipe.Id)))
+        {
+            var child = new MenuFlyoutItem { Text = other.Recipe.Title };
+            AutomationProperties.SetAutomationId(child, "With-" + other.Recipe.Id);
+            child.Click += (_, _) => library.Change(s => s.Arrange(id, "group", other.Recipe.Id));
+            targets.Items.Add(child);
+        }
+        if (targets.Items.Count > 0) menu.Items.Add(targets);
+        if (group.Items.Count > 1)
+        {
+            Arrange("Move up", "up");
+            Arrange("Move down", "down");
+            Arrange("Detach", "detach");
+        }
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Arrange("Hide widget", "hide");
+        return menu;
+    }
+
+    public void Tick()
+    {
+        foreach (var view in views) view.Tick();
+        if (saveAt == null || DateTime.UtcNow < saveAt || group.Locked) return;
+        saveAt = null;
+        var monitor = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest);
+        var work = monitor.WorkArea;
+        var scale = Scale(this);
+        int Dips(int pixels) => (int)Math.Round(pixels / scale);
+        library?.Change(s =>
+        {
+            var saved = s.Groups.Find(g => g.Key == group.Key);
+            if (saved == null) return;
+            saved.Monitor = Array.FindIndex(Monitors(), m => m.DisplayId.Value == monitor.DisplayId.Value) + 1;
+            saved.X = Dips(AppWindow.Position.X - work.X);
+            saved.Y = Dips(AppWindow.Position.Y - work.Y);
+            saved.Width = Math.Max(260, Dips(AppWindow.Size.Width));
+            saved.Height = Math.Max(160, Dips(AppWindow.Size.Height));
+        });
+    }
+}
