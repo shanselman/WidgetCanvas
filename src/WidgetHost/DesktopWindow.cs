@@ -122,13 +122,21 @@ internal sealed class DesktopWindow : Window
 
     public void Apply(Group next, Shelf shelf)
     {
+        bool windowChanged = signature == null || group.Mode != next.Mode || group.Locked != next.Locked;
         bool move = signature == null || (group.X, group.Y, group.Width, group.Height, group.Monitor) !=
             (next.X, next.Y, next.Width, next.Height, next.Monitor);
         group = next;
         if (move) Place();
+        if (windowChanged)
+        {
+            presenter.IsResizable = !group.Locked;
+            presenter.IsAlwaysOnTop = group.Mode == "top";
+            if (group.Mode == "behind") AppWindow.MoveInZOrderAtBottom();
+            DragRegion();
+        }
         var entries = group.Items.Select(shelf.Find).ToArray();
         string key = JsonSerializer.Serialize(new { entries = entries.Select(e => new { e.Recipe, e.ProtectedAddress }),
-            group.Locked, group.Mode, targets = shelf.Widgets.Select(e => (e.Recipe.Id + ":" + e.Recipe.Title)) });
+            targets = shelf.Widgets.Select(e => (e.Recipe.Id + ":" + e.Recipe.Title)) });
         if (signature == key)
         {
             for (int i = 0; i < views.Count; i++) views[i].SetTimer(entries[i].Timer);
@@ -136,9 +144,6 @@ internal sealed class DesktopWindow : Window
         }
         signature = key;
         Title = (library == null ? "Preview · " : "") + string.Join(" + ", entries.Select(e => e.Recipe.Title));
-        presenter.IsResizable = !group.Locked;
-        presenter.IsAlwaysOnTop = group.Mode == "top";
-        if (group.Mode == "behind") AppWindow.MoveInZOrderAtBottom();
         Clear();
         foreach (var entry in entries)
         {
@@ -153,21 +158,38 @@ internal sealed class DesktopWindow : Window
     private MenuFlyout Menu(string id, Shelf shelf)
     {
         var menu = new MenuFlyout();
-        void Add(string label, string action, Action run)
+        void Add(string label, string action, Action run, bool enabled = true)
         {
-            var item = new MenuFlyoutItem { Text = label };
+            var item = new MenuFlyoutItem { Text = label, IsEnabled = enabled };
             AutomationProperties.SetAutomationId(item, action + "-" + id);
             item.Click += (_, _) => run();
             menu.Items.Add(item);
         }
         if (library == null) { Add("Close preview", "Close", Close); return menu; }
-        void Arrange(string label, string action) => Add(label, action, () => library.Change(s => s.Arrange(id, action)));
+        void Arrange(string action) => library.Change(s => s.Arrange(id, action));
         Add("Open Widget Canvas", "Library", library.Open);
         menu.Items.Add(new MenuFlyoutSeparator());
-        Arrange("Normal window", "normal");
-        Arrange("Always on top", "top");
-        Arrange("Behind apps", "behind");
-        Arrange(group.Locked ? "Unlock position" : "Lock position", group.Locked ? "unlock" : "lock");
+
+        // Each widget has its own flyout, but all members read the same window state.
+        string modes = Guid.NewGuid().ToString("N");
+        foreach (var (mode, label) in new[] { ("normal", "Normal window"), ("top", "Always on top"), ("behind", "Behind apps") })
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, GroupName = modes };
+            AutomationProperties.SetAutomationId(item, mode + "-" + id);
+            menu.Opening += (_, _) => item.IsChecked = group.Mode == mode;
+            item.Click += (_, _) => { if (group.Mode != mode) Arrange(mode); };
+            menu.Items.Add(item);
+        }
+        var locked = new ToggleMenuFlyoutItem
+        {
+            Text = group.Items.Count > 1 ? "Lock group position and size" : "Lock position and size"
+        };
+        AutomationProperties.SetAutomationId(locked, "lock-" + id);
+        menu.Opening += (_, _) => locked.IsChecked = group.Locked;
+        locked.Click += (_, _) => Arrange(group.Locked ? "unlock" : "lock");
+        menu.Items.Add(locked);
+
+        menu.Items.Add(new MenuFlyoutSeparator());
         var targets = new MenuFlyoutSubItem { Text = "Group with" };
         AutomationProperties.SetAutomationId(targets, "Group-" + id);
         foreach (var other in shelf.Widgets.Where(e => !group.Items.Contains(e.Recipe.Id)))
@@ -180,12 +202,12 @@ internal sealed class DesktopWindow : Window
         if (targets.Items.Count > 0) menu.Items.Add(targets);
         if (group.Items.Count > 1)
         {
-            Arrange("Move up", "up");
-            Arrange("Move down", "down");
-            Arrange("Detach", "detach");
+            Add("Ungroup this widget", "detach", () => Arrange("detach"));
+            Add("Move up", "up", () => Arrange("up"), group.Items[0] != id);
+            Add("Move down", "down", () => Arrange("down"), group.Items[^1] != id);
         }
-        menu.Items.Add(new MenuFlyoutSeparator());
-        Arrange("Hide widget", "hide");
+        if (targets.Items.Count > 0 || group.Items.Count > 1) menu.Items.Add(new MenuFlyoutSeparator());
+        Add("Hide widget", "hide", () => Arrange("hide"));
         return menu;
     }
 

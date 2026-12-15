@@ -100,7 +100,9 @@ Real glucose stays off Win+W unless you also check **Also share readings with Wi
 
 ## Arrange and pin
 
-Choose **Float** in the library. Drag the top header, resize the edges, or use **…** for **Always on top**, **Behind apps**, **Lock position**, **Group with**, **Detach**, or **Hide widget**. A group is one movable window. Closing the library keeps visible cards running; **Quit Canvas** closes the desktop windows and saves their layout. Windows can independently activate the Board provider.
+Choose **Float** in the library. Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
+
+Use **Group with** to combine widgets, **Move up** or **Move down** to reorder them, or **Ungroup this widget** to give just that card its own window. **Hide widget** keeps the card in the library. Closing the library keeps visible cards running; **Quit Canvas** closes the desktop windows and saves their layout. Windows can independently activate the Board provider.
 
 For the Board: **Win+W > Add widgets > Widget Canvas > My Widget > Add widget**, then choose a saved card and **Save**. Repeat for another pin. Use **… > Customize Widget** to change a binding. **Medium** shows a compact sparkline or map, **Large** gives it more room, and **Small** omits the image. If Windows doesn't offer actions in a signed-out context, use an authenticated Board session. A desktop widget and any pins bound to the same ID share state. Unpinning doesn't delete the recipe.
 
