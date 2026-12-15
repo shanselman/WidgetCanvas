@@ -1,59 +1,97 @@
 [
   {
-    "id": "portland-weather", "title": "Portland temperature (°F)", "kind": "json", "icon": "sun",
+    "id": "portland-weather", "title": "Portland, OR", "kind": "json", "icon": "sun",
     "prompt": "Show the temperature in Portland, Oregon, in °F. Put the last check time below it.",
-    "source": "Open-Meteo", "caption": "°F · Weather by Open-Meteo",
+    "source": "Open-Meteo", "caption": "Weather by Open-Meteo", "display": "${value}°F",
+    "art": "cascades", "alt": "Mount Hood at sunrise",
     "field": "current.temperature_2m",
     "feed": "https://api.open-meteo.com/v1/forecast?latitude=45.52&longitude=-122.68&current=temperature_2m&temperature_unit=fahrenheit"
+  },
+  {
+    "id": "github-status", "title": "GitHub status", "kind": "json", "icon": "status",
+    "prompt": "Show GitHub’s status with a tick for each check and a link to incident history.",
+    "source": "GitHub Status", "caption": "Recent checks · newest on the right",
+    "field": "status.description", "chart": "checks", "healthyValue": "All Systems Operational",
+    "feed": "https://www.githubstatus.com/api/v2/status.json",
+    "link": { "title": "Incident history", "url": "https://www.githubstatus.com/history" }
+  },
+  {
+    "id": "aurora-map", "title": "Northern lights", "kind": "map", "icon": "moon",
+    "prompt": "Show NOAA’s northern aurora forecast map, with a link to Fairbanks, Alaska.",
+    "source": "NOAA SWPC", "caption": "Northern aurora forecast · NOAA SWPC",
+    "art": "polar", "latitude": 64.84, "longitude": -147.72,
+    "feed": "https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg",
+    "link": { "title": "Forecast", "url": "https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" }
+  },
+  {
+    "id": "rivian-charge", "title": "Rivian charge", "kind": "json", "icon": "battery-icon",
+    "prompt": "Show a segmented charge gauge for a read-only EV battery percentage. Keep the photo credit and license. No car controls or credentials.",
+    "source": "EV battery", "field": "state", "chart": "battery", "display": "${value}%",
+    "caption": "Battery charge", "art": "rivian", "alt": "Rivian R1T Front/Side View by Benjamin Hollis, cropped",
+    "credit": "Photo: Benjamin Hollis · cropped",
+    "link": { "title": "CC BY 2.0", "url": "https://creativecommons.org/licenses/by/2.0/", "$when": "${showDetails}" },
+    "note": "Needs a read-only JSON percentage in state, not a Rivian login."
+  },
+  {
+    "id": "dollar-euro", "title": "USD to EUR", "kind": "json", "icon": "exchange",
+    "prompt": "Show the Frankfurter reference rate with a sparkline of the last 32 observations.",
+    "source": "Frankfurter", "caption": "EUR per USD · Frankfurter", "display": "€${value}",
+    "field": "rate", "chart": "sparkline",
+    "feed": "https://api.frankfurter.dev/v2/rate/USD/EUR"
+  },
+  {
+    "id": "seattle-traffic", "title": "I-5 at Pine Street", "kind": "map", "icon": "map",
+    "prompt": "Show the latest public WSDOT traffic camera frame for Seattle’s I-5 at Pine Street, not an estimated commute time.",
+    "source": "WSDOT", "caption": "Seattle · WSDOT traffic camera",
+    "art": "freeway", "latitude": 47.6148, "longitude": -122.32943,
+    "feed": "https://images.wsdot.wa.gov/nw/005vc16607.jpg",
+    "link": { "title": "Traffic", "url": "https://wsdot.com/travel/real-time/cameras/road/005/Seattle/Tacoma" }
   },
   {
     "id": "portland-air", "title": "Portland air quality", "kind": "json", "icon": "wind",
     "prompt": "Show the modeled US air quality index for Portland, Oregon. Credit CAMS and Open-Meteo.",
     "source": "CAMS / Open-Meteo", "caption": "Modeled US AQI · CAMS and Open-Meteo",
-    "field": "current.us_aqi",
+    "field": "current.us_aqi", "chart": "aqi", "display": "${value} AQI",
     "feed": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.52&longitude=-122.68&current=us_aqi"
   },
   {
-    "id": "aurora-watch", "title": "Aurora watch", "kind": "json", "icon": "moon",
-    "prompt": "Show NOAA’s geomagnetic storm level from G0 to G5. It’s a storm indicator, not a local visibility forecast.",
-    "source": "NOAA Space Weather", "caption": "NOAA G scale · 0 quiet, 5 extreme",
-    "field": "0.G.Scale",
-    "feed": "https://services.swpc.noaa.gov/products/noaa-scales.json"
+    "id": "movie-night", "title": "Movie night", "kind": "timer", "icon": "play",
+    "seconds": 1800, "prompt": "Set a 30-minute leave-by timer with a shortcut to movie times.",
+    "caption": "Time until we leave", "note": "A countdown and a showtimes shortcut, not a live schedule.",
+    "link": { "title": "Showtimes", "url": "https://www.fandango.com/movietimes" }
   },
   {
-    "id": "earthquakes", "title": "Earthquakes in the last 24 hours", "kind": "json", "icon": "quake",
+    "id": "earthquakes", "title": "Earthquakes · 24 hours", "kind": "json", "icon": "quake",
     "prompt": "Count earthquakes of magnitude 2.5 or greater worldwide in the past day using the USGS feed.",
     "source": "USGS", "caption": "Magnitude 2.5+ worldwide · USGS",
-    "field": "metadata.count",
+    "art": "world", "alt": "World map illustration, not epicenters", "field": "metadata.count",
     "feed": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson"
   },
   {
-    "id": "dollar-euro", "title": "Dollars to euros", "kind": "json", "icon": "exchange",
-    "prompt": "Show how many euros one US dollar buys at the latest Frankfurter reference rate.",
-    "source": "Frankfurter", "caption": "EUR per USD · Frankfurter reference rate",
-    "field": "rate",
-    "feed": "https://api.frankfurter.dev/v2/rate/USD/EUR"
+    "id": "aurora-watch", "title": "Geomagnetic activity", "kind": "json", "icon": "moon",
+    "prompt": "Show NOAA’s geomagnetic storm level from G0 to G5. It’s a storm indicator, not a local visibility forecast.",
+    "source": "NOAA Space Weather", "caption": "NOAA G scale · 0 quiet, 5 extreme",
+    "field": "0.G.Scale", "chart": "storm", "display": "G${value}",
+    "feed": "https://services.swpc.noaa.gov/products/noaa-scales.json"
   },
   {
-    "id": "github-status", "title": "Is GitHub down?", "kind": "json", "icon": "status",
-    "prompt": "Show GitHub’s current service status in big type with a button to open the incident history.",
-    "source": "GitHub Status", "caption": "GitHub service status",
-    "field": "status.description",
-    "feed": "https://www.githubstatus.com/api/v2/status.json",
-    "link": { "title": "Incident history", "url": "https://www.githubstatus.com/history" }
+    "id": "one-headline", "title": "One headline", "kind": "rss", "icon": "note",
+    "prompt": "Show the first headline from NPR’s public RSS feed and a shortcut to NPR.",
+    "source": "NPR News", "caption": "NPR News", "feed": "https://feeds.npr.org/1001/rss.xml",
+    "link": { "title": "Open NPR", "url": "https://www.npr.org/" }
+  },
+  {
+    "id": "atlantic-outlook", "title": "Atlantic outlook", "kind": "map", "icon": "map",
+    "prompt": "Show the National Hurricane Center’s two-day Atlantic outlook with links to the forecast and Miami on the map.",
+    "source": "National Hurricane Center", "caption": "Two-day outlook · NOAA NHC",
+    "art": "ocean", "latitude": 25.76, "longitude": -80.19,
+    "feed": "https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png",
+    "link": { "title": "Forecast", "url": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc" }
   },
   {
     "id": "connection-check", "title": "Connection check", "kind": "status", "icon": "desktop",
     "prompt": "Show the HTTP response and the last check time. Expect 204; a different code alone doesn’t prove an outage.",
-    "source": "Google connectivity check",
+    "source": "Google connectivity check", "chart": "checks", "caption": "HTTP checks · 204 expected",
     "feed": "https://connectivitycheck.gstatic.com/generate_204"
-  },
-  {
-    "id": "atlantic-outlook", "title": "Atlantic tropical outlook", "kind": "map", "icon": "map",
-    "prompt": "Show the National Hurricane Center’s two-day Atlantic outlook image, with links to the forecast and Miami on the map.",
-    "source": "National Hurricane Center", "caption": "Atlantic outlook · NOAA National Hurricane Center",
-    "latitude": 25.76, "longitude": -80.19,
-    "feed": "https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png",
-    "link": { "title": "Forecast", "url": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc" }
   }
 ]

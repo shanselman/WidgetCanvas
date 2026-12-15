@@ -1,10 +1,10 @@
-# A dozen widgets to try
+# Widgets to try
 
-The [gallery](https://shanselman.github.io/WidgetCanvas/examples/#ideas) has a ready-to-open file, a one-line prompt and a **Copy feed URL** button for each of the first eight ideas. Choose **Add to desktop**, then paste the address into **Source** in Widget Canvas. Check the service's terms and attribution requirements.
+The [gallery](https://widgetcanvas.net/examples/) has ready-to-open files and one-line prompts. Open a file, choose **Add to desktop**, then use **Copy feed URL** and paste the address into **Source** in Widget Canvas. Previews use illustrations and synthetic data. The website never fetches feeds. Check each provider's terms and attribution requirements.
 
-## Eight public feeds you can use today
+## Public feeds
 
-| Finish the prompt with… | Source and kind |
+| Ask for… | Source and kind |
 | --- | --- |
 | **1.** “a Portland temperature widget with °F and Weather by Open-Meteo in the caption.” | [Weather](https://api.open-meteo.com/v1/forecast?latitude=45.52&longitude=-122.68&current=temperature_2m&temperature_unit=fahrenheit) · JSON `current.temperature_2m` · [noncommercial usage terms](https://open-meteo.com/en/terms) |
 | **2.** “a modeled air quality reading for Portland, credited to CAMS and Open-Meteo.” | [Air quality](https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.52&longitude=-122.68&current=us_aqi) · JSON `current.us_aqi` · [attribution](https://open-meteo.com/en/docs/air-quality-api) |
@@ -14,14 +14,19 @@ The [gallery](https://shanselman.github.io/WidgetCanvas/examples/#ideas) has a r
 | **6.** “a GitHub service status widget with a button to open the incident history.” | [GitHub Status](https://www.githubstatus.com/api/v2/status.json) · JSON `status.description` · [history](https://www.githubstatus.com/history) |
 | **7.** “a connection check that shows the HTTP response code and the last check time.” | [Connectivity check](https://connectivitycheck.gstatic.com/generate_204) · status · 204 is expected; other results are clues, not proof of an outage |
 | **8.** “a NOAA Atlantic tropical outlook snapshot with Miami as the map location and a link to the forecast.” | [NHC image](https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png) · map · [forecast](https://www.nhc.noaa.gov/gtwo.php?basin=atlc) · image size varies; the Board may show only the link and caption |
+| **9.** “the northern lights forecast over the Arctic.” | [NOAA SWPC](https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg) · map · the latest forecast image, not an observation or a promise of visibility |
+| **10.** “the I-5 camera at Pine Street in Seattle.” | [WSDOT](https://images.wsdot.wa.gov/nw/005vc16607.jpg) · map · periodically refreshed still image, not video or a route ETA |
+| **11.** “one headline, without a scrolling feed.” | [NPR](https://feeds.npr.org/1001/rss.xml) · rss · first plain-text item title and a fixed link to the publisher |
 
 `${time}` on a JSON widget means the time Widget Canvas checked the feed, not necessarily the time the source changed. Network previews are samples.
 
-## Ideas that need more than a single JSON value
+## A timer and a bring-your-own-source gauge
 
-The live integrations below are ideas, not shipping features.
+- [Movie night](https://widgetcanvas.net/examples/movie-night.widgetcanvas) pairs a 30-minute timer with a [showtimes](https://www.fandango.com/movietimes) shortcut. It doesn't look up local screenings.
+- [Rivian charge](https://widgetcanvas.net/examples/rivian-charge.widgetcanvas) shows a segmented gauge from a read-only JSON percentage such as `{"state":78}`. It starts in sample mode. It does not connect to Rivian or sign in to Home Assistant. Use only a permitted, non-sensitive HTTPS source reachable by your PC. Do not publish a private sensor or put tokens in a widget.
 
-9. **Movie night.** Start with a leave-by timer and [Showtimes](https://www.fandango.com/movietimes) button. Live local screenings would need a licensed listing feed, array selection and local time formatting.
-10. **Commute.** Start with a city map. A [traffic-aware travel time](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) needs authorized routing data and support for route arrays. Don't share home or work coordinates.
-11. **Rivian charge.** A read-only [Home Assistant](https://developers.home-assistant.io/docs/api/rest/) widget could show the charge sensor from the [unofficial Rivian integration](https://github.com/bretterer/home-assistant-rivian) and its actual update time. This needs local authenticated connections. Never put a token in a widget or expose the car's controls.
-12. **One headline you chose.** A timer or note can link to a publication today. Showing the latest entry from [NPR's feed](https://feeds.npr.org/1001/rss.xml) would need RSS parsing and headline selection.
+## Credits
+
+The R1T photograph is [Rivian R1T Front/Side View](https://www.flickr.com/photos/dalangalma/52417313595/) by Benjamin Hollis, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rivian_R1T_Front_Side_View_(52417313595).jpg), licensed under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Cropped, resized and converted to a reduced-color PNG for the card. Keep the photo credit and license with the image when sharing.
+
+The gallery's illustrated maps use public-domain [Natural Earth](https://www.naturalearthdata.com/) coastlines. The earthquake count is live after setup; the world graphic is decorative, not an epicenter plot. A connected snapshot replaces its sample illustration. For limits and history behavior, see [Live graphics](guide.md#live-graphics).

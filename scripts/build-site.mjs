@@ -26,16 +26,43 @@ for (const key of ['timer', 'departure', 'status', 'glucose', 'map', 'json', 'no
   write(`examples/${key}.widgetcanvas`, raw);
 }
 const ideas = JSON.parse(read('site/ideas.json'));
-const ids = new Set(Object.keys(examples));
-for (const { feed, prompt, icon, link, ...widget } of ideas) {
-  const url = new URL(feed);
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash || !prompt || !icon || ids.has(widget.id))
+const artwork = name => `data:image/png;base64,${readFileSync(join(repo, 'site', 'art', `${name}.png`)).toString('base64')}`;
+const charts = {};
+for (const { feed, prompt, icon, link, art, alt, display, note, credit, ...widget } of ideas) {
+  const url = feed && new URL(feed);
+  if ((url ? url.protocol !== 'https:' || url.username || url.password || url.hash : !note) ||
+      !prompt || !icon || Object.hasOwn(examples, widget.id))
     throw new Error(`Invalid or duplicate idea: ${widget.id}`);
-  ids.add(widget.id);
-  const card = structuredClone(examples[widget.kind].card);
+  const { kind, chart } = widget;
+  const card = structuredClone(examples[kind === 'rss' ? 'json' : kind].card);
+  if (kind === 'map') {
+    widget.sampleImage = artwork(art);
+  } else {
+    const value = card.body.find(item => item.id === 'value');
+    if (display) value.text = display;
+    if (widget.healthyValue || kind === 'rss') value.size = 'Large';
+    if (art) {
+      const image = { type: 'Image', url: artwork(art), altText: alt, size: 'Stretch', $when: '${showDetails}' };
+      if (chart === 'battery') {
+        card.body[0] = { type: 'ColumnSet', columns: [
+          { type: 'Column', width: 2, verticalContentAlignment: 'Center', items: [value] },
+          { type: 'Column', width: 3, $when: '${showDetails}', items: [image] }
+        ] };
+      } else card.body.unshift(image);
+    }
+    if (kind === 'timer' || kind === 'status')
+      card.body.splice(1, 0, { type: 'TextBlock', text: '${caption}', wrap: true, $when: '${showDetails}' });
+    if (chart) {
+      charts[chart] ??= artwork(chart);
+      card.body.splice(card.body.findIndex(item => item.text === '${caption}'), 0,
+        { type: 'Image', url: '${image}', size: 'Stretch', altText: '${caption}', $when: '${showImage}' });
+    }
+    if (credit) card.body.push({ type: 'TextBlock', text: credit, size: 'Small', isSubtle: true, wrap: true, $when: '${showDetails}' });
+  }
   if (link) card.actions.push({ type: 'Action.OpenUrl', ...link });
   const raw = JSON.stringify({ version: 2, ...widget, card }, null, 2);
-  validate(raw);
+  examples[widget.id] = validate(raw);
+  write(`examples/${widget.id}.json`, raw);
   write(`examples/${widget.id}.widgetcanvas`, raw);
 }
 const safeJSON = data => JSON.stringify(data).replaceAll('<', '\\u003c');
@@ -43,6 +70,8 @@ const map = readFileSync(join(repo, 'src/WidgetHost/Assets/Map.png')).toString('
 const icon = readFileSync(join(repo, 'src/WidgetHost/Assets/Square44x44Logo.scale-200.png')).toString('base64');
 const layout = read('site/layout.html');
 const script = `const examples = ${safeJSON(examples)};
+const ideas = ${safeJSON(ideas)};
+const charts = ${safeJSON(charts)};
 const skill = ${safeJSON(read('site/SKILL.md'))};
 const sampleMap = "data:image/png;base64,${map}";
 ${read('site/profile.mjs')}
@@ -63,7 +92,7 @@ for (const [page, title] of Object.entries({
     .replace('{{icons}}', () => read('site/icons.svg'))
     .replace('{{landscape}}', () => read('site/landscape.svg'))
     .replaceAll('{{root}}', path ? '../' : './')
-    .replace('{{code}}', () => `const ideas = ${safeJSON(page === 'examples' ? ideas : [])};\n${script}`);
+    .replace('{{code}}', () => script);
   write(`${path}index.html`, html);
 }
 console.log(`Built Widget Canvas Pages in ${out}`);

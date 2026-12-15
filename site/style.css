@@ -206,13 +206,16 @@ textarea:focus, select:focus { outline: none; box-shadow: inset 0 -2px var(--cp-
 .intro { margin-block: 2.25rem 1.5rem }
 .intro p, .featured > p { margin-block-start: .375rem }
 .gallery { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; margin-top: 1.25rem }
-.gallery.ideas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)) }
-.ideas .sample { gap: .75rem }
-.ideas .sample > p { color: var(--cp-secondary); font-size: .9375rem }
-.ideas .actions { margin-block-start: auto; gap: .5rem 1rem }
-.ideas .actions a { margin-inline-start: auto }
-.ideas .actions button { font-size: .875rem; padding-inline: .75rem }
-.sample[data-kind=map], .sample[data-kind=glucose] { grid-row: span 2 }
+#ideas { scroll-margin-top: 1rem }
+.sample button.text-link { padding: .375rem .5rem; background: transparent; box-shadow: none; border-color: transparent }
+.sample button.text-link:hover { background: var(--cp-edge) }
+.sample .feed-info { color: var(--cp-secondary); font-size: .875rem; margin-block-start: auto; gap: .25rem }
+.feed-info a { color: inherit }
+.feed-info .text-link { font-size: inherit; color: var(--cp-action); margin-inline-end: -.5rem }
+.sample .feedback:empty { margin-block: -.5rem }
+.sample .feed-info ~ .gallery-tools { margin-block-start: 0 }
+.sample .feed-info small { font-size: inherit }
+.sample .card-body img { max-block-size: 13rem; object-fit: contain }
 .sample, .settings, .editor { background: var(--cp-panel); border: 1px solid var(--cp-edge); border-radius: .75rem; box-shadow: var(--cp-raised); min-width: 0 }
 .sample { display: flex; flex-direction: column; padding: 1.25rem; gap: 1rem }
 .gallery-tools { margin: auto -1.25rem -1.25rem; padding: .5rem .75rem; border-top: 1px solid var(--cp-edge); gap: .25rem; border-radius: 0 0 .75rem .75rem; background: var(--cp-sheen) }

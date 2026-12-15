@@ -4,18 +4,23 @@
 
 ## Authoring
 
-- [Portable agent skill](https://shanselman.github.io/WidgetCanvas/SKILL.md): Read this first. Check the app, create the .widgetcanvas file and open it on Windows. Offer a file instead of raw JSON when local tools are unavailable.
-- [Widget configuration schema](https://shanselman.github.io/WidgetCanvas/schema.json): Version 2 runtime settings and Adaptive Card envelope.
-- [Designer](https://shanselman.github.io/WidgetCanvas/designer/): Browser-only validation and sample preview.
-- [Setup and downloads](https://shanselman.github.io/WidgetCanvas/#install): Windows app and installation instructions.
-- [12 widget ideas](https://shanselman.github.io/WidgetCanvas/examples/#ideas): Eight downloadable widgets with public feeds, plus four concepts that need new integrations. Connect addresses locally in Source.
+- [Portable agent skill](https://widgetcanvas.net/SKILL.md): Read this first. Check the app, create the .widgetcanvas file and open it on Windows. Offer a file instead of raw JSON when local tools are unavailable.
+- [Widget configuration schema](https://widgetcanvas.net/schema.json): Version 2 runtime settings and Adaptive Card envelope.
+- [Designer](https://widgetcanvas.net/designer/): Browser-only validation and sample preview.
+- [Setup and downloads](https://widgetcanvas.net/#install): Signed Windows app and installation instructions.
+- [Gallery](https://widgetcanvas.net/examples/): Downloadable Adaptive Cards with charts, gauges, public camera and forecast snapshots. Connect addresses locally in Source.
 
 ## Examples (JSON)
 
-- [Timer](https://shanselman.github.io/WidgetCanvas/examples/timer.json)
-- [Note](https://shanselman.github.io/WidgetCanvas/examples/note.json)
-- [Website status](https://shanselman.github.io/WidgetCanvas/examples/status.json)
-- [JSON metric](https://shanselman.github.io/WidgetCanvas/examples/json.json)
-- [Nightscout sparkline](https://shanselman.github.io/WidgetCanvas/examples/glucose.json)
-- [Map snapshot](https://shanselman.github.io/WidgetCanvas/examples/map.json)
-- [Standalone Adaptive Card](https://shanselman.github.io/WidgetCanvas/examples/departure.json)
+- [Timer](https://widgetcanvas.net/examples/timer.json)
+- [Note](https://widgetcanvas.net/examples/note.json)
+- [Website status](https://widgetcanvas.net/examples/status.json)
+- [JSON metric](https://widgetcanvas.net/examples/json.json)
+- [Nightscout sparkline](https://widgetcanvas.net/examples/glucose.json)
+- [Map snapshot](https://widgetcanvas.net/examples/map.json)
+- [Standalone Adaptive Card](https://widgetcanvas.net/examples/departure.json)
+- [GitHub check history](https://widgetcanvas.net/examples/github-status.json)
+- [Traffic camera](https://widgetcanvas.net/examples/seattle-traffic.json)
+- [Aurora forecast](https://widgetcanvas.net/examples/aurora-map.json)
+- [Battery percentage](https://widgetcanvas.net/examples/rivian-charge.json)
+- [RSS headline](https://widgetcanvas.net/examples/one-headline.json)

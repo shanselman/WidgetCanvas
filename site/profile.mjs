@@ -8,20 +8,27 @@ export function validate(source) {
   const raw = input.type === 'AdaptiveCard';
   const widget = raw ? { title: 'Adaptive Card', id: 'card', kind: 'note', card: input } : input;
   const { kind, card } = widget;
-  const feed = ['glucose', 'status', 'json', 'map'].includes(kind);
+  const feed = ['glucose', 'status', 'json', 'map', 'rss'].includes(kind);
+  const inlinePng = url => typeof url === 'string' && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(url) &&
+    atob(url.split(',')[1]).length <= 45000;
   const label = (key, max) => {
     const s = widget[key];
     check(typeof s === 'string' && s.trim() && s.length <= max && !/:\/\/|[\u0000-\u001f]/.test(s),
       `Provide a plain ${key} (up to ${max} characters, no URLs).`);
   };
   if (!raw) {
-    const keys = ['version','id','title','kind','card','source','caption','seconds','hours','grid','latitude','longitude','field'];
+    const keys = ['version','id','title','kind','card','source','caption','seconds','hours','grid','latitude','longitude','field','chart','healthyValue','sampleImage'];
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
     check(feed || ['timer','note'].includes(kind), 'Choose a supported kind: timer, note, status, json, map or glucose.');
     label('title', 64);
     if (feed || 'source' in widget) label('source', 48);
+    if ('sampleImage' in widget) check(kind === 'map' && inlinePng(widget.sampleImage), 'Use a small inline PNG for a map preview.');
+    if ('chart' in widget) check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
+      (kind === 'status' && widget.chart === 'checks'), 'Choose a supported chart for this feed.');
+    if (kind === 'json' && widget.chart === 'checks') label('healthyValue', 80);
+    else check(!('healthyValue' in widget), 'Only JSON checks use healthyValue.');
     if (kind === 'map' || 'caption' in widget) label('caption', 160);
     if (kind === 'timer' || 'seconds' in widget)
       check(Number.isInteger(widget.seconds) && widget.seconds >= (kind === 'timer' ? 1 : 0) && widget.seconds <= 86400,
@@ -57,9 +64,9 @@ export function validate(source) {
     if (parent === 'facts') check(!type && typeof node.title === 'string' && typeof node.value === 'string', 'A fact needs title and value.');
     if (type === 'TextBlock') check(typeof node.text === 'string', 'TextBlock needs text.');
     if (type === 'Image') {
-      const embedded = typeof node.url === 'string' && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(node.url);
-      check((embedded && atob(node.url.split(',')[1]).length <= 45000) ||
-        (['glucose','map'].includes(kind) && node.url === '${image}'), 'Use a small inline PNG or the approved image binding.');
+      const bound = node.url === '${image}' && (['glucose','map'].includes(kind) || widget.chart);
+      check(inlinePng(node.url) || bound, 'Use a small inline PNG or the approved image binding.');
+      if (bound) visible.add('image');
     }
     if (parent === 'actions') {
       check(typeof node.title === 'string', 'Actions need a title.');
@@ -98,7 +105,9 @@ export function validate(source) {
     }
   }
   visit(card, 'root', raw ? 1 : 2, true);
-  for (const key of ({ glucose:['value','time'], timer:['remaining'], map:['caption','mapUrl'] }[kind] || []))
+  const required = widget.chart ? ['value','time','image'] :
+    ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'] }[kind] || []);
+  for (const key of required)
     check(visible.has(key), `Missing required visible binding: \${${key}}`);
   return widget;
 }

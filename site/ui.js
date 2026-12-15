@@ -26,6 +26,8 @@ $('theme').onclick = () => {
 };
 const names = {timer:'Tea timer', departure:'Train itinerary', glucose:'Glucose trend', map:'Map snapshot',
   status:'Website status', json:'JSON metric', note:'Reminder'};
+const recipes = new Map(ideas.map(idea => [idea.id, idea]));
+for (const idea of ideas) names[idea.id] = idea.title;
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class','icon');
@@ -44,7 +46,7 @@ const element = (tag, text, cls) => {
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .slice(seconds >= 3600 ? 0 : 1).map(n => String(n).padStart(2, '0')).join(':');
 
-const promptPrefix = 'Read https://shanselman.github.io/WidgetCanvas/SKILL.md and make and open this Windows widget:';
+const promptPrefix = 'Read https://widgetcanvas.net/SKILL.md and make and open this Windows widget:';
 
 async function copy(text, status = $('copy-status'), manual = $('manual') || $('json'), message = 'Copied. Paste into your Windows agent.') {
   try {
@@ -60,12 +62,14 @@ async function copy(text, status = $('copy-status'), manual = $('manual') || $('
 }
 
 function draw(host, widget, size = 'desktop', galleryHeading = null) {
-  const { kind, card, title, caption, seconds, hours = 6 } = widget;
+  const { kind, card, title, caption, seconds, hours = 6, chart } = widget;
   const details = size !== 'small';
-  const flags = { showDetails: details, showImage: details && ['map','glucose'].includes(kind), canStart:true, running:false, canRefresh:false };
+  const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:true, running:false, canRefresh:false };
+  const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
   const values = { title, caption, remaining:duration(seconds || 0), startLabel:'Start', range:`Last ${hours} hours`,
     time: kind === 'glucose' ? 'Reading at 3:53 PM' : 'Checked at 3:53 PM', trend:'→ Flat',
-    value: kind === 'glucose' ? '108 mg/dL' : kind === 'status' ? 'HTTP 200' : '42' };
+    value: kind === 'glucose' ? '108 mg/dL' : kind === 'status' ? 'HTTP 200' :
+      kind === 'rss' ? 'A new telescope brings the night sky into focus' : samples[chart] ?? '42' };
   const bind = s => s.replace(/\$\{(\w+)\}/g, (_, k) => values[k]);
   const show = node => node.isVisible !== false && (!node.$when || flags[node.$when.slice(2,-1)]);
   function render(node) {
@@ -97,7 +101,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
         block.append(svg);
       } else {
         const img = element('img');
-        img.src = node.url === '${image}' ? sampleMap : node.url;
+        img.src = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
         img.alt = alt;
         block.append(img);
       }
@@ -111,6 +115,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
       block.classList.add(node.columns ? 'columns' : 'card-body');
       if (node.width === 'auto') block.style.flex = '0 1 auto';
       if (Number.isInteger(node.width)) block.style.flexGrow = node.width;
+      if (node.verticalContentAlignment === 'Center') block.style.alignContent = 'center';
       for (const child of (node.items || node.columns).filter(show)) block.append(render(child));
     }
     return block;
@@ -119,7 +124,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   host.dataset.size = size;
   const head = galleryHeading ?? element('div', undefined, 'widget-head');
   if (!galleryHeading) head.append(element('strong', title));
-  if (['map','glucose','status','json'].includes(kind)) head.append(element('small','Sample data'));
+  if (['map','glucose','status','json','rss'].includes(kind)) head.append(element('small','Sample data'));
   const body = element('div', undefined, 'card-body');
   for (const item of card.body.filter(show)) body.append(render(item));
   const actions = element('div', undefined, 'actions');
@@ -216,22 +221,25 @@ if (page === 'home') {
   $('short-copy').onclick = () => copyRequest(false);
 }
 
-if ($('gallery')) {
-  const featured = ['map','glucose','status','note'];
-  const keys = page === 'home' ? featured : [...featured, ...Object.keys(examples).filter(key => !featured.includes(key))];
+function gallery(host, keys) {
   for (const key of keys) {
     const item = examples[key];
+    const idea = recipes.get(key);
     const sample = element('article', undefined, 'sample');
     sample.dataset.kind = key;
-    const heading = element(page === 'home' ? 'h3' : 'h2', names[key]);
-    heading.prepend(icon(key === 'json' ? 'braces' : key));
+    const heading = element(host === $('ideas') ? 'h2' : 'h3', names[key]);
+    heading.prepend(icon(idea?.icon ?? (key === 'json' ? 'braces' : key)));
     const row = element('div', undefined, 'row');
     row.append(heading);
     const demo = element('div', undefined, 'example-view');
     draw(demo, validate(JSON.stringify(item)), 'medium', row);
     const links = element('div', undefined, 'actions gallery-tools');
     const path = `${root}examples/${key}`;
-    for (const [label, href, glyph] of [['Edit',`${root}designer/?example=${key}`,'edit'],['Download',`${path}.widgetcanvas`,'download-icon'],['JSON',`${path}.json`,'braces']]) {
+    sample.append(row, demo);
+    if (idea) addRecipeTools(sample, links, idea);
+    const actions = [['Edit',`${root}designer/?example=${key}`,'edit'],['Download',`${path}.widgetcanvas`,'download-icon']];
+    if (!idea) actions.push(['JSON',`${path}.json`,'braces']);
+    for (const [label, href, glyph] of actions) {
       const link = element('a', label, 'text-link');
       link.prepend(icon(glyph));
       link.href = href;
@@ -239,35 +247,23 @@ if ($('gallery')) {
       if (label === 'Download') link.download = `${key}.widgetcanvas`;
       links.append(link);
     }
-    sample.append(row, demo, links);
-    $('gallery').append(sample);
+    sample.append(links);
+    host.append(sample);
   }
 }
 
-for (const idea of ideas) {
-  const { id, title, prompt, kind, field, feed } = idea;
-  const sample = element('article', undefined, 'sample');
-  const heading = element('h3', title);
-  heading.prepend(icon(idea.icon));
-  const source = element('a', idea.source);
-  source.href = feed;
-  const credit = element('small');
-  credit.append(source, ' · ', field ? element('code', field) : kind === 'map' ? 'PNG image' : 'HTTP status');
-  const tools = element('div', undefined, 'actions');
+function addRecipeTools(sample, links, idea) {
+  const { id, title, prompt, feed } = idea;
   const status = element('span', undefined, 'feedback');
   status.setAttribute('role', 'status');
   const manual = element('textarea');
   manual.hidden = manual.readOnly = true;
   manual.setAttribute('aria-label', `Copy manually · ${title}`);
-  const file = `${id}.widgetcanvas`;
-  const download = element('a', 'Download', 'text-link');
-  download.href = file;
-  download.download = file;
-  download.setAttribute('aria-label', `Download · ${title}`);
-  download.prepend(icon('download-icon'));
-  const request = `${promptPrefix} ${prompt} Use the ${kind} template${field ? ` with field ${field}` : ''} at https://shanselman.github.io/WidgetCanvas/examples/${file} and show me this public URL to paste into Source, not into the file: ${feed}`;
+  const request = `${promptPrefix} ${prompt} Start with https://widgetcanvas.net/examples/${id}.widgetcanvas` +
+    (idea.field ? ` (JSON field ${idea.field})` : '') +
+    (feed ? ` and show me this public URL to paste into Source, not into the file: ${feed}` : '');
   function copyButton(label, text, message) {
-    const button = element('button', label);
+    const button = element('button', label, 'text-link');
     button.type = 'button';
     button.setAttribute('aria-label', `${label} · ${title}`);
     button.addEventListener('click', () => copy(text, status, manual, message));
@@ -275,9 +271,23 @@ for (const idea of ideas) {
   }
   const ask = copyButton('Copy prompt', request);
   ask.prepend(icon('copy'));
-  tools.append(ask, copyButton('Copy feed URL', feed, 'Copied. Paste into Source in Widget Canvas.'), download);
-  sample.append(heading, element('p', prompt), credit, tools, status, manual);
-  $('recipes').append(sample);
+  links.append(ask);
+  if (page === 'examples') {
+    const info = element('div', undefined, 'feed-info row');
+    if (feed) {
+      const source = element('a', idea.source);
+      source.href = feed;
+      info.append(source, copyButton('Copy feed URL', feed, 'Copied. Paste into Source in Widget Canvas.'));
+    } else info.append(element('small', idea.note));
+    sample.append(info);
+  }
+  sample.append(status, manual);
+}
+
+if (page === 'home') gallery($('gallery'), ['github-status','aurora-map','glucose','rivian-charge','portland-weather','seattle-traffic']);
+if (page === 'examples') {
+  gallery($('ideas'), [...recipes.keys()]);
+  gallery($('gallery'), Object.keys(examples).filter(key => !recipes.has(key)));
 }
 
 if (page === 'designer') {
