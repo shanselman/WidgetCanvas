@@ -14,7 +14,7 @@ const write = (path, text) => writeFileSync(join(out, path), text);
 for (const dir of ['', 'examples', 'designer', 'arrange-windows-widgets', 'art']) {
   mkdirSync(join(out, dir), { recursive: true });
 }
-for (const file of ['SKILL.md', 'llms.txt', 'INSTALL.txt']) copyFileSync(join(repo, 'site', file), join(out, file));
+for (const file of ['SKILL.md', 'llms.txt', 'INSTALL.txt', 'widget-canvas-preview.png']) copyFileSync(join(repo, 'site', file), join(out, file));
 copyFileSync(join(repo, 'schema/widget.schema.json'), join(out, 'schema.json'));
 copyFileSync(join(repo, '.github/skills/arrange-windows-widgets/SKILL.md'), join(out, 'arrange-windows-widgets/SKILL.md'));
 const examples = {};
@@ -135,13 +135,15 @@ const skill = ${safeJSON(read('site/SKILL.md').trimEnd().replaceAll('\r\n', '\n'
 const sampleMap = "data:image/png;base64,${map}";
 ${read('site/profile.mjs')}
 ${read('site/ui.js')}`;
-for (const [page, title] of Object.entries({
-  home: 'Widget Canvas · Desktop widgets for Windows 11',
-  examples: 'Widget gallery · Widget Canvas',
-  designer: 'Widget designer · Widget Canvas'
+for (const [page, [title, description]] of Object.entries({
+  home: ['Widget Canvas for Windows 11', 'Make your own widgets with one prompt. Float them on your desktop or pin them to Win+W.'],
+  examples: ['Widget gallery · Widget Canvas', 'Try a traffic camera, an aurora forecast or a GitHub status strip. Download a widget and make it yours.'],
+  designer: ['Widget designer · Widget Canvas', 'Edit an Adaptive Card, preview each Windows widget size and download the result.']
 })) {
   const path = page === 'home' ? '' : `${page}/`;
-  const html = layout.replace('{{title}}', title)
+  const html = layout.replaceAll('{{title}}', title)
+    .replaceAll('{{description}}', description)
+    .replaceAll('{{canonical}}', `https://widgetcanvas.net/${path}`)
     .replace('{{page}}', page)
     .replace('{{style}}', () => read('site/style.css'))
     .replace('{{content}}', () => read(`site/${page}.html`))
