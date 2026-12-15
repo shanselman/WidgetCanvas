@@ -18,7 +18,7 @@ If missing, get it from https://aka.ms/vs/17/release/vc_redist.x64.exe
 
    Add-AppxPackage -Register .\AppxManifest.xml
 
-5. Open Widget Canvas from Start. Choose Copy prompt for AI, add your request,
+5. Open Widget Canvas from Start. Edit the request, choose Copy prompt for my agent,
    and ask your agent to open the widget. You can also double-click a
    .widgetcanvas file. Review the preview and choose Add to desktop.
 

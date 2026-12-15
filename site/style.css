@@ -177,8 +177,8 @@ textarea:focus, select:focus { outline: none; box-shadow: inset 0 -2px var(--cp-
   box-shadow: var(--cp-shadow), 0 0 0 1px var(--cp-edge);
 }
 .desktop-demo .tile { position: absolute; width: min(18.75rem, 78%); max-width: 100% }
-.desktop-demo .focus { right: 21%; top: 4% }
-.desktop-demo .train { right: 4%; bottom: 4% }
+.desktop-demo .vehicle { right: 24%; top: 4% }
+.desktop-demo .flight { right: 3%; bottom: 4% }
 .desktop-demo .moved { right: auto; bottom: auto }
 .desktop-demo .front { z-index: 1 }
 .desktop-demo .tile:focus-within { z-index: 2 }
@@ -186,20 +186,18 @@ textarea:focus, select:focus { outline: none; box-shadow: inset 0 -2px var(--cp-
 .grip:active { cursor: grabbing }
 .tile h2, .sample :is(h2,h3) { display: flex; align-items: center; gap: .625rem; font-size: 1rem; letter-spacing: 0 }
 .tile h2 .icon, .sample :is(h2,h3) .icon { color: var(--cp-action); width: 1.25rem; height: 1.25rem }
-.timer-face { margin-block: 1.125rem; flex-wrap: nowrap }
-.timer-face svg { width: 3.625rem; fill: none; stroke: var(--cp-edge); stroke-width: 8; transform: rotate(-90deg) }
-#arc { stroke: var(--cp-action); stroke-linecap: round }
-#clock { font-size: 2.875rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.04em }
-.focus .actions { gap: .5rem }
-.focus .actions button { flex: 1; min-height: 2.125rem; padding: .375rem .625rem; font-size: .875rem }
-.focus .actions .icon { width: 1rem; height: 1rem }
-#toggle { background: var(--cp-action); color: var(--cp-accent-fg) }
-#toggle:hover { opacity: .9 }
-.rail-data { display: grid; grid-template-columns: 2fr 1fr; margin-block: .9375rem .75rem }
-.rail-data > div + div { padding-inline-start: 1rem; border-inline-start: 1px solid var(--cp-edge) }
-.rail-data dt, .train small { font-size: .8125rem; color: var(--cp-secondary) }
-.rail-data dd { font-size: 1.375rem; font-weight: 600; letter-spacing: -.02em }
-.train small { display: block; border-top: 1px solid var(--cp-edge); padding-top: .5rem }
+.charge, .route { display: grid; gap: .75rem; align-items: center; margin-block-start: .875rem }
+.charge { grid-template-columns: auto minmax(0,1fr) }
+.charge strong { font-size: 2.375rem; letter-spacing: -.04em; line-height: 1.1 }
+.vehicle img { display: block; width: 100%; height: auto; border-radius: .375rem }
+.vehicle .meter { margin-block: .625rem }
+.desktop-demo small { display: block; font-size: .8125rem }
+.vehicle > small { font-size: .75rem }
+.route { grid-template-columns: 1fr auto 1fr; margin-block-end: .625rem }
+.route .icon { width: 1.5rem; height: 1.5rem; color: var(--cp-action) }
+.route strong { font-size: 1.625rem; line-height: 1.2 }
+.route > :last-child { text-align: end }
+.flight .text-link { border-top: 1px solid var(--cp-edge); width: 100%; padding-top: .5rem }
 
 /* Collections and grouped settings rows */
 .featured, .section { margin-block-start: 2.5rem; scroll-margin-top: 1.5rem }
@@ -256,6 +254,7 @@ summary:hover, a.setting:hover { background: var(--cp-sheen); border-radius: inh
 .resources { gap: 1.5rem }
 .help label { display: block; color: var(--cp-text) }
 .help textarea { margin-top: .5rem }
+#local-art { max-inline-size: 100% }
 .feedback { color: var(--cp-action) }
 .feedback:empty { margin: 0 }
 code, #json { font-family: Consolas, "Courier New", Courier, monospace }
@@ -296,7 +295,7 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
   .hero { grid-template-columns: 50% 50% }
   .hero::before { background: linear-gradient(90deg, var(--cp-haze) 4%, color-mix(in srgb, var(--cp-haze) 94%, transparent) 36%, transparent 67%) }
   .desktop-demo { margin-inline: 1.25rem }
-  .desktop-demo .focus { right: 13% }
+  .desktop-demo .vehicle { right: 13% }
   .gallery-tools { gap: 0; padding-inline: .5rem }
   .gallery-tools .text-link { padding-inline: .375rem }
 }
@@ -326,8 +325,8 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
   .pitch .actions { justify-content: center }
   .desktop-demo { margin: 0 auto; min-height: 21rem; width: min(94%, 41rem) }
   .desktop-demo .tile { width: 47% }
-  .desktop-demo .focus { left: 1%; top: 25%; right: auto }
-  .desktop-demo .train { right: 1%; bottom: 10% }
+  .desktop-demo .vehicle { left: 1%; top: 18%; right: auto }
+  .desktop-demo .flight { right: 1%; bottom: 10% }
   .editor { grid-template-columns: minmax(0,1fr) }
   .source { border-inline-end: 0; border-bottom: 1px solid var(--cp-edge) }
   #json { height: 19rem }
@@ -341,10 +340,10 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
   .intro { margin-block: 1.5rem }
   .pitch { padding: 1.75rem 1.25rem 0 }
   .hero .landscape { height: 28rem }
-  .desktop-demo { min-height: 26rem; width: min(94%, 26rem) }
+  .desktop-demo { min-height: 30rem; width: min(94%, 26rem) }
   .desktop-demo .tile { width: min(84%, 18rem); padding: 1rem }
-  .desktop-demo .focus { top: 6%; left: 3% }
-  .desktop-demo .train { bottom: 6%; right: 3% }
+  .desktop-demo .vehicle { top: 6%; left: 3% }
+  .desktop-demo .flight { bottom: 6%; right: 3% }
   .setting, summary { padding: 1rem; gap: .75rem }
   .setting img { width: 2.5rem; height: 2.5rem }
   .setting .button { width: 100% }
@@ -374,10 +373,8 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
   .pages a { font-size: .875rem }
   .section-head { gap: .25rem }
   h2 { font-size: 1.25rem }
-  #clock { font-size: 2.25rem }
   .tile h2 { font-size: .9375rem; gap: .375rem }
   .tile .row { gap: .375rem }
-  .focus .actions button { padding-inline: .375rem }
   .sample { padding: 1rem }
   .gallery-tools { margin: auto -1rem -1rem }
   .toolbar button { flex: auto }
@@ -388,13 +385,13 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
   .grip { min-width: 2.75rem }
 }
 @media (pointer: coarse) and (max-width: 46rem) {
-  .desktop-demo { min-height: 28rem }
+  .desktop-demo { min-height: 31rem }
 }
 @media (forced-colors: active) {
   :root, html[data-theme=dark] { --cp-ink: CanvasText; --cp-edge: CanvasText; --cp-action: LinkText; --cp-link: CanvasText; --cp-sheen: Canvas }
   .landscape { display: none }
   .pages a[aria-current] { text-decoration: underline }
-  .primary, #toggle, #download:not(:disabled) { background: ButtonFace; color: ButtonText; border-color: ButtonText }
+  .primary, #download:not(:disabled) { background: ButtonFace; color: ButtonText; border-color: ButtonText }
   a.primary { color: LinkText; border-color: LinkText }
   .modes input:checked + span, textarea:focus, select:focus { outline: 2px solid Highlight }
   .tile, .sample, .settings, .editor, .grip, #theme, #format { border: 1px solid CanvasText }

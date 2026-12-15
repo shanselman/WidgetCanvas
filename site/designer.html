@@ -39,4 +39,20 @@
   <p class="feedback" id="copy-status" role="status"></p>
   <div class="actions"><a href="../SKILL.md">Supported bindings</a><a href="../schema.json">JSON schema</a></div>
 </div>
+<div class="settings">
+  <details>
+    <summary><svg class="icon" aria-hidden="true"><use href="#folder"/></svg>Use a gallery image or your own PNG</summary>
+    <div class="help">
+      <p>Paste a gallery URL into an Image’s <code>url</code> or a map’s <code>sampleImage</code>. Widget Canvas 0.3 and later have these images built in for offline use. Keep the <a href="https://github.com/shanselman/WidgetCanvas/blob/main/docs/ideas.md#credits">photo credit and license</a> with the R1T.</p>
+      <div class="actions">
+        <select id="art-picker" aria-label="Gallery PNG"></select>
+        <button id="copy-art" type="button">Copy image URL</button>
+      </div>
+      <label for="local-art">Or add your own PNG (up to 45,000 bytes). It stays in the file and is never uploaded.</label>
+      <input id="local-art" type="file" accept="image/png">
+      <span class="feedback" role="status" id="art-status"></span>
+      <textarea id="art-manual" aria-label="Copy image URL manually" readonly hidden></textarea>
+    </div>
+  </details>
+</div>
 <noscript>Enable JavaScript to use the local designer.</noscript>

@@ -33,14 +33,16 @@
             </Grid.RowDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Text="My widgets" Style="{StaticResource TitleTextBlockStyle}" />
-                <TextBlock Text="Float a widget on your desktop. Use its menu to group it or change where it stays."
-                           TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBox x:Name="WidgetRequest" Header="What would you like on your desktop?"
+                         AutomationProperties.AutomationId="WidgetRequest" MaxLength="2000"
+                         PlaceholderText="Describe a widget without private URLs or credentials" />
                 <CommandBar DefaultLabelPosition="Right" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             IsOpen="False" IsDynamicOverflowEnabled="True">
-                    <AppBarButton Label="Copy prompt for AI" Icon="Copy" AutomationProperties.AutomationId="CopyPrompt" Click="CopyPrompt" />
+                    <AppBarButton Label="Copy prompt for my agent" Icon="Copy" AutomationProperties.AutomationId="CopyPrompt" Click="CopyPrompt" />
                     <AppBarButton Label="Paste widget" Icon="Paste" AutomationProperties.AutomationId="PasteWidget" Click="PasteWidget" />
                     <AppBarButton Label="Import file" Icon="OpenFile" AutomationProperties.AutomationId="ImportCard" Click="ImportCard" />
                     <CommandBar.SecondaryCommands>
+                        <AppBarButton Label="Copy full guide" AutomationProperties.AutomationId="CopyFullGuide" Click="CopyFullGuide" />
                         <AppBarButton Label="Install agent skills" AutomationProperties.AutomationId="InstallSkills" Click="InstallSkills" />
                         <AppBarButton Label="Open web designer" AutomationProperties.AutomationId="Designer" Click="OpenDesigner" />
                     </CommandBar.SecondaryCommands>

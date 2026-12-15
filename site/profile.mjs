@@ -1,5 +1,5 @@
 // Offline authoring checks. WidgetCore remains authoritative when importing.
-export function validate(source) {
+export function validate(source, galleryArt = {}) {
   const check = (valid, message) => { if (!valid) throw new Error(message); };
   check(source.length <= 65536, 'Keep the JSON under 65,536 characters.');
   const input = JSON.parse(source);
@@ -11,6 +11,7 @@ export function validate(source) {
   const feed = ['glucose', 'status', 'json', 'map', 'rss'].includes(kind);
   const inlinePng = url => typeof url === 'string' && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(url) &&
     atob(url.split(',')[1]).length <= 45000;
+  const allowedImage = url => typeof url === 'string' && (Object.hasOwn(galleryArt, url) || inlinePng(url));
   const label = (key, max) => {
     const s = widget[key];
     check(typeof s === 'string' && s.trim() && s.length <= max && !/:\/\/|[\u0000-\u001f]/.test(s),
@@ -24,7 +25,7 @@ export function validate(source) {
     check(feed || ['timer','note'].includes(kind), 'Choose a supported kind: timer, note, status, json, map or glucose.');
     label('title', 64);
     if (feed || 'source' in widget) label('source', 48);
-    if ('sampleImage' in widget) check(kind === 'map' && inlinePng(widget.sampleImage), 'Use a small inline PNG for a map preview.');
+    if ('sampleImage' in widget) check(kind === 'map' && allowedImage(widget.sampleImage), 'Use a gallery image or small inline PNG for the preview.');
     if ('chart' in widget) check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
       (kind === 'status' && widget.chart === 'checks'), 'Choose a supported chart for this feed.');
     if (kind === 'json' && widget.chart === 'checks') label('healthyValue', 80);
@@ -65,7 +66,7 @@ export function validate(source) {
     if (type === 'TextBlock') check(typeof node.text === 'string', 'TextBlock needs text.');
     if (type === 'Image') {
       const bound = node.url === '${image}' && (['glucose','map'].includes(kind) || widget.chart);
-      check(inlinePng(node.url) || bound, 'Use a small inline PNG or the approved image binding.');
+      check(allowedImage(node.url) || bound, 'Use a gallery image, small inline PNG or the approved image binding.');
       if (bound) visible.add('image');
     }
     if (parent === 'actions') {

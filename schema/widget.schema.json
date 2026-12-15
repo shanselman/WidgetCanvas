@@ -13,7 +13,7 @@
     "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss"] },
     "chart": { "enum": ["checks", "sparkline", "battery", "aqi", "storm"] },
     "healthyValue": { "type": "string", "minLength": 1, "maxLength": 80 },
-    "sampleImage": { "type": "string", "pattern": "^data:image/png;base64,iVBORw0KGgo", "maxLength": 60022 },
+    "sampleImage": { "type": "string", "pattern": "^(?:data:image/png;base64,iVBORw0KGgo|https://widgetcanvas\\.net/art/[a-z0-9-]+\\.png$)", "maxLength": 60022, "description": "An exact packaged gallery URL from https://widgetcanvas.net/art/index.json, or an inline PNG." },
     "source": { "$ref": "#/$defs/label", "maxLength": 48, "description": "Local connection name, never an address" },
     "field": { "type": "string", "pattern": "^[\\w-]+(\\.[\\w-]+){0,7}$", "maxLength": 100 },
     "hours": { "type": "integer", "minimum": 1, "maximum": 24, "default": 6 },

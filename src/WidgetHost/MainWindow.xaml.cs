@@ -24,6 +24,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WidgetRequest.Text = prompt.Example;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
@@ -52,6 +53,7 @@ public sealed partial class MainWindow : Window
             Report("Cannot open saved widgets. " + e.Message);
         }
         pulse.Start();
+        _ = WatchReleases(updateLifetime.Token);
     }
 
     private void Preview()
@@ -83,6 +85,7 @@ public sealed partial class MainWindow : Window
     private void Quit(object sender, RoutedEventArgs args)
     {
         quitting = true;
+        updateLifetime.Cancel();
         pulse.Stop();
         preview?.Dismiss();
         openRequested.Dispose();

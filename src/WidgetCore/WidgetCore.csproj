@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\examples\*.json" LogicalName="Examples.%(Filename).json" />
+    <EmbeddedResource Include="..\..\site\art\*.png" LogicalName="Gallery.%(Filename).png" />
   </ItemGroup>
 
 </Project>

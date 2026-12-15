@@ -9,6 +9,10 @@ Windows chooses the right architecture. The runtimes are included. You do not
 need Developer Mode, a certificate, PowerShell or a separate C++ installation.
 If your device blocks installation, check with your administrator.
 
+Signed releases starting with 0.3.0 automatically check GitHub for newer
+stable versions. Quit Canvas and reopen it to finish a staged update.
+For earlier versions, install the latest signed bundle once.
+
 For the Windows board, press Win+W > Add widgets > Widget Canvas > My Widget.
 Choose a saved widget and select Save. Use Medium or Large for images.
 

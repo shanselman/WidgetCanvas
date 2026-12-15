@@ -11,6 +11,27 @@ public class WidgetTests
         ["value", "trend", "time", "sparkline"], "Glucose");
 
     [Fact]
+    public void GalleryImagesStayReadableOnDiskAndRenderOfflineOnBothSurfaces()
+    {
+        const string url = "https://widgetcanvas.net/art/rivian.png";
+        var recipe = Recipe.Parse("""
+            {"type":"AdaptiveCard","version":"1.5","body":[
+                {"type":"Image","url":"https://widgetcanvas.net/art/rivian.png"}]}
+            """);
+        Assert.Contains(url, recipe.Export());
+        foreach (var desktop in new[] { false, true })
+        {
+            var view = Cards.Render(Entry.New(recipe), new(""), "medium", Now, desktop);
+            Assert.Contains("data:image/png;base64,iVBOR", view.Template);
+            Assert.DoesNotContain(url, view.Template);
+        }
+        var map = Recipe.Example("map") with { SampleImage = "https://widgetcanvas.net/art/freeway.png" };
+        Assert.InRange(Snapshot.Sample(map, Now).Image!.Length, 8, Cards.MaxImageBytes);
+        Assert.Throws<InvalidDataException>(() => (map with { SampleImage = url + "?id=another" }).Validate());
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(recipe.Export().Replace("widgetcanvas.net","widgetcanvas.net.example.org")));
+    }
+
+    [Fact]
     public void ChecksKeepRecentObservationsWithoutMixingDemoDataOrConnections()
     {
         var recipe = Recipe.Example("json") with { Chart = "checks", HealthyValue = "OK" };

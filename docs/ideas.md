@@ -17,6 +17,8 @@ The [gallery](https://widgetcanvas.net/examples/) has ready-to-open files and on
 | **9.** “the northern lights forecast over the Arctic.” | [NOAA SWPC](https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg) · map · the latest forecast image, not an observation or a promise of visibility |
 | **10.** “the I-5 camera at Pine Street in Seattle.” | [WSDOT](https://images.wsdot.wa.gov/nw/005vc16607.jpg) · map · periodically refreshed still image, not video or a route ETA |
 | **11.** “one headline, without a scrolling feed.” | [NPR](https://feeds.npr.org/1001/rss.xml) · rss · first plain-text item title and a fixed link to the publisher |
+| **12.** “Alaska AS 1, Washington to Seattle.” | [FlightStats](https://www.flightstats.com/v2/flight-tracker/AS/1) opens live status, times and gates. The card itself reads [SEA temperature](https://api.open-meteo.com/v1/forecast?latitude=47.45&longitude=-122.31&current=temperature_2m&temperature_unit=fahrenheit) from Open-Meteo, not airline data. |
+| **13.** “Earth from orbit.” | [NOAA NESDIS STAR](https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg) · GOES East full-disk image. The preview is a reduced-size sample, not the current sky. |
 
 `${time}` on a JSON widget means the time Widget Canvas checked the feed, not necessarily the time the source changed. Network previews are samples.
 

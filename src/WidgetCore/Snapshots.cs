@@ -33,7 +33,7 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
             _ => "42"
         }, now),
         "rss" => new("A new telescope brings the night sky into focus", now),
-        "map" when recipe.SampleImage != null => new("", Image: Convert.FromBase64String(recipe.SampleImage.Split(',')[1])),
+        "map" when recipe.SampleImage != null => new("", Image: CardTemplate.ReadImage(recipe.SampleImage)),
         _ => new("")
     };
 

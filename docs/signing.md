@@ -33,6 +33,12 @@ Use a **new run** for a changed build. GitVersion supplies the first three field
 
 Keep the publisher and identity stable for future signed updates. The development publisher differs from the production signer, so the unsigned preview is **not** an in-place upgrade. Export any widgets you want to keep before switching. Local addresses and sharing preferences do not transfer.
 
+## Automatic updates
+
+Starting with v0.3.0 the desktop host checks GitHub's latest stable release on launch and every eight hours while open. Only the signed production package family participates, not development registrations, test certificates, Store installs or the Win+W provider process. Keep the versioned asset name, SHA-256 digest, package family and publisher stable. Older builds require a one-time manual update.
+
+The app rejects draft, prerelease, same-version and older builds. It checks the exact release URL, download size, SHA-256, bundle identity and version. Windows validates the signature and stages the upgrade without closing widgets. Quit Canvas and reopen it to finish. There is no external update service or forced shutdown.
+
 Before announcing a download, test the actual signed artifact on Windows 11 x64 and ARM64 without Developer Mode or additional runtimes. Check native launch, an imported sample, a timer, image rendering, and Win+W. Device policy can still restrict installation; a new app may show a reputation prompt.
 
 ## Local unsigned build

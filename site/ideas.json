@@ -1,5 +1,14 @@
 [
   {
+    "id": "flight-status", "title": "Alaska · AS 1", "kind": "json", "icon": "airplane",
+    "prompt": "Make an AS 1 flight card from Washington to Seattle with a live status link and arrival airport temperature. Don’t invent a gate, time or delay.",
+    "route": [{"code":"DCA","city":"Washington"},{"code":"SEA","city":"Seattle"}],
+    "source": "SEA weather · Open-Meteo", "caption": "Seattle · Weather by Open-Meteo", "display": "SEA  ${value}°F",
+    "field": "current.temperature_2m",
+    "feed": "https://api.open-meteo.com/v1/forecast?latitude=47.45&longitude=-122.31&current=temperature_2m&temperature_unit=fahrenheit",
+    "link": { "title": "Check flight status", "url": "https://www.flightstats.com/v2/flight-tracker/AS/1" }
+  },
+  {
     "id": "portland-weather", "title": "Portland, OR", "kind": "json", "icon": "sun",
     "prompt": "Show the temperature in Portland, Oregon, in °F. Put the last check time below it.",
     "source": "Open-Meteo", "caption": "Weather by Open-Meteo", "display": "${value}°F",
@@ -87,6 +96,13 @@
     "art": "ocean", "latitude": 25.76, "longitude": -80.19,
     "feed": "https://www.nhc.noaa.gov/xgtwo/two_atl_2d0.png",
     "link": { "title": "Forecast", "url": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc" }
+  },
+  {
+    "id": "earth-now", "title": "Hello, World!", "kind": "map", "icon": "status",
+    "source": "NOAA NESDIS STAR", "caption": "GOES East · NOAA NESDIS STAR",
+    "art": "earth", "latitude": 0, "longitude": -75.2,
+    "feed": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg",
+    "link": { "title": "Latest image", "url": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg" }
   },
   {
     "id": "connection-check", "title": "Connection check", "kind": "status", "icon": "desktop",

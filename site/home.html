@@ -4,7 +4,7 @@
     <h1 id="headline">Windows widgets <br>worth turning <br>back on.</h1>
     <p>If you turned off widgets to get rid of the news feed, fair enough. Put your own on the desktop or in Win+W instead.</p>
     <label for="request">What would you like on your desktop?</label>
-    <textarea id="request" rows="2" maxlength="2000" aria-describedby="privacy">A 25-minute focus timer with a reminder to stretch.</textarea>
+    <textarea id="request" rows="2" maxlength="2000" aria-describedby="privacy"></textarea>
     <div class="actions">
       <button id="short-copy" class="primary"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy prompt for my agent</button>
       <a class="text-link" href="#agent-help">How it works</a>
@@ -14,30 +14,29 @@
     <small id="privacy">Paste into an agent on your Windows PC. Keep private URLs and credentials out of the prompt.</small>
   </div>
   <div class="desktop-demo" aria-label="Desktop widget demo" role="group">
-    <article class="tile focus">
+    <article class="tile vehicle">
       <div class="row">
-        <h2><svg class="icon" aria-hidden="true"><use href="#timer"/></svg>Focus timer</h2>
-        <button class="grip" aria-label="Move focus timer" aria-describedby="move-help"><svg class="icon" aria-hidden="true"><use href="#grip"/></svg></button>
+        <h2><svg class="icon" aria-hidden="true"><use href="#battery-icon"/></svg>Rivian charge</h2>
+        <button class="grip" aria-label="Move Rivian widget" aria-describedby="move-help"><svg class="icon" aria-hidden="true"><use href="#grip"/></svg></button>
       </div>
-      <div class="row timer-face">
-        <span id="clock" role="timer">25:00</span>
-        <svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46"/><circle id="arc" cx="52" cy="52" r="46" pathLength="100" stroke-dasharray="100"/></svg>
+      <div class="charge">
+        <div><strong>78%</strong><small>Sample</small></div>
+        <img src="art/rivian.png" width="280" height="149" alt="Blue Rivian R1T">
       </div>
-      <div class="actions">
-        <button id="toggle"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>Start</span></button>
-        <button id="reset"><svg class="icon" aria-hidden="true"><use href="#reset-icon"/></svg>Reset</button>
-      </div>
+      <img class="meter" src="art/battery.png" width="640" height="88" alt="">
+      <small>Photo: <a href="https://www.flickr.com/photos/dalangalma/52417313595/">Benjamin Hollis</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · cropped</small>
     </article>
-    <article class="tile train">
+    <article class="tile flight">
       <div class="row">
-        <h2><svg class="icon" aria-hidden="true"><use href="#departure"/></svg>Portland to Seattle</h2>
-        <button class="grip" aria-label="Move itinerary" aria-describedby="move-help"><svg class="icon" aria-hidden="true"><use href="#grip"/></svg></button>
+        <h2>Alaska · AS 1</h2>
+        <button class="grip" aria-label="Move flight widget" aria-describedby="move-help"><svg class="icon" aria-hidden="true"><use href="#grip"/></svg></button>
       </div>
-      <dl class="rail-data">
-        <div><dt>Departs</dt><dd>9:15 AM</dd></div>
-        <div><dt>Track</dt><dd>4</dd></div>
-      </dl>
-      <small>Sample itinerary</small>
+      <div class="route">
+        <div><strong>DCA</strong><small>Washington</small></div>
+        <svg class="icon" aria-label="to" role="img"><use href="#airplane"/></svg>
+        <div><strong>SEA</strong><small>Seattle</small></div>
+      </div>
+      <a class="text-link" href="https://www.flightstats.com/v2/flight-tracker/AS/1">Check flight status <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
     </article>
     <span class="sr-only" id="move-help">Drag the handle or use arrow keys to move. Press Enter or click to reset the position.</span>
   </div>
@@ -48,7 +47,7 @@
     <h2 id="gallery-title">Widget gallery</h2>
     <a href="examples/" class="text-link">See all widgets <svg class="icon" aria-hidden="true"><use href="#next"/></svg></a>
   </div>
-  <p>Try a GitHub status strip, a glucose sparkline or an aurora forecast. <a href="examples/">Browse traffic cameras, gauges and more.</a></p>
+  <p>Check a flight, see the Earth from orbit or track a service outage. <a href="examples/">Find a widget to make yours.</a></p>
   <div class="gallery" id="gallery"></div>
   <noscript><a href="examples/">Browse the widget gallery</a></noscript>
 </section>
@@ -94,6 +93,7 @@
       <summary><svg class="icon" aria-hidden="true"><use href="#desktop"/></svg>Installation notes and updates</summary>
       <div class="help">
         <p>Windows App Installer chooses the right package for your PC. Open <strong>Widget Canvas</strong> from Start or double-click a widget file.</p>
+        <p>Starting with 0.3.0, the signed app checks GitHub Releases automatically. Quit Canvas and reopen it to finish an update. Earlier versions need one manual update.</p>
         <p>Switching from the unsigned preview? Export your widgets first. The signed app has separate storage. Open the exported files and reconnect your sources.</p>
       </div>
       <div class="actions resources">

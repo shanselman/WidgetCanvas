@@ -16,6 +16,8 @@ on:
       - 'tests/**'
       - 'examples/**'
       - 'site/SKILL.md'
+      - 'site/prompt.json'
+      - 'site/art/*.png'
       - '.github/skills/arrange-windows-widgets/SKILL.md'
 
 permissions:

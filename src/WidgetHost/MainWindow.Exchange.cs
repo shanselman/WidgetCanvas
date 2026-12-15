@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -14,6 +15,9 @@ namespace WidgetHost;
 public sealed partial class MainWindow
 {
     private static readonly string[] SkillNames = ["widget-canvas", "arrange-windows-widgets"];
+    private sealed record AgentPrompt(string Prefix, string Example, string GuidePrefix);
+    private readonly AgentPrompt prompt = JsonSerializer.Deserialize<AgentPrompt>(ReadSkill("prompt"), JsonSerializerOptions.Web)
+        ?? throw new InvalidDataException("The packaged agent prompt is missing.");
     private bool importing;
 
     private static string ReadSkill(string name)
@@ -34,15 +38,26 @@ public sealed partial class MainWindow
     private static bool ExchangeError(Exception error) => error is IOException or UnauthorizedAccessException
         or InvalidDataException or JsonException or COMException or ArgumentException or InvalidOperationException;
 
-    private void CopyPrompt(object sender, RoutedEventArgs args)
+    private void CopyPrompt(object sender, RoutedEventArgs args) => CopyRequest(false);
+    private void CopyFullGuide(object sender, RoutedEventArgs args) => CopyRequest(true);
+
+    private void CopyRequest(bool full)
     {
         try
         {
+            string request = Regex.Replace(WidgetRequest.Text.Trim(), @"\s+", " ");
+            if (request.Length == 0)
+            {
+                WidgetRequest.Focus(FocusState.Programmatic);
+                Report("Describe a widget first.");
+                return;
+            }
+            string prefix = full ? $"{ReadSkill("widget-canvas").TrimEnd().ReplaceLineEndings("\n")}\n{prompt.GuidePrefix}" : prompt.Prefix;
             var data = new DataPackage();
-            data.SetText(ReadSkill("widget-canvas") + "\nMake and open this widget for me:\n");
+            data.SetText($"{prefix} {request}");
             Clipboard.SetContent(data);
             Clipboard.Flush();
-            Success("Paste the prompt into your agent and describe your widget. Ask it to open the file here.");
+            Success("Copied. Paste into your Windows agent.");
         }
         catch (Exception e) when (ExchangeError(e)) { Report("Could not copy the prompt. " + e.Message); }
     }
@@ -120,6 +135,10 @@ public sealed partial class MainWindow
                 s.Import(recipe with { Title = title.Text.Trim() });
                 if (result == ContentDialogResult.Primary) s.Show(recipe.Id);
             });
+        }
+        catch (JsonException e) when (e.Path != null)
+        {
+            Report($"Unsupported widget field or value at line {e.LineNumber + 1}. Check for a newer Widget Canvas version or review the widget in the designer.");
         }
         catch (JsonException e)
         {

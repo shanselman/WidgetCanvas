@@ -7,17 +7,33 @@ namespace WidgetCore;
 // The two hosts share a deliberately small, offline-safe Adaptive Cards 1.5 profile.
 public static class CardTemplate
 {
+    private const string ArtRoot = "https://widgetcanvas.net/art/";
+    private const string PngPrefix = "data:image/png;base64,";
+    private static readonly Dictionary<string, string> Gallery = typeof(CardTemplate).Assembly.GetManifestResourceNames()
+        .Where(name => name.StartsWith("Gallery.", StringComparison.Ordinal))
+        .ToDictionary(name => ArtRoot + name["Gallery.".Length..], name => name, StringComparer.Ordinal);
     private static readonly Regex Binding = new(@"\$\{([a-zA-Z]+)\}", RegexOptions.CultureInvariant);
     private static readonly HashSet<string> DisplayProperties = [
         "type", "id", "size", "weight", "color", "fontType", "spacing", "style", "width", "height",
         "minHeight", "horizontalAlignment", "verticalContentAlignment", "lang", "fallbackText", "backgroundColor"
     ];
 
-    internal static bool IsInlinePng(string? url)
+    internal static bool IsAllowedImage(string? url)
     {
-        const string prefix = "data:image/png;base64,";
-        return url != null && url.StartsWith(prefix + "iVBORw0KGgo", StringComparison.Ordinal)
-            && Convert.TryFromBase64String(url[prefix.Length..], new byte[Cards.MaxImageBytes], out int length) && length >= 8;
+        return url != null && (Gallery.ContainsKey(url) || url.StartsWith(PngPrefix + "iVBORw0KGgo", StringComparison.Ordinal)
+            && Convert.TryFromBase64String(url[PngPrefix.Length..], new byte[Cards.MaxImageBytes], out int length) && length >= 8);
+    }
+
+    // Both Windows surfaces resolve known gallery URLs offline. A file cannot trigger an arbitrary web request.
+    internal static byte[] ReadImage(string url)
+    {
+        if (!Gallery.TryGetValue(url, out var name)) return Convert.FromBase64String(url[PngPrefix.Length..]);
+        using var stream = typeof(CardTemplate).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidDataException("Missing gallery image.");
+        if (stream.Length > Cards.MaxImageBytes) throw new InvalidDataException("Gallery image exceeds the widget limit.");
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        return bytes;
     }
 
     public static bool HasAction(Recipe recipe, string verb) => recipe.Card is { } card &&
@@ -71,8 +87,8 @@ public static class CardTemplate
                         fields.Add("image");
                         break;
                     }
-                    if (!IsInlinePng(url))
-                        throw new InvalidDataException("Images must be embedded PNGs or use the approved ${image} binding.");
+                    if (!IsAllowedImage(url))
+                        throw new InvalidDataException("Use a Widget Canvas gallery image, a small inline PNG or the approved ${image} binding.");
                     break;
                 case ("actions", "Action.OpenUrl") when Get("title") != null:
                     if (Get("url") == "${mapUrl}" && recipe.Kind == "map" && visible) fields.Add("mapUrl");
@@ -170,6 +186,8 @@ public static class CardTemplate
                             item["$when"] = "${$host.isUserContextAuthenticated == true}";
                     }
                 }
+                else if (name == "url" && node["type"]?.ToString() == "Image" && child?.ToString() is { } url && Gallery.ContainsKey(url))
+                    node[name] = PngPrefix + Convert.ToBase64String(ReadImage(url));
                 else if (desktop && child is JsonValue value && value.TryGetValue<string>(out var text) && text.Contains("${"))
                     node[name] = Binding.Replace(text, match => data[match.Groups[1].Value]);
             }

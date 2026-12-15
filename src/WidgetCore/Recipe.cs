@@ -115,8 +115,8 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             throw new InvalidDataException("Unknown data source kind.");
         if (Version != 2 && (Kind == "rss" || Chart != null || SampleImage != null))
             throw new InvalidDataException("Charts, map previews and RSS require version 2.");
-        if (SampleImage != null && (Kind != "map" || !CardTemplate.IsInlinePng(SampleImage)))
-            throw new InvalidDataException("A map preview must be a small inline PNG.");
+        if (SampleImage != null && (Kind != "map" || !CardTemplate.IsAllowedImage(SampleImage)))
+            throw new InvalidDataException("Use a gallery image or small inline PNG for the map preview.");
         if (Chart != null && !(Kind == "json" && Chart is "sparkline" or "checks" or "battery" or "aqi" or "storm"
             || Kind == "status" && Chart == "checks"))
             throw new InvalidDataException("Choose a JSON chart or use checks with a status widget.");

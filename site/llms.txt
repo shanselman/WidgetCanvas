@@ -9,9 +9,12 @@
 - [Designer](https://widgetcanvas.net/designer/): Browser-only validation and sample preview.
 - [Setup and downloads](https://widgetcanvas.net/#install): Signed Windows app and installation instructions.
 - [Gallery](https://widgetcanvas.net/examples/): Downloadable Adaptive Cards with charts, gauges, public camera and forecast snapshots. Connect addresses locally in Source.
+- [Gallery PNGs](https://widgetcanvas.net/art/index.json): Use exact image URLs in Widget Canvas 0.3 and later. Preserve attribution and license information.
 
 ## Examples (JSON)
 
+- [Hello, World! Earth from orbit](https://widgetcanvas.net/examples/earth-now.json)
+- [Flight tracker shortcut and destination weather](https://widgetcanvas.net/examples/flight-status.json)
 - [Timer](https://widgetcanvas.net/examples/timer.json)
 - [Note](https://widgetcanvas.net/examples/note.json)
 - [Website status](https://widgetcanvas.net/examples/status.json)

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { validate } from '../site/profile.mjs';
@@ -11,7 +11,7 @@ if (tag && !/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error('Expected a stable rel
 const bundle = tag ? `${releases}/download/${tag}/WidgetCanvas-${tag}.msixbundle` : `${releases}/latest`;
 const read = path => readFileSync(join(repo, path), 'utf8');
 const write = (path, text) => writeFileSync(join(out, path), text);
-for (const dir of ['', 'examples', 'designer', 'arrange-windows-widgets']) {
+for (const dir of ['', 'examples', 'designer', 'arrange-windows-widgets', 'art']) {
   mkdirSync(join(out, dir), { recursive: true });
 }
 for (const file of ['SKILL.md', 'llms.txt', 'INSTALL.txt']) copyFileSync(join(repo, 'site', file), join(out, file));
@@ -26,9 +26,32 @@ for (const key of ['timer', 'departure', 'status', 'glucose', 'map', 'json', 'no
   write(`examples/${key}.widgetcanvas`, raw);
 }
 const ideas = JSON.parse(read('site/ideas.json'));
-const artwork = name => `data:image/png;base64,${readFileSync(join(repo, 'site', 'art', `${name}.png`)).toString('base64')}`;
+const agentPrompt = JSON.parse(read('site/prompt.json'));
+for (const key of ['prefix', 'example', 'guidePrefix']) {
+  if (!agentPrompt[key]?.trim() || agentPrompt[key] !== agentPrompt[key].trim().replace(/\s+/g, ' '))
+    throw new Error(`Expected a non-empty single line for prompt.${key}`);
+}
+const firstIdea = ideas.find(idea => idea.id === agentPrompt.exampleId);
+if (!firstIdea || !read('README.md').includes(`${agentPrompt.prefix} ${agentPrompt.example}`))
+  throw new Error('Keep the shared example, gallery and README prompt in sync.');
+firstIdea.prompt = agentPrompt.example;
+const artRoot = 'https://widgetcanvas.net/art/';
+const galleryArt = {};
+for (const file of readdirSync(join(repo, 'site', 'art')).filter(file => file.endsWith('.png'))) {
+  const png = readFileSync(join(repo, 'site', 'art', file));
+  if (!/^[a-z0-9-]+\.png$/.test(file) || png.length > 45000 || png.readBigUInt64BE() !== 0x89504e470d0a1a0an)
+    throw new Error(`Invalid gallery image: ${file}`);
+  galleryArt[artRoot + file] = `art/${file}`;
+  write(`art/${file}`, png);
+}
+write('art/index.json', JSON.stringify(Object.keys(galleryArt), null, 2));
+function artwork(name) {
+  const url = `${artRoot}${name}.png`;
+  if (!Object.hasOwn(galleryArt, url)) throw new Error(`Missing artwork: ${name}`);
+  return url;
+}
 const charts = {};
-for (const { feed, prompt, icon, link, art, alt, display, note, credit, ...widget } of ideas) {
+for (const { feed, prompt, icon, link, art, alt, display, note, credit, route, ...widget } of ideas) {
   const url = feed && new URL(feed);
   if ((url ? url.protocol !== 'https:' || url.username || url.password || url.hash : !note) ||
       !prompt || !icon || Object.hasOwn(examples, widget.id))
@@ -40,6 +63,21 @@ for (const { feed, prompt, icon, link, art, alt, display, note, credit, ...widge
   } else {
     const value = card.body.find(item => item.id === 'value');
     if (display) value.text = display;
+    if (route) {
+      const airport = ({code, city}, horizontalAlignment) => ({ type: 'Column', width: 'stretch', items: [
+        {type: 'TextBlock', text: code, horizontalAlignment, size: 'ExtraLarge', weight: 'Bolder'},
+        {type: 'TextBlock', text: city, horizontalAlignment, size: 'Small', isSubtle: true, spacing: 'Small'}
+      ] });
+      card.body.unshift({type:'ColumnSet', $when:'${showDetails}', columns:[
+        airport(route[0], 'Left'),
+        {type:'Column', width:'auto', verticalContentAlignment:'Center', items:[
+          {type:'TextBlock', text:'→', size:'Large', color:'Accent'}
+        ]},
+        airport(route[1], 'Right')
+      ]});
+      value.size = 'Medium';
+      value.separator = true;
+    }
     if (widget.healthyValue || kind === 'rss') value.size = 'Large';
     if (art) {
       const image = { type: 'Image', url: artwork(art), altText: alt, size: 'Stretch', $when: '${showDetails}' };
@@ -80,7 +118,7 @@ for (const { feed, prompt, icon, link, art, alt, display, note, credit, ...widge
   }
   if (link) card.actions.push({ type: 'Action.OpenUrl', ...link });
   const raw = JSON.stringify({ version: 2, ...widget, card }, null, 2);
-  examples[widget.id] = validate(raw);
+  examples[widget.id] = validate(raw, galleryArt);
   write(`examples/${widget.id}.json`, raw);
   write(`examples/${widget.id}.widgetcanvas`, raw);
 }
@@ -89,9 +127,11 @@ const map = readFileSync(join(repo, 'src/WidgetHost/Assets/Map.png')).toString('
 const icon = readFileSync(join(repo, 'src/WidgetHost/Assets/Square44x44Logo.scale-200.png')).toString('base64');
 const layout = read('site/layout.html');
 const script = `const examples = ${safeJSON(examples)};
+const galleryArt = ${safeJSON(galleryArt)};
+const agentPrompt = ${safeJSON(agentPrompt)};
 const ideas = ${safeJSON(ideas)};
 const charts = ${safeJSON(charts)};
-const skill = ${safeJSON(read('site/SKILL.md'))};
+const skill = ${safeJSON(read('site/SKILL.md').trimEnd().replaceAll('\r\n', '\n'))};
 const sampleMap = "data:image/png;base64,${map}";
 ${read('site/profile.mjs')}
 ${read('site/ui.js')}`;

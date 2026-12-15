@@ -6,7 +6,9 @@ Ask Copilot for a widget, import an existing [Adaptive Card](https://adaptivecar
 
 ## Use any agent
 
-Start with the [one-line examples](../README.md). A tool-enabled agent on Windows can check for the app and open the `.widgetcanvas` file it creates. Select **Add to desktop** to keep it, or **Library only** to save without floating it. When Windows asks, choose Widget Canvas as the handler. An agent without local tools can attach a file for you to double-click. For text-only chats, choose **Paste widget** in the app. If your agent can't browse, use **Copy prompt for AI** to include the full instructions.
+Start with the [one-line examples](../README.md). A tool-enabled agent on Windows can check for the app and open the `.widgetcanvas` file it creates. Select **Add to desktop** to keep it, or **Library only** to save without floating it. When Windows asks, choose Widget Canvas as the handler. An agent without local tools can attach a file for you to double-click. For text-only chats, choose **Paste widget** in the app.
+
+The app and homepage build **Copy prompt for my agent** from the same [prompt and example](../site/prompt.json). Edit the request before copying it. If your agent can't browse, use **Copy full guide** (under **…** in the app) to include the bundled [skill](../site/SKILL.md). Older builds have only **Copy prompt for AI**, which copies the full guide.
 
 **Import file** accepts standalone Adaptive Card JSON or full version 2 widgets. Reusing an ID creates a separate copy in the app. **Export** saves the design and runtime options as `.widgetcanvas` (plain UTF-8 JSON) or `.json`. It never includes the configured connection, permissions, live data, placement or timer state. Review the design, labels, links and coordinates before sharing.
 
@@ -53,7 +55,9 @@ $w = '.\scripts\Widget.ps1'
 
 `Import` creates a new ID, never overwrites one. `Export -CardOnly` emits the card template, not the runtime settings, current data or credentials. To edit a saved widget or use a data source, export the **full** widget, edit `card`, then `Apply` it. The [version 2 configuration](../schema/widget.schema.json) supplies identity and runtime settings outside the card. For example, [the timer](../examples/timer.json) defines the duration and a card with standard TextBlock and Action.Execute elements.
 
-**Compatibility:** the shared profile supports Adaptive Cards 1.0–1.5 with TextBlock, Container, ColumnSet, Column, FactSet, Image (inline PNG or approved snapshot), and top-level Action.OpenUrl (fixed public HTTPS links) or Action.Execute (enabled runtime verbs). Use 1.5 for new designs. There are no arbitrary scripts, remote image loads, input forms, or dynamic link destinations. Imports are for self-contained cards, not arbitrary apps, a full implementation of every Teams extension, or an A2UI message stream. Use `Test` and `Preview` before applying changes.
+**Compatibility:** the shared profile supports Adaptive Cards 1.0–1.5 with TextBlock, Container, ColumnSet, Column, FactSet, Image (catalog PNG, inline PNG or approved snapshot), and top-level Action.OpenUrl (fixed public HTTPS links) or Action.Execute (enabled runtime verbs). Use 1.5 for new designs. There are no arbitrary scripts, remote image loads, input forms, or dynamic link destinations. Imports are for self-contained cards, not arbitrary apps, a full implementation of every Teams extension, or an A2UI message stream. Use `Test` and `Preview` before applying changes.
+
+For artwork, choose a [gallery PNG](https://widgetcanvas.net/art/index.json) in the designer and copy its URL. For example, use `"url":"https://widgetcanvas.net/art/cascades.png"` for an `Image`. Starting in 0.3, the native app resolves these exact URLs from packaged resources, including offline, and keeps the URL when exporting. The designer can also add your own small PNG directly to the file without uploading it. See [image credits](ideas.md#credits). To publish new catalog art, add a lowercase, hyphenated PNG of at most 45,000 bytes under `site\art` and release the matching host.
 
 Use standard `${name}` bindings in text, titles, fact values and image alt text. Canvas supplies `title` and optional `caption`. Conditional elements use `"$when": "${showDetails}"` (not Small), `showImage`, `canRefresh`, `canStart` or `running`. The runtime handles named fields only, not arbitrary template expressions.
 
@@ -83,7 +87,7 @@ In the library select **Source** beside the widget, paste an HTTPS address and c
 | `glucose` | Latest valid `sgv`, supplied direction, local reading time, and a time-proportional line with breaks for gaps longer than ten minutes. Defaults to six hours. Readings at least 15 minutes old are marked stale when rendered. Missing data is not interpolated. |
 | `timer` | Start, pause, resume and reset. The deadline survives sleep and app restarts. A running Board card shows its end time, not a continuously ticking display. No background alarm. |
 | `status` | GET the configured address and show the HTTP response code. Network failures and timeouts are different from HTTP error responses. Redirects are not followed. |
-| `map` | A periodically refreshed map or camera image, caption and Bing Maps link. Optional `sampleImage` is an offline inline PNG, never a feed URL. Credit the provider in the caption. Board snapshots over 45,000 bytes fall back to the caption and link. |
+| `map` | A periodically refreshed map or camera image, caption and Bing Maps link. Optional `sampleImage` is a catalog or inline PNG, never a feed URL. Credit the provider in the caption. Board snapshots over 45,000 bytes fall back to the caption and link. |
 | `rss` | The first plain-text RSS item or Atom entry title (up to 300 characters). No HTML, linked images, dynamic navigation or external entities. Only fixed HTTPS actions in the template can open a site. |
 | `json` | Read one short scalar such as `current.temperature` from a JSON object. Use public, non-sensitive metrics only. |
 | `note` | A static Adaptive Card. No data connection. |

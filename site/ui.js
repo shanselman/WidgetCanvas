@@ -46,15 +46,14 @@ const element = (tag, text, cls) => {
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .slice(seconds >= 3600 ? 0 : 1).map(n => String(n).padStart(2, '0')).join(':');
 
-function countdown(total, clock, toggle, reset, paint) {
+function countdown(total, clock, toggle, reset) {
   let left = total, end = 0, timer;
   function tick() {
     if (end) left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
     if (!left) { end = 0; clearInterval(timer); }
     clock.textContent = duration(left);
     const label = end ? 'Pause' : left && left < total ? 'Resume' : 'Start';
-    (toggle.querySelector('span') ?? toggle).textContent = label;
-    paint?.(left / total, Boolean(end));
+    toggle.textContent = label;
   }
   toggle.addEventListener('click', () => {
     clearInterval(timer);
@@ -66,13 +65,11 @@ function countdown(total, clock, toggle, reset, paint) {
   tick();
 }
 
-const promptPrefix = 'Read https://widgetcanvas.net/SKILL.md and make and open this Windows widget:';
-
 async function copy(text, status = $('copy-status'), manual = $('manual') || $('json'), message = 'Copied. Paste into your Windows agent.') {
   try {
     await navigator.clipboard.writeText(text);
     if (manual.readOnly) manual.hidden = true;
-    status.textContent = page === 'designer' ? 'JSON copied.' : message;
+    status.textContent = message;
   } catch {
     manual.hidden = false;
     manual.value = text;
@@ -122,7 +119,8 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
         block.append(svg);
       } else {
         const img = element('img');
-        img.src = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
+        const url = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
+        img.src = Object.hasOwn(galleryArt, url) ? root + galleryArt[url] : url;
         img.alt = alt;
         block.append(img);
       }
@@ -178,6 +176,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
 }
 
 if (page === 'home') {
+  $('request').defaultValue = agentPrompt.example;
   const desktop = document.querySelector('.desktop-demo');
   for (const handle of desktop.querySelectorAll('.grip')) {
     const tile = handle.closest('.tile');
@@ -223,10 +222,6 @@ if (page === 'home') {
     };
     new ResizeObserver(reset).observe(desktop);
   }
-  countdown(1500, $('clock'), $('toggle'), $('reset'), (fraction, running) => {
-    $('toggle').querySelector('use').setAttribute('href', running ? '#pause' : '#play');
-    $('arc').setAttribute('stroke-dashoffset', 100 * (1 - fraction));
-  });
   const guideStatus = element('div', undefined, 'feedback');
   guideStatus.setAttribute('role','status');
   $('prompt-copy').previousElementSibling.append(guideStatus);
@@ -237,7 +232,7 @@ if (page === 'home') {
       $('copy-status').textContent = 'Describe a widget first.';
       return;
     }
-    const prefix = full ? `${skill}\nMake and open this Windows widget:` : promptPrefix;
+    const prefix = full ? `${skill}\n${agentPrompt.guidePrefix}` : agentPrompt.prefix;
     copy(`${prefix} ${request}`, full ? guideStatus : $('copy-status'));
   }
   $('request').oninput = () => {
@@ -259,7 +254,7 @@ function gallery(host, keys) {
     const row = element('div', undefined, 'row');
     row.append(heading);
     const demo = element('div', undefined, 'example-view');
-    draw(demo, validate(JSON.stringify(item)), 'medium', row);
+    draw(demo, validate(JSON.stringify(item), galleryArt), 'medium', row);
     const links = element('div', undefined, 'actions gallery-tools');
     const path = `${root}examples/${key}`;
     sample.append(row, demo);
@@ -286,7 +281,7 @@ function addRecipeTools(sample, links, idea) {
   const manual = element('textarea');
   manual.hidden = manual.readOnly = true;
   manual.setAttribute('aria-label', `Copy manually · ${title}`);
-  const request = `${promptPrefix} ${prompt} Start with https://widgetcanvas.net/examples/${id}.widgetcanvas` +
+  const request = `${agentPrompt.prefix} ${prompt} Start with https://widgetcanvas.net/examples/${id}.widgetcanvas` +
     (idea.field ? ` (JSON field ${idea.field})` : '') +
     (feed ? ` and show me this public URL to paste into Source, not into the file: ${feed}` : '');
   function copyButton(label, text, message) {
@@ -311,7 +306,7 @@ function addRecipeTools(sample, links, idea) {
   sample.append(status, manual);
 }
 
-if (page === 'home') gallery($('gallery'), ['github-status','aurora-map','glucose','rivian-charge','portland-weather','seattle-traffic']);
+if (page === 'home') gallery($('gallery'), ['github-status','aurora-map','glucose','flight-status','earth-now','seattle-traffic']);
 if (page === 'examples') {
   gallery($('ideas'), [...recipes.keys()]);
   gallery($('gallery'), Object.keys(examples).filter(key => !recipes.has(key)));
@@ -331,7 +326,7 @@ if (page === 'designer') {
   function refresh() {
     clearTimeout(timeout);
     try {
-      const widget = validate(input.value);
+      const widget = validate(input.value, galleryArt);
       draw($('preview'), widget, document.querySelector('input[name=size]:checked').value);
       input.setAttribute('aria-invalid','false');
       $('validation').textContent = '✓ Passed browser checks';
@@ -357,8 +352,36 @@ if (page === 'designer') {
   input.onblur = refresh;
   document.querySelector('.modes').onchange = refresh;
   $('format').onclick = () => { if (refresh()) { input.value = pretty(JSON.parse(input.value)); refresh(); } };
-  $('copy-json').onclick = () => { if (refresh()) copy(input.value); };
+  $('copy-json').onclick = () => { if (refresh()) copy(input.value, $('copy-status'), input, 'JSON copied.'); };
   $('open-file').onclick = () => $('file').click();
+  for (const url of Object.keys(galleryArt)) $('art-picker').add(new Option(url.split('/').pop(), url));
+  $('copy-art').onclick = () => copy($('art-picker').value, $('art-status'), $('art-manual'), 'Image URL copied.');
+  $('local-art').onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = '';
+    const original = input.value;
+    try {
+      if (file.size > 45000) throw new Error('Choose a PNG up to 45,000 bytes.');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const url = 'data:image/png;base64,' + btoa(String.fromCharCode(...bytes));
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      if (original !== input.value) throw new Error('The widget changed. Choose your PNG again.');
+      const widget = JSON.parse(original);
+      if (widget.kind === 'map') widget.sampleImage = url;
+      else {
+        const card = widget.card ?? widget;
+        card.body.unshift({type:'Image', url, altText:'Custom image', size:'Stretch', $when:'${showDetails}'});
+      }
+      const next = pretty(widget);
+      validate(next, galleryArt);
+      input.value = next;
+      refresh();
+      $('art-status').textContent = 'PNG embedded locally. Review its description before sharing.';
+    } catch (e) { $('art-status').textContent = `Could not add PNG: ${e.message}`; }
+  };
   $('file').onchange = async event => {
     const file = event.target.files[0];
     if (!file) return;
