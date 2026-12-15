@@ -186,7 +186,7 @@ public sealed partial class MainWindow
 
     private async void OpenDesigner(object sender, RoutedEventArgs args)
     {
-        if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("https://shanselman.github.io/WidgetCanvas/designer/")))
+        if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("https://widgetcanvas.net/designer/")))
             Report("Could not open the designer in your browser.");
     }
 }

@@ -29,7 +29,7 @@ internal static class WidgetData
         return CryptographicBuffer.EncodeToBase64String(await new DataProtectionProvider("LOCAL=user").ProtectAsync(buffer));
     }
 
-    public static async Task<Snapshot> Load(Entry entry, CancellationToken token)
+    public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false)
     {
         var r = entry.Recipe;
         var now = DateTimeOffset.UtcNow;
@@ -37,7 +37,7 @@ internal static class WidgetData
         if (entry.ProtectedAddress == null)
         {
             snap = Snapshot.Sample(r, now);
-            if (r.Kind == "map")
+            if (r.Kind == "map" && snap.Image == null)
                 snap = snap with { Image = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Assets", "Map.png")) };
         }
         else
@@ -54,6 +54,16 @@ internal static class WidgetData
                 return Snapshot.Failure("Can't open this source. Reconnect it in Widget Canvas.");
             }
         }
+        token.ThrowIfCancellationRequested();
+        if (r.Chart != null)
+        {
+            try
+            {
+                var points = (history ?? new ChartHistory()).Observe(entry, snap);
+                return snap.Error == null ? snap with { Image = ChartImage.Draw(r.Chart, points) } : snap;
+            }
+            catch (InvalidDataException e) { return Snapshot.Failure(e.Message); }
+        }
         if (snap.Series != null) return snap with { Image = Plot(snap.Series, now, r) };
         if (snap.Image != null && !entry.IsDemo)
         {
@@ -62,8 +72,15 @@ internal static class WidgetData
                 using var stream = new MemoryStream(snap.Image);
                 using var image = Image.FromStream(stream);
                 if (image.Width > 4096 || image.Height > 4096) return Snapshot.Failure("Map image is too large.");
-                using var thumbnail = new Bitmap(image, 640, Math.Clamp(640 * image.Height / image.Width, 100, 480));
-                return snap with { Image = Png(thumbnail) };
+                // Preserve the aspect ratio of square forecasts and camera frames. Win+W has a small payload budget.
+                double scale = Math.Min(1, Math.Min(640d / image.Width, 480d / image.Height));
+                for (;; scale *= 0.75)
+                {
+                    using var thumbnail = new Bitmap(image, Math.Max(1, (int)(image.Width * scale)), Math.Max(1, (int)(image.Height * scale)));
+                    var bytes = Png(thumbnail);
+                    if (!board || bytes.Length <= Cards.MaxImageBytes || Math.Max(thumbnail.Width, thumbnail.Height) <= 96)
+                        return snap with { Image = bytes };
+                }
             }
             catch (ArgumentException) { return Snapshot.Failure("Invalid map image."); }
         }

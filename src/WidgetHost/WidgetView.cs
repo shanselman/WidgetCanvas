@@ -10,6 +10,7 @@ internal sealed class WidgetView : IDisposable
 {
     public readonly StackPanel Root = new() { Padding = new Thickness(20, 12, 20, 16), Spacing = 8 };
     private readonly CancellationTokenSource lifetime = new();
+    private readonly ChartHistory history = new();
     private readonly AdaptiveCardView card;
     private readonly MainWindow? library;
     private readonly TextBlock status = Ui.Label("Loading…");
@@ -109,7 +110,7 @@ internal sealed class WidgetView : IDisposable
         loading = true;
         try
         {
-            var result = await WidgetData.Load(entry, lifetime.Token);
+            var result = await WidgetData.Load(entry, lifetime.Token, history);
             if (lifetime.IsCancellationRequested) return;
             snapshot = result;
             failures = result.Error != null ? failures + 1 : 0;

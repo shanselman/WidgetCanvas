@@ -10,7 +10,10 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
     "title": { "$ref": "#/$defs/label", "maxLength": 64 },
     "caption": { "$ref": "#/$defs/label", "maxLength": 160 },
-    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note"] },
+    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss"] },
+    "chart": { "enum": ["checks", "sparkline", "battery", "aqi", "storm"] },
+    "healthyValue": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "sampleImage": { "type": "string", "pattern": "^data:image/png;base64,iVBORw0KGgo", "maxLength": 60022 },
     "source": { "$ref": "#/$defs/label", "maxLength": 48, "description": "Local connection name, never an address" },
     "field": { "type": "string", "pattern": "^[\\w-]+(\\.[\\w-]+){0,7}$", "maxLength": 100 },
     "hours": { "type": "integer", "minimum": 1, "maximum": 24, "default": 6 },
@@ -33,9 +36,16 @@
   "$defs": { "label": { "type": "string", "minLength": 1, "pattern": "^(?!.*://)(?=.*\\S)[^\\u0000-\\u001f]+$" } },
   "allOf": [
     {
-      "if": { "properties": { "kind": { "enum": ["glucose", "status", "json", "map"] } } },
+      "if": { "properties": { "kind": { "enum": ["glucose", "status", "json", "map", "rss"] } } },
       "then": { "required": ["source"] }
     },
+    { "if": { "required": ["sampleImage"] }, "then": { "properties": { "kind": { "const": "map" } } } },
+    { "if": { "required": ["chart"] }, "then": { "anyOf": [
+      { "properties": { "kind": { "const": "json" } } },
+      { "properties": { "kind": { "const": "status" }, "chart": { "const": "checks" } } }
+    ] } },
+    { "if": { "required": ["chart"], "properties": { "kind": { "const": "json" }, "chart": { "const": "checks" } } },
+      "then": { "required": ["healthyValue"] }, "else": { "not": { "required": ["healthyValue"] } } },
     {
       "if": { "properties": { "kind": { "const": "timer" } } },
       "then": { "required": ["seconds"], "properties": { "seconds": { "minimum": 1 } } }

@@ -2,7 +2,7 @@
 
 Ask Copilot for a widget, import an existing [Adaptive Card](https://adaptivecards.microsoft.com/), or edit the JSON yourself. Float it on the Windows 11 desktop or pin it to **Win+W**. Both surfaces use the same card design. Widget Canvas handles data, state and positioning without a running AI session or a new executable per prompt.
 
-**[Get Widget Canvas](https://shanselman.github.io/WidgetCanvas/#install) · [Examples](https://shanselman.github.io/WidgetCanvas/examples/) · [Designer](https://shanselman.github.io/WidgetCanvas/designer/) · [Portable SKILL.md](https://shanselman.github.io/WidgetCanvas/SKILL.md) · [llms.txt](https://shanselman.github.io/WidgetCanvas/llms.txt)**
+**[Get Widget Canvas](https://widgetcanvas.net/#install) · [Examples](https://widgetcanvas.net/examples/) · [Designer](https://widgetcanvas.net/designer/) · [Portable SKILL.md](https://widgetcanvas.net/SKILL.md) · [llms.txt](https://widgetcanvas.net/llms.txt)**
 
 ## Use any agent
 
@@ -61,9 +61,18 @@ Use standard `${name}` bindings in text, titles, fact values and image alt text.
 | --- | --- |
 | `glucose` | `${value}`, `${time}`, `${trend}`, `${range}` and an Image with `"url":"${image}"`. Always show the value and time. |
 | `timer` | `${remaining}` and `${startLabel}`. Use `start`, `pause` and `reset` verbs. |
-| `status`, `json` | `${value}` and `${time}`. |
+| `status`, `json` | `${value}` and `${time}`. Add `${image}` for an optional `chart`. |
+| `rss` | `${value}` for the first plain-text headline, `${time}` for the check time. |
 | `map` | `${image}` and `${caption}` with `Action.OpenUrl` bound to `${mapUrl}`. |
 | Any connected source | `refresh` verb, normally gated by `${canRefresh}`. |
+
+### Live graphics
+
+In v0.2 or later, add `chart` to the outer widget and an `Image` with `"url":"${image}"`, `"size":"Stretch"`, `"altText":"${caption}"` and `"$when":"${showImage}"` to the card. Supply a caption and always show `${value}` and `${time}` as text, including at Small. These are ordinary Adaptive Card images rendered locally, not scripts or hosted charts.
+
+For `json`, choose `sparkline` (numeric observations), `battery` (0–100), `aqi` (US AQI bands), `storm` (integer 0–5) or `checks` (exact match against a required `healthyValue`, e.g. `All Systems Operational`). For `status`, `checks` treats HTTP 2xx as healthy. Tall ticks are healthy, short ticks are other responses, purple stubs mark failed requests, and dim dots are unfilled slots.
+
+Sparklines and ticks keep up to 32 observations, newest on the right. Each active desktop view and Board pin collects its own history in memory. These are checks, not fixed time intervals or a historical SLA. Reopening a view starts fresh; errors break the sparkline. Demonstration values are never mixed into connected charts.
 
 ## Connect a source
 
@@ -74,7 +83,8 @@ In the library select **Source** beside the widget, paste an HTTPS address and c
 | `glucose` | Latest valid `sgv`, supplied direction, local reading time, and a time-proportional line with breaks for gaps longer than ten minutes. Defaults to six hours. Readings at least 15 minutes old are marked stale when rendered. Missing data is not interpolated. |
 | `timer` | Start, pause, resume and reset. The deadline survives sleep and app restarts. A running Board card shows its end time, not a continuously ticking display. No background alarm. |
 | `status` | GET the configured address and show the HTTP response code. Network failures and timeouts are different from HTTP error responses. Redirects are not followed. |
-| `map` | A static image, caption and Bing Maps link. The sample is a schematic, not a live map. Supply a permitted image URL for the location and put attribution in the caption. Board snapshots over 45,000 bytes fall back to the caption and link. |
+| `map` | A periodically refreshed map or camera image, caption and Bing Maps link. Optional `sampleImage` is an offline inline PNG, never a feed URL. Credit the provider in the caption. Board snapshots over 45,000 bytes fall back to the caption and link. |
+| `rss` | The first plain-text RSS item or Atom entry title (up to 300 characters). No HTML, linked images, dynamic navigation or external entities. Only fixed HTTPS actions in the template can open a site. |
 | `json` | Read one short scalar such as `current.temperature` from a JSON object. Use public, non-sensitive metrics only. |
 | `note` | A static Adaptive Card. No data connection. |
 

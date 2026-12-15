@@ -7,7 +7,8 @@ namespace WidgetCore;
 
 public sealed record Recipe(int Version, string Id, string Title, string Kind, string[]? Blocks = null,
     string? Source = null, string? Caption = null, int Seconds = 0, int Hours = 6,
-    bool Grid = true, double? Latitude = null, double? Longitude = null, string? Field = null, JsonElement? Card = null)
+    bool Grid = true, double? Latitude = null, double? Longitude = null, string? Field = null, JsonElement? Card = null,
+    string? Chart = null, string? HealthyValue = null, string? SampleImage = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.General)
     {
@@ -110,8 +111,19 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             Longitude is < -180 or > 180)
             throw new InvalidDataException("Invalid time range or map coordinates.");
 
-        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json"))
+        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss"))
             throw new InvalidDataException("Unknown data source kind.");
+        if (Version != 2 && (Kind == "rss" || Chart != null || SampleImage != null))
+            throw new InvalidDataException("Charts, map previews and RSS require version 2.");
+        if (SampleImage != null && (Kind != "map" || !CardTemplate.IsInlinePng(SampleImage)))
+            throw new InvalidDataException("A map preview must be a small inline PNG.");
+        if (Chart != null && !(Kind == "json" && Chart is "sparkline" or "checks" or "battery" or "aqi" or "storm"
+            || Kind == "status" && Chart == "checks"))
+            throw new InvalidDataException("Choose a JSON chart or use checks with a status widget.");
+        if (Kind == "json" && Chart == "checks"
+            ? string.IsNullOrWhiteSpace(HealthyValue) || HealthyValue.Length > 80 || HealthyValue.Contains("://") || HealthyValue.Any(char.IsControl)
+            : HealthyValue != null)
+            throw new InvalidDataException("Only JSON checks require a short, plain healthyValue.");
         if (Kind is not ("timer" or "note") && string.IsNullOrWhiteSpace(Source))
             throw new InvalidDataException("Give the local connection a short source name, not a URL.");
         if (Kind == "timer" && Seconds < 1) throw new InvalidDataException("Set the timer duration in seconds.");

@@ -9,9 +9,9 @@ The desired result is a visible widget, not a code listing. Use the user's actua
 
 ## Tool-enabled agents on the user's Windows PC
 
-1. Check the current user with `Get-AppxPackage -Name WindowsWidgetsWithAI.WidgetHost`. If present and healthy, use it. Do not reinstall per widget. Use the Windows app on the user's actual machine, not a cloud shell, container or CI runner.
+1. Check the current user with `Get-AppxPackage -Name WindowsWidgetsWithAI.WidgetHost`. Use a healthy installation; do not reinstall per widget. Charts, RSS and `sampleImage` require version 0.2.0 or newer. If an older release needs an update, explain why and follow the same signed install process. Use the user's Windows PC, not a cloud shell or CI runner.
 2. If missing, tell the user what is needed before installing. Respect their tool and installation permissions. Check `https://api.github.com/repos/shanselman/WidgetCanvas/releases/latest` for a stable release with exactly one `WidgetCanvas-v<major>.<minor>.<patch>.msixbundle` asset. Download only that release's asset from `https://github.com/shanselman/WidgetCanvas/releases/download/` to a new local file. Check its SHA-256 against the release asset digest and require `Get-AuthenticodeSignature` status `Valid`. If authorized, open it with `Invoke-Item -LiteralPath $bundle` to start Windows App Installer. Let the user confirm Install, then check the package again. The package registers `.widgetcanvas`; never write registry associations, add trusted certificates, enable Developer Mode or bypass Windows prompts.
-3. If a signed release isn't available, **still make the file**. Explain that a signed installer isn't available yet and show the [current setup options](https://shanselman.github.io/WidgetCanvas/#install). Do not silently install an unsigned preview. If a download is invalid, do not open it. If already installed but the file association is missing, let the user choose Widget Canvas in Open with.
+3. If a signed release isn't available, **still make the file**. Explain the limitation and show the [current setup options](https://widgetcanvas.net/#install). Never install an unsigned preview automatically or open an invalid download. If already installed but the file association is missing, let the user choose Widget Canvas in Open with.
 4. Write the complete widget described below as a UTF-8 file named `<id>.widgetcanvas` in a user-accessible folder. Use your file tool or a JSON serializer, not an interpolated shell string: `${remaining}` and other bindings must survive literally. Pick a new filename rather than overwriting existing work. Re-read and validate the JSON and required fields. Do not save a `.json` or `.txt` extension after `.widgetcanvas`.
 5. With the app installed, run `Invoke-Item -LiteralPath $file` on that exact file. This shows a native sample preview. Leave confirmation to the user: choose **Add to desktop** (older versions: **Add to library**, then **Float**). For a connected widget, configure the feed under **Source** locally. Report where the file is and what actually opened. Do not paste the JSON into the chat unless asked.
 
@@ -51,8 +51,10 @@ Use version **2** (number) outside, Adaptive Card **"1.5"** (string) inside. Sta
 - `note`: static text, facts or columns. `timer`: `seconds` from 1 to 86400. Always show `${remaining}` in a visible TextBlock. Keep the three timer actions above.
 - `status`: set `source` to e.g. `Website`. Display `${value}` (HTTP status) and `${time}` (last check).
 - `json`: set `source` and `field` (a dot-separated path such as `current.temperature`, up to eight segments, one short scalar). Display `${value}` and `${time}`. No arbitrary queries or multiple live metrics.
+- `rss`: use a short `source` label. Show `${value}` (first plain RSS/Atom headline) and `${time}` in visible TextBlocks. Use a fixed public link for the publisher, not a link from feed content.
+- For a `json` feed, optionally add `chart` of `sparkline` (numeric), `battery` (0–100), `aqi` (US AQI), `storm` (G-scale integer 0–5) or `checks` (also set `healthyValue` to the exact good response). A `status` widget can use `checks` for HTTP 2xx without `healthyValue`. Charts require visible `${value}` and `${time}` plus an Image like `{"type":"Image","url":"${image}","size":"Stretch","altText":"Recent checks","$when":"${showImage}"}`. Ticks and lines start empty on connection and collect up to 32 observations per open view, not historical uptime.
 - `glucose`: set `source` to `Glucose`, `hours` to 1–24 (default 6), `grid` to true or false. Always show `${value}` and `${time}` in unconditional TextBlocks. Use `${trend}` and `${range}` for direction and chart description. Add `{"type":"Image","url":"${image}","size":"Stretch","altText":"${range}","$when":"${showImage}"}` for the sparkline. This is a display, not a medical alarm. The user connects a Nightscout entries feed locally; Board sharing is opt-in.
-- `map`: include `source`, public `latitude` and `longitude` numbers and a `caption` for attribution. Use an Image as above with `${caption}` as alt text, a visible `${caption}` TextBlock and `{"type":"Action.OpenUrl","title":"Open in Maps","url":"${mapUrl}"}`. The user supplies a permitted static image source locally.
+- `map`: include `source`, public `latitude` and `longitude` numbers and a `caption` for attribution. Use an Image as above with `${caption}` as alt text, a visible `${caption}` TextBlock and `{"type":"Action.OpenUrl","title":"Open in Maps","url":"${mapUrl}"}`. The user supplies a permitted snapshot or camera image source locally. Preserve `sampleImage` (optional small inline PNG illustration) when using gallery files. A camera snapshot is not a route ETA.
 - `${title}` and a supplied `${caption}` are available to all kinds. `${value}` already includes units for glucose. Connected feeds may add `{"type":"Action.Execute","title":"Refresh","verb":"refresh","$when":"${canRefresh}"}`. No other execute verbs.
 
 ## Layout
@@ -65,6 +67,6 @@ No remote images, HTML, scripts, inputs, embedded links in text, hidden actions,
 
 For the Windows Board use **Win+W → Add widgets → Widget Canvas → My Widget**, select the saved widget and Save. A running timer shows its finish time on the Board. Placement and grouping are local window settings, not JSON properties.
 
-Designer: https://shanselman.github.io/WidgetCanvas/designer/
-Schema: https://shanselman.github.io/WidgetCanvas/schema.json
-Examples: https://shanselman.github.io/WidgetCanvas/examples/
+Designer: https://widgetcanvas.net/designer/
+Schema: https://widgetcanvas.net/schema.json
+Examples: https://widgetcanvas.net/examples/

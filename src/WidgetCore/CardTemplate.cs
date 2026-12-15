@@ -13,6 +13,13 @@ public static class CardTemplate
         "minHeight", "horizontalAlignment", "verticalContentAlignment", "lang", "fallbackText", "backgroundColor"
     ];
 
+    internal static bool IsInlinePng(string? url)
+    {
+        const string prefix = "data:image/png;base64,";
+        return url != null && url.StartsWith(prefix + "iVBORw0KGgo", StringComparison.Ordinal)
+            && Convert.TryFromBase64String(url[prefix.Length..], new byte[Cards.MaxImageBytes], out int length) && length >= 8;
+    }
+
     public static bool HasAction(Recipe recipe, string verb) => recipe.Card is { } card &&
         card.TryGetProperty("actions", out var actions) && actions.EnumerateArray()
             .Any(a => a.TryGetProperty("verb", out var v) && v.ValueEquals(verb));
@@ -29,6 +36,10 @@ public static class CardTemplate
             throw new InvalidDataException("Timer cards require ${remaining} text.");
         if (recipe.Kind == "map" && (!fields.Contains("caption") || !fields.Contains("mapUrl")))
             throw new InvalidDataException("Maps require ${caption} attribution and an OpenUrl with ${mapUrl}.");
+        if ((recipe.Chart != null || recipe.Kind == "rss") && (!fields.Contains("value") || !fields.Contains("time")))
+            throw new InvalidDataException("Charts and headlines require visible ${value} and ${time} text.");
+        if (recipe.Chart != null && !fields.Contains("image"))
+            throw new InvalidDataException("Charts require an Image with the ${image} binding.");
 
         void Check(JsonElement node, string parent, bool visible = true)
         {
@@ -55,11 +66,12 @@ public static class CardTemplate
                 case ("facts", null) when Get("title") != null && Get("value") != null: break;
                 case ("body" or "items", "Image"):
                     var url = Get("url");
-                    if (url == "${image}" && recipe.Kind is "glucose" or "map") break;
-                    const string prefix = "data:image/png;base64,";
-                    if (url == null || !url.StartsWith(prefix, StringComparison.Ordinal) ||
-                        !Convert.TryFromBase64String(url[prefix.Length..], new byte[45000], out int length) ||
-                        length < 8 || !url.StartsWith(prefix + "iVBORw0KGgo", StringComparison.Ordinal))
+                    if (url == "${image}" && (recipe.Kind is "glucose" or "map" || recipe.Chart != null))
+                    {
+                        fields.Add("image");
+                        break;
+                    }
+                    if (!IsInlinePng(url))
                         throw new InvalidDataException("Images must be embedded PNGs or use the approved ${image} binding.");
                     break;
                 case ("actions", "Action.OpenUrl") when Get("title") != null:
@@ -107,7 +119,7 @@ public static class CardTemplate
                         {
                             "title" => true,
                             "caption" => recipe.Caption != null,
-                            "time" or "value" => recipe.Kind is "glucose" or "status" or "json",
+                            "time" or "value" => recipe.Kind is "glucose" or "status" or "json" or "rss",
                             "range" or "trend" => recipe.Kind == "glucose",
                             "remaining" or "startLabel" => recipe.Kind == "timer",
                             _ => false

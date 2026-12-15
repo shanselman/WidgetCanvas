@@ -11,6 +11,70 @@ public class WidgetTests
         ["value", "trend", "time", "sparkline"], "Glucose");
 
     [Fact]
+    public void ChecksKeepRecentObservationsWithoutMixingDemoDataOrConnections()
+    {
+        var recipe = Recipe.Example("json") with { Chart = "checks", HealthyValue = "OK" };
+        var view = new ChartHistory();
+        var demo = Entry.New(recipe);
+        Assert.Contains(0d, view.Observe(demo, Snapshot.Sample(recipe, Now)));
+        var live = demo with { ProtectedAddress = "first" };
+        Assert.Equal([1d], view.Observe(live, new("OK")));
+        Assert.Empty(view.Observe(live, Snapshot.Failure("Offline")));
+        Assert.Equal([1d, -1d, 0d], view.Observe(live, new("Degraded")));
+        for (int i = 0; i < 32; i++) view.Observe(live, new("OK"));
+        var last = view.Observe(live, new("OK"));
+        Assert.Equal(32, last.Length);
+        Assert.All(last, n => Assert.Equal(1d, n));
+        Assert.Equal([0d], view.Observe(live with { ProtectedAddress = "other" }, new("Degraded")));
+    }
+
+    [Fact]
+    public void NumericChartsRejectInvalidReadingsAndDoNotBridgeMissingHistory()
+    {
+        var view = new ChartHistory();
+        var live = Entry.New(Recipe.Example("json") with { Chart = "sparkline" }) with { ProtectedAddress = "opaque" };
+        Assert.Equal([1.25], view.Observe(live, new("1.25")));
+        Assert.Throws<InvalidDataException>(() => view.Observe(live, new("NaN")));
+        Assert.Empty(view.Observe(live, Snapshot.Failure("Timeout")));
+        Assert.Equal([2d], view.Observe(live, new("2")));
+        var battery = live with { Recipe = live.Recipe with { Chart = "battery" } };
+        Assert.Equal([0d], view.Observe(battery, new("0")));
+        Assert.Throws<InvalidDataException>(() => view.Observe(battery, new("101")));
+    }
+
+    [Fact]
+    public void ChartImageReachesDesktopAndMediumBoardButNotSmallOrExport()
+    {
+        var recipe = Recipe.Parse("""
+            {"version":2,"id":"charge","title":"Charge","kind":"json","field":"state","source":"Sensor",
+             "chart":"battery","card":{"type":"AdaptiveCard","version":"1.5","body":[
+                {"type":"TextBlock","text":"${value}% ${time}"},
+                {"type":"Image","url":"${image}","$when":"${showImage}"}]}}
+            """);
+        var entry = Entry.New(recipe);
+        var snapshot = new Snapshot("78", Now, Image: [1, 2, 3]);
+        Assert.Contains("data:image/png;base64", Cards.Render(entry, snapshot, "large", Now, desktop: true).Template);
+        Assert.Contains("data:image/png;base64", Cards.Render(entry, snapshot, "medium", Now).Data);
+        Assert.DoesNotContain("base64", Cards.Render(entry, snapshot, "small", Now).Data);
+        Assert.DoesNotContain("base64", recipe.Export());
+        Assert.Throws<InvalidDataException>(() => (recipe with { Chart = null }).Validate());
+        Assert.Throws<InvalidDataException>(() => (recipe with { Chart = "checks" }).Validate());
+        Assert.Throws<InvalidDataException>(() => (recipe with { SampleImage = "https://example.org" }).Validate());
+    }
+
+    [Theory]
+    [InlineData("<rss><channel><title>Channel</title><item><title><![CDATA[First story]]></title></item><item><title>Other</title></item></channel></rss>")]
+    [InlineData("<feed xmlns='http://www.w3.org/2005/Atom'><entry><title> First   story </title></entry></feed>")]
+    public void HeadlinesReadOnlyTheFirstPlainItemTitle(string xml)
+    {
+        var snap = Snapshot.Headline(System.Text.Encoding.UTF8.GetBytes(xml), Now);
+        Assert.Equal("First story", snap.Value);
+        Assert.Equal(Now, snap.At);
+        Assert.NotNull(Snapshot.Headline("<rss><item><title>https://example.org</title></item></rss>"u8.ToArray(), Now).Error);
+        Assert.Throws<System.Xml.XmlException>(() => Snapshot.Headline("<!DOCTYPE rss><rss/>"u8.ToArray(), Now));
+    }
+
+    [Fact]
     public void FileAndClipboardImportShareOneOfflineFormat()
     {
         var timer = Recipe.Example("timer") with { Id = "preview", Seconds = 1500 };

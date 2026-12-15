@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Xml;
 
 namespace WidgetCore;
 
@@ -25,7 +26,14 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
             .Select(i => new Reading(now.AddMinutes(-5 * i), 108 + (int)(18 * Math.Sin(i * .21)
                 + 9 * Math.Sin(i * .48) + 4 * Math.Sin(i * 1.7)), "Flat")), now, recipe.Hours),
         "status" => new("HTTP 200", now),
-        "json" => new("42", now),
+        "json" => new(recipe.Chart switch
+        {
+            "checks" => recipe.HealthyValue!,
+            "battery" => "78", "aqi" => "64", "storm" => "3", "sparkline" => "0.9241",
+            _ => "42"
+        }, now),
+        "rss" => new("A new telescope brings the night sky into focus", now),
+        "map" when recipe.SampleImage != null => new("", Image: Convert.FromBase64String(recipe.SampleImage.Split(',')[1])),
         _ => new("")
     };
 
@@ -64,6 +72,29 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
             "DoubleDown" => "↓↓ Falling quickly", _ => "Trend unavailable"
         };
         return new($"{latest.Value} mg/dL", latest.At, direction, points);
+    }
+
+    public static Snapshot Headline(byte[] bytes, DateTimeOffset now)
+    {
+        using var stream = new MemoryStream(bytes);
+        using var reader = XmlReader.Create(stream, new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 1024 * 1024
+        });
+        while (reader.Read())
+        {
+            if (reader.NodeType != XmlNodeType.Element || reader.LocalName is not ("item" or "entry")) continue;
+            using var item = reader.ReadSubtree();
+            while (item.Read())
+            {
+                if (item.Depth != 1 || item.NodeType != XmlNodeType.Element || item.LocalName != "title") continue;
+                var text = string.Join(' ', item.ReadElementContentAsString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+                if (text.Length is > 0 and <= 300 && !text.Contains("://") && !text.Contains('<') && !text.Contains("]("))
+                    return new(text, now);
+                break;
+            }
+        }
+        return Failure("No plain-text headline found.");
     }
 
     public static Snapshot Metric(JsonElement data, string field, DateTimeOffset now)
@@ -119,11 +150,13 @@ public static class Feeds
             if (!response.IsSuccessStatusCode) return Snapshot.Failure(code);
             var bytes = await response.Content.ReadAsByteArrayAsync(token);
             if (recipe.Kind == "map") return new("", now, Image: bytes);
+            if (recipe.Kind == "rss") return Snapshot.Headline(bytes, now);
             using var json = JsonDocument.Parse(bytes);
             return recipe.Kind == "glucose" ? Snapshot.Glucose(json.RootElement, now, recipe.Hours)
                 : Snapshot.Metric(json.RootElement, recipe.Field!, now);
         }
         catch (JsonException) { return Snapshot.Failure("Invalid JSON response."); }
+        catch (XmlException) { return Snapshot.Failure("Invalid RSS or Atom response."); }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { return Snapshot.Failure("Request timed out."); }
         catch (HttpRequestException) { return Snapshot.Failure("Offline or request failed."); }
     }

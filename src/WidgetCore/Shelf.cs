@@ -69,8 +69,16 @@ public sealed class Shelf
         var widget = Find(id);
         var current = Groups.Find(g => g.Items.Contains(id));
         if (current != null) return current;
-        var group = new Group { Items = [id], Y = 20 + Groups.Count * 72, Height = widget.Recipe.Kind switch
-            { "glucose" => 420, "map" => 360, "note" => 320, _ => 224 } };
+        var recipe = widget.Recipe;
+        int height = recipe.Kind switch
+        {
+            "glucose" => 420, "map" when recipe.SampleImage != null => 500,
+            "map" => 360, "note" => 320, "rss" => 380,
+            _ when recipe.Chart != null || recipe.Card?.GetProperty("body").EnumerateArray()
+                .Any(node => node.GetProperty("type").ValueEquals("Image")) == true => 360,
+            _ => 224
+        };
+        var group = new Group { Items = [id], Y = 20 + Groups.Count * 72, Height = height };
         Groups.Add(group);
         return group;
     }

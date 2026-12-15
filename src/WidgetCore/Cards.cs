@@ -7,6 +7,7 @@ public record Card(string Template, string Data, bool Placeholder = false);
 
 public static class Cards
 {
+    public const int MaxImageBytes = 45000;
     private const string SignedIn = "${$host.isUserContextAuthenticated == true}";
 
     private static object Button(string verb, string label) => new Dictionary<string, string>
@@ -37,7 +38,7 @@ public static class Cards
         var data = new Dictionary<string, string> { ["title"] = r.Title };
         if (r.Caption != null) data["caption"] = r.Caption;
         if (r.Kind == "map") data["mapUrl"] = r.MapUrl;
-        if (r.Kind is "status" or "glucose" or "json")
+        if (r.Kind is "status" or "glucose" or "json" or "rss")
         {
             data["value"] = snapshot.Value;
             data["time"] = snapshot.TimeLabel(now);
@@ -49,7 +50,7 @@ public static class Cards
             if (snapshot.Series is { Length: > 0 } readings)
                 data["range"] += $" · {readings.Min(p => p.Value)} – {readings.Max(p => p.Value)} mg/dL";
         }
-        if (snapshot.Image is { Length: > 0 } bytes && size is "medium" or "large" && (desktop || bytes.Length <= 45000))
+        if (snapshot.Image is { Length: > 0 } bytes && size is "medium" or "large" && (desktop || bytes.Length <= MaxImageBytes))
         {
             enabled.Add("${showImage}");
             data["image"] = "data:image/png;base64," + Convert.ToBase64String(bytes);

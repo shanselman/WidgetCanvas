@@ -14,4 +14,6 @@ Work from the project containing `scripts\Widget.ps1` using PowerShell 7. The us
 
 For a standalone `AdaptiveCard` JSON file (no widget wrapper), run Test and Preview, then `.\scripts\Widget.ps1 Import -Path $draft -Id itinerary -Title 'Train'` instead of Apply. Import requires an unused ID. `Export -Id itinerary -CardOnly` returns standard card JSON. A data-bound template needs the corresponding runtime configuration: edit the `card` inside an exported widget instead of importing it as a static file.
 
+For live charts, RSS headlines or camera snapshots, use the [visual gallery](https://widgetcanvas.net/examples/) templates. Run `node .\scripts\build-site.mjs` for local copies in `artifacts\pages\examples`. See `docs\guide.md` for chart inputs. Never treat a sample chart as a live history or a camera as a route estimate.
+
 Example: “Make a tea timer for three minutes with a reminder to remove the bag.” Set `seconds` to `180` and append `{"type":"TextBlock","text":"Remove the bag","wrap":true}` to `card.body`. A later “call it Earl Grey” edits only the title. A duration change intentionally resets the timer.

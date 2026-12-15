@@ -24,6 +24,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
         public bool Editing;
         public bool Dirty = true;
         public int Failures;
+        public readonly ChartHistory History = new();
         public DateTimeOffset Due;
         public CancellationTokenSource? Request;
         public Card? Sent;
@@ -166,7 +167,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
     private async Task Refresh(Pin pin, Entry entry, CancellationTokenSource request)
     {
         Snapshot snapshot;
-        try { snapshot = await WidgetData.Load(entry, request.Token); }
+        try { snapshot = await WidgetData.Load(entry, request.Token, pin.History, board: true); }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { snapshot = new(""); }
         catch (Exception e) when (e is IOException or ExternalException)
         {

@@ -195,7 +195,8 @@ public sealed partial class MainWindow : Window
         panel.Children.Add(Ui.Label(r.Kind switch
         {
             "glucose" => "Nightscout entries.json · read every five minutes while displayed. The address is encrypted for your Windows user.",
-            "map" => "Use a static map image you have permission to display. Include required attribution in the recipe caption.",
+            "map" => "Use a public map or camera image you have permission to display. The snapshot refreshes every five minutes.",
+            "rss" => "Read the first headline from a public RSS or Atom feed. Headlines may appear in Windows Widgets.",
             "json" => $"Read the public value at {r.Field}. Values may appear in Windows Widgets.",
             _ => "Check one web address every minute while displayed. The response status may appear in Windows Widgets."
         }));
