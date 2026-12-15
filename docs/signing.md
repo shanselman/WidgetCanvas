@@ -19,6 +19,8 @@ Pushes to `main` check packaging without signing. Manual runs from `main` sign a
 
 Set `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` in the repository's Actions secrets. Use `gh secret set NAME -R shanselman/WidgetCanvas` at a private terminal, once per name. The service principal needs the Artifact Signing Certificate Profile Signer role on the configured public-trust profile. The signing action uses its environment credentials directly; it does not need a subscription ID, PFX or certificate installation.
 
+For `AZURE_CLIENT_SECRET`, use the **value**, not the secret ID, from the same app registration as `AZURE_CLIENT_ID`. `AADSTS7000215` means the value is invalid. `AADSTS7000222` means it has expired: create a new secret on that registration. Update the repository secret privately, then rerun the failed jobs on the original tag. There is no need to retag.
+
 For a signing rehearsal, the repository owner selects **Run workflow** on **main**, or runs:
 
 ```powershell
