@@ -56,10 +56,12 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Win+W: Add widgets → Widget Canvas → My Widget. Choose a card and select Save."
-                           TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
-                <Button Grid.Column="1" Content="Quit Canvas" AutomationProperties.AutomationId="Quit" Click="Quit" />
+                <TextBlock Text="Win+W → + → Canvas Widgets → Add widget. Then choose your saved widget and select Save."
+                           VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
+                <Button Grid.Column="1" Content="Set up Win+W" AutomationProperties.AutomationId="BoardSetup" Click="SetUpBoard" />
+                <Button Grid.Column="2" Content="Quit Canvas" AutomationProperties.AutomationId="Quit" Click="Quit" />
             </Grid>
         </Grid>
     </Grid>

@@ -18,6 +18,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
     private sealed class Pin(string id, string binding)
     {
         public readonly string Id = id;
+        public readonly EventWaitHandle Reconfigured = new(false, EventResetMode.AutoReset, ChangeEvent(id));
         public string Binding = binding;
         public string Size = "medium";
         public bool Active;
@@ -59,7 +60,11 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
     });
     public void DeleteWidget(string id, string state) => Queue(() =>
     {
-        if (pins.Remove(id, out var pin)) pin.Request?.Cancel();
+        if (pins.Remove(id, out var pin))
+        {
+            pin.Request?.Cancel();
+            pin.Reconfigured.Dispose();
+        }
     });
     public void OnCustomizationRequested(WidgetCustomizationRequestedArgs args)
     {
@@ -89,7 +94,9 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
                     pin.Editing = true;
                     return;
                 }
-                pin.Binding = store.Read().Find(key).Recipe.Id;
+                var binding = store.Read().Find(key).Recipe.Id;
+                WidgetManager.GetDefault().UpdateWidget(new WidgetUpdateRequestOptions(id) { CustomState = binding });
+                pin.Binding = binding;
                 pin.Sent = null;
             }
             else if (verb is "start" or "pause" or "reset")
@@ -126,6 +133,15 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
                 var now = DateTimeOffset.UtcNow;
                 foreach (var pin in pins.Values)
                 {
+                    if (pin.Reconfigured.WaitOne(0))
+                    {
+                        var info = WidgetManager.GetDefault().GetWidgetInfo(pin.Id);
+                        if (info == null) continue;
+                        pin.Binding = info.CustomState ?? "";
+                        pin.Editing = false;
+                        pin.Sent = null;
+                        pin.Dirty = true;
+                    }
                     if (pin.Active) idleSince = DateTime.UtcNow;
                     bool requested = pin.Dirty || (pin.Active && !pin.Editing && pin.Request == null && now >= pin.Due);
                     if (requested || changed)
@@ -153,7 +169,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
         pin.Request?.Cancel();
         pin.Due = DateTimeOffset.MaxValue;
         var entry = shelf.Widgets.Find(w => w.Recipe.Id == pin.Binding);
-        if (pin.Editing || entry == null) { Send(pin, Cards.Pick(shelf, pin.Binding)); return; }
+        if (pin.Editing || entry == null) { Send(pin, Cards.Pick(shelf, pin.Binding, pin.Id)); return; }
         if (entry.IsPrivate) { Send(pin, Cards.PrivateSource(entry)); return; }
         if (!pin.Active && entry.ProtectedAddress != null)
         {
@@ -193,23 +209,47 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
         });
     }
 
+    private static string ChangeEvent(string id) => $@"Local\WidgetCanvas.Board.{Cards.PinCode(id)}";
+
+    internal static void Configure(string id, string previous, string binding)
+    {
+        var manager = WidgetManager.GetDefault();
+        var info = manager.GetWidgetInfo(id);
+        if (info == null || (info.CustomState ?? "") != previous)
+            throw new InvalidOperationException("This pin changed. Open Set up Win+W again.");
+        if (WidgetData.Store.Read().Find(binding).IsPrivate)
+            throw new InvalidOperationException("This widget is private. Choose another widget for Win+W.");
+
+        // Windows retains the selection even if the provider is asleep. Wake only this pin if running.
+        Publish(id, Cards.Message("Open Win+W to refresh this widget."), binding);
+        if (EventWaitHandle.TryOpenExisting(ChangeEvent(id), out var signal))
+        {
+            using (signal) signal.Set();
+        }
+    }
+
     private static void Send(Pin pin, Card card)
     {
         if (pin.Sent == card) return;
-        Publish(pin.Id, pin.Binding, card);
+        Publish(pin.Id, card);
         pin.Sent = card;
     }
 
-    private static void Publish(string id, string binding, Card card) =>
-        WidgetManager.GetDefault().UpdateWidget(new WidgetUpdateRequestOptions(id)
+    private static void Publish(string id, Card card, string? binding = null)
+    {
+        var update = new WidgetUpdateRequestOptions(id)
         {
-            Template = card.Template, Data = card.Data, CustomState = binding, IsPlaceholderContent = card.Placeholder
-        });
+            Template = card.Template, Data = card.Data, IsPlaceholderContent = card.Placeholder
+        };
+        // A refresh that started before desktop setup must not overwrite the new binding.
+        if (binding != null) update.CustomState = binding;
+        WidgetManager.GetDefault().UpdateWidget(update);
+    }
 
     public static void ClearReading(string recipeId)
     {
         foreach (var info in WidgetManager.GetDefault().GetWidgetInfos())
             if (info.CustomState == recipeId)
-                Publish(info.WidgetContext.Id, recipeId, Cards.Message("Private reading. Open Widget Canvas."));
+                Publish(info.WidgetContext.Id, Cards.Message("Private reading. Open Widget Canvas."));
     }
 }

@@ -130,7 +130,14 @@ Choose **Float** in the library. Drag the top header or resize the edges. Open *
 
 Use **Group with** to combine widgets, **Move up** or **Move down** to reorder them, or **Ungroup this widget** to give just that card its own window. **Hide widget** keeps the card in the library. Closing the library keeps visible cards running; **Quit Canvas** closes the desktop windows and saves their layout. Windows can independently activate the Board provider.
 
-For the Board: **Win+W > Add widgets > Widget Canvas > My Widget > Add widget**, then choose a saved card and **Save**. Repeat for another pin. Use **… > Customize Widget** to change a binding. **Medium** shows a compact sparkline or map, **Large** gives it more room, and **Small** omits the image. If Windows doesn't offer actions in a signed-out context, use an authenticated Board session. A desktop widget and any pins bound to the same ID share state. Unpinning doesn't delete the recipe.
+Importing a widget saves it in Widget Canvas. It does not automatically pin it to the Windows board. Choose **Library only** if you don't want a desktop window.
+
+1. Press **Win+W** and select **+ (Add widgets)**. Look for **Canvas Widgets** under **C**, not the name of your saved widget. If you don't see it, look for **Widget Canvas** under **W** (the name through v0.4.0).
+2. Select **My Widget → Add widget**. Back on the board, choose your saved widget and select **Save**.
+
+Repeat for another pin. Use **… > Customize Widget** to change a binding. **Medium** shows a compact sparkline or map, **Large** gives it more room, and **Small** omits the image. A desktop widget and any pins bound to the same ID share state. Unpinning doesn't delete the recipe.
+
+**No Save button?** Some Windows Widgets versions may not offer actions even when you're signed in. Leave the widget pinned. In the Widget Canvas desktop app, select **Set up Win+W**. Match the eight-character code on the board, choose a saved widget and select **Save**. Open Win+W to see it. If you have several pins, **… > Customize widget** shows the code for that pin. Private widgets aren't available for desktop-to-board setup. This changes the selected pin only; it doesn't enable timer controls or other actions that Windows doesn't support.
 
 **Behind apps** uses normal Windows z-order. It is not wallpaper embedding; Win+D can hide the window. No Explorer modifications. Display 1 is primary; remaining displays sort by work area left-to-right, then top-to-bottom. Missing displays fall back to the primary work area during placement.
 

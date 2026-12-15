@@ -143,6 +143,7 @@ public sealed partial class MainWindow
                 panel.Children.Add(Ui.Label("Preview uses sample data. Leave unchecked to stay offline.", "Caption"));
             }
             else if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
+            panel.Children.Add(Ui.Label("For Win+W only, choose Library only. Pinning to the board is a separate step.", "Caption"));
             panel.Children.Add(new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
             var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
                 Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
@@ -150,13 +151,15 @@ public sealed partial class MainWindow
             if (result == ContentDialogResult.None) return;
             var protectedAddress = feed != null && connect?.IsChecked == true
                 ? await WidgetData.Protect(feed.Address.AbsoluteUri) : null;
+            var savedTitle = title.Text.Trim();
+            var destination = result == ContentDialogResult.Primary ? "desktop" : "library";
             Change(s =>
             {
-                s.Import(recipe with { Title = title.Text.Trim() });
+                s.Import(recipe with { Title = savedTitle });
                 if (protectedAddress != null)
                     s.Replace(s.Find(recipe.Id) with { ProtectedAddress = protectedAddress });
                 if (result == ContentDialogResult.Primary) s.Show(recipe.Id);
-            });
+            }, $"Added to your {destination}. To pin it, press Win+W → + → Canvas Widgets → Add widget. On the board, choose “{savedTitle}” and select Save.");
         }
         catch (JsonException e) when (e.Path != null)
         {

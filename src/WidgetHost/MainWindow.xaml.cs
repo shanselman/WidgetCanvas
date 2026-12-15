@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Windows.Widgets.Providers;
 using WidgetCore;
 using Windows.Graphics;
 
@@ -102,11 +103,12 @@ public sealed partial class MainWindow : Window
         Open();
     }
 
-    internal void Change(Action<Shelf> change)
+    internal void Change(Action<Shelf> change, string? confirmation = null)
     {
         try
         {
             store.Change(change);
+            if (confirmation != null) Success(confirmation);
             Sync();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
@@ -184,6 +186,72 @@ public sealed partial class MainWindow : Window
             row.Children.Add(export);
             Library.Children.Add(row);
         }
+    }
+
+    private async void SetUpBoard(object sender, RoutedEventArgs args)
+    {
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        try
+        {
+            var pins = await Task.Run(() => WidgetManager.GetDefault().GetWidgetInfos()
+                .Select(info => (Id: info.WidgetContext.Id, Binding: info.CustomState ?? "")).ToArray());
+            if (pins.Length == 0)
+            {
+                Problem.Severity = InfoBarSeverity.Informational;
+                Problem.Message = "First press Win+W and select +. Find Canvas Widgets under C (or Widget Canvas under W), choose My Widget and select Add widget. Then return here to set it up.";
+                Problem.IsOpen = true;
+                return;
+            }
+            var shelf = store.Read();
+            var recipes = shelf.Widgets.Where(w => !w.IsPrivate).Select(w => w.Recipe).ToArray();
+            if (recipes.Length == 0)
+            {
+                Report("Add a non-private widget to your library first. Private readings stay on your desktop.");
+                return;
+            }
+
+            var pin = new ComboBox { Header = "Win+W pin", PlaceholderText = "Choose a pin", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var card = new ComboBox { Header = "Saved widget", PlaceholderText = "Choose a widget", HorizontalAlignment = HorizontalAlignment.Stretch };
+            AutomationProperties.SetAutomationId(pin, "BoardPin");
+            AutomationProperties.SetAutomationId(card, "BoardCard");
+            foreach (var (id, binding) in pins)
+            {
+                var title = shelf.Widgets.Find(w => w.Recipe.Id == binding)?.Recipe.Title;
+                pin.Items.Add($"{Cards.PinCode(id)} · {title ?? "Not set up"}");
+            }
+            foreach (var recipe in recipes) card.Items.Add($"{recipe.Title} ({recipe.Id})");
+            var panel = new StackPanel { Spacing = 12 };
+            panel.Children.Add(Ui.Label("Match the code on My Widget in Win+W. To see it again, choose … → Customize widget."));
+            panel.Children.Add(pin);
+            panel.Children.Add(card);
+            panel.Children.Add(Ui.Label("Private widgets aren't listed. Windows may cache widgets shown on the board.", "Caption"));
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot, Title = "Set up Win+W", Content = new ScrollViewer { Content = panel },
+                PrimaryButtonText = "Save", CloseButtonText = "Cancel", IsPrimaryButtonEnabled = false
+            };
+            card.IsEnabled = false;
+            card.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = card.SelectedIndex >= 0;
+            pin.SelectionChanged += (_, _) =>
+            {
+                card.IsEnabled = pin.SelectedIndex >= 0;
+                card.SelectedIndex = card.IsEnabled ? Array.FindIndex(recipes, r => r.Id == pins[pin.SelectedIndex].Binding) : -1;
+            };
+            if (pins.Length == 1) pin.SelectedIndex = 0;
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            var selected = pins[pin.SelectedIndex];
+            var recipeId = recipes[card.SelectedIndex].Id;
+            await Task.Run(() => BoardProvider.Configure(selected.Id, selected.Binding, recipeId));
+            Success("Saved. Open Win+W to see your widget.");
+        }
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException or NotSupportedException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Windows Widgets setup failed: {0:X8}", e.HResult);
+            Report("Can't reach Windows Widgets. Open Win+W and try again.");
+        }
+        catch (Exception e) when (ExchangeError(e)) { Report("Could not set up Win+W. " + e.Message); }
+        finally { button.IsEnabled = true; }
     }
 
     private async Task Configure(Entry old)
