@@ -74,6 +74,18 @@ Use standard `${name}` bindings in text, titles, fact values and image alt text.
 | `map` | `${image}` and `${caption}` with `Action.OpenUrl` bound to `${mapUrl}`. |
 | Any connected source | `refresh` verb, normally gated by `${canRefresh}`. |
 
+### Zoom in on a snapshot
+
+To show just the upper-right quarter of a camera, satellite or map image, add this property beside `kind: "map"` in a version 2 widget:
+
+```json
+"imageView": { "zoom": 2, "centerX": 0.75, "centerY": 0.25 }
+```
+
+`zoom` is a factor from 1 (the full image) to 16. Both centers default to `0.5`. Measure `centerX` from the left and `centerY` from the top, each from 0 to 1. The crop shifts inward at the edges to keep the frame full. For example, `{"zoom": 2}` selects the middle half of the width and height.
+
+The host crops the original pixels before resizing each `${image}` for the desktop or Win+W. The designer and offline preview use the sample image, which may have different landmarks. Use images no larger than 4096 pixels on either side. Small still shows the caption and map link. The view never changes the source URL, coordinates or map link. Omit `imageView` when sharing with Widget Canvas 0.4.0 or earlier.
+
 ### Live graphics
 
 In v0.2 or later, add `chart` to the outer widget and an `Image` with `"url":"${image}"`, `"size":"Stretch"`, `"altText":"${caption}"` and `"$when":"${showImage}"` to the card. Supply a caption and always show `${value}` and `${time}` as text, including at Small. These are ordinary Adaptive Card images rendered locally, not scripts or hosted charts.

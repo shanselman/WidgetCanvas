@@ -86,26 +86,40 @@ internal static class WidgetData
             catch (InvalidDataException e) { return Snapshot.Failure(e.Message); }
         }
         if (snap.Series != null) return snap with { Image = Plot(snap.Series, now, r) };
-        if (snap.Image != null && !entry.IsDemo)
+        if (snap.Image != null && (!entry.IsDemo || r.ImageView is { Zoom: > 1 }))
         {
             try
             {
                 using var stream = new MemoryStream(snap.Image);
                 using var image = Image.FromStream(stream);
-                if (image.Width > 4096 || image.Height > 4096) return Snapshot.Failure("Map image is too large.");
-                // Preserve the aspect ratio of square forecasts and camera frames. Win+W has a small payload budget.
-                double scale = Math.Min(1, Math.Min(640d / image.Width, 480d / image.Height));
-                for (;; scale *= 0.75)
-                {
-                    using var thumbnail = new Bitmap(image, Math.Max(1, (int)(image.Width * scale)), Math.Max(1, (int)(image.Height * scale)));
-                    var bytes = Png(thumbnail);
-                    if (!board || bytes.Length <= Cards.MaxImageBytes || Math.Max(thumbnail.Width, thumbnail.Height) <= 96)
-                        return snap with { Image = bytes };
-                }
+                if (image.Width > ImageView.MaxSourceDimension || image.Height > ImageView.MaxSourceDimension)
+                    return Snapshot.Failure("Map image is too large.");
+                return snap with { Image = Thumbnail(image, r.ImageView, board) };
             }
             catch (ArgumentException) { return Snapshot.Failure("Invalid map image."); }
         }
         return snap;
+    }
+
+    private static byte[] Thumbnail(Image image, ImageView? view, bool board)
+    {
+        var source = view?.SourceRectangle(image.Width, image.Height) ?? new Rectangle(0, 0, image.Width, image.Height);
+        double scale = Math.Min(1, Math.Min(640d / source.Width, 480d / source.Height));
+        // Large inline PNGs can disappear in the desktop renderer. Keep its base64 URI below 256 KiB.
+        int budget = board ? Cards.MaxImageBytes : 192_000;
+        for (;; scale *= 0.75)
+        {
+            var size = new Size(Math.Max(1, (int)(source.Width * scale)), Math.Max(1, (int)(source.Height * scale)));
+            using var thumbnail = new Bitmap(size.Width, size.Height);
+            using (var g = Graphics.FromImage(thumbnail))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.DrawImage(image, new Rectangle(Point.Empty, size), source, GraphicsUnit.Pixel);
+            }
+            var bytes = Png(thumbnail);
+            if (bytes.Length <= budget) return bytes;
+        }
     }
 
     public static TimeSpan RefreshAfter(Recipe recipe, int failures) =>

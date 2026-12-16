@@ -8,7 +8,8 @@ namespace WidgetCore;
 public sealed record Recipe(int Version, string Id, string Title, string Kind, string[]? Blocks = null,
     string? Source = null, string? Caption = null, int Seconds = 0, int Hours = 6,
     bool Grid = true, double? Latitude = null, double? Longitude = null, string? Field = null, JsonElement? Card = null,
-    string? Chart = null, string? HealthyValue = null, string? SampleImage = null, string? Format = null)
+    string? Chart = null, string? HealthyValue = null, string? SampleImage = null, string? Format = null,
+    ImageView? ImageView = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.General)
     {
@@ -132,6 +133,14 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             throw new InvalidDataException("Charts, map previews and RSS require version 2.");
         if (SampleImage != null && (Kind != "map" || !CardTemplate.IsAllowedImage(SampleImage)))
             throw new InvalidDataException("Use a gallery image or small inline PNG for the map preview.");
+        if (ImageView != null)
+        {
+            if (Version != 2 || Kind != "map")
+                throw new InvalidDataException("Use imageView only on version 2 map snapshots.");
+            ImageView.Validate();
+            if (ImageView.Zoom > 1 && SampleImage != null)
+                ImageView.ValidateSample(CardTemplate.ReadImage(SampleImage));
+        }
         if (Chart != null && !(Kind == "json" && Chart is "sparkline" or "checks" or "battery" or "aqi" or "storm"
             || Kind == "status" && Chart == "checks"))
             throw new InvalidDataException("Choose a JSON chart or use checks with a status widget.");

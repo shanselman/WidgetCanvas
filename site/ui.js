@@ -81,7 +81,7 @@ async function copy(text, status = $('copy-status'), manual = $('manual') || $('
 function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const { kind, card, title, caption, seconds, hours = 6, chart } = widget;
   const details = size !== 'small';
-  const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:true, running:false, canRefresh:false };
+  const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:kind === 'timer', running:false, canRefresh:false };
   const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
   const example = recipes.get(widget.id);
   const fixture = widget.format === 'durationSeconds' ? '24 min' : widget.format ? '4:17 PM' :
@@ -125,6 +125,12 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
         const url = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
         img.src = Object.hasOwn(galleryArt, url) ? root + galleryArt[url] : url;
         img.alt = alt;
+        if (node.url === '${image}' && widget.imageView?.zoom > 1) {
+          const { zoom, centerX = 0.5, centerY = 0.5 } = widget.imageView;
+          const shift = center => 100 * Math.max(1 - zoom, Math.min(0, 0.5 - center * zoom));
+          block.classList.add('image-view');
+          img.style.transform = `translate(${shift(centerX)}%, ${shift(centerY)}%) scale(${zoom})`;
+        }
         block.append(img);
       }
     } else if (node.type === 'FactSet') {

@@ -18,7 +18,7 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
       `Provide a plain ${key} (up to ${max} characters, no URLs).`);
   };
   if (!raw) {
-    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage'];
+    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage','imageView'];
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
@@ -30,6 +30,21 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
         feedCatalog.some(idea => idea.portable === true && idea.kind === kind && idea.feed === widget.publicFeed),
         'Use an approved public gallery feed for this widget kind or remove publicFeed.');
     if ('sampleImage' in widget) check(kind === 'map' && allowedImage(widget.sampleImage), 'Use a gallery image or small inline PNG for the preview.');
+    if ('imageView' in widget) {
+      const view = widget.imageView;
+      check(kind === 'map' && object(view) && Object.keys(view).every(k => ['zoom','centerX','centerY'].includes(k)),
+        'Use imageView with zoom and optional centerX and centerY on map snapshots only.');
+      check(Number.isFinite(view.zoom) && view.zoom >= 1 && view.zoom <= 16, 'Set imageView.zoom from 1 to 16.');
+      for (const key of ['centerX','centerY'])
+        if (key in view) check(Number.isFinite(view[key]) && view[key] >= 0 && view[key] <= 1, `Set imageView.${key} from 0 to 1.`);
+      if (view.zoom > 1 && widget.sampleImage?.startsWith('data:')) {
+        const header = atob(widget.sampleImage.split(',')[1].slice(0, 32));
+        const bytes = new DataView(Uint8Array.from(header, c => c.charCodeAt(0)).buffer);
+        check(header.length >= 24 && header.slice(12, 16) === 'IHDR' &&
+          [bytes.getUint32(16), bytes.getUint32(20)].every(n => n > 0 && n <= 4096),
+          'Zoom requires a PNG sample up to 4096 pixels on each side.');
+      }
+    }
     if ('chart' in widget) check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
       (kind === 'status' && widget.chart === 'checks'), 'Choose a supported chart for this feed.');
     if (kind === 'json' && widget.chart === 'checks') label('healthyValue', 80);
@@ -61,11 +76,12 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
     'horizontalAlignment','verticalContentAlignment','lang','fallbackText','backgroundColor'];
   const bools = ['isSubtle','wrap','separator','bleed','rtl','isVisible'];
   let count = 0;
-  function visit(node, parent, depth, shown) {
+  function visit(node, parent, depth, shown, canShowSnapshot = true) {
     check(object(node) && ++count <= 128 && depth <= 24, 'Too many elements or invalid nesting.');
     const type = node.type;
     const childKey = { AdaptiveCard:'body', ColumnSet:'columns', Column:'items', Container:'items', FactSet:'facts' }[type];
     shown = shown && node.isVisible !== false && !('$when' in node);
+    canShowSnapshot = canShowSnapshot && node.isVisible !== false && !['${canStart}','${running}'].includes(node.$when);
     if (parent === 'body' || parent === 'items')
       check(['TextBlock','Container','ColumnSet','Image','FactSet'].includes(type), `Unsupported element: ${type}`);
     if (parent === 'columns') check(type === 'Column', 'Use Column inside columns.');
@@ -74,7 +90,7 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
     if (type === 'Image') {
       const bound = node.url === '${image}' && (['glucose','map'].includes(kind) || widget.chart);
       check(allowedImage(node.url) || bound, 'Use a gallery image, small inline PNG or the approved image binding.');
-      if (bound) visible.add('image');
+      if (bound && (!widget.imageView || canShowSnapshot)) visible.add('image');
     }
     if (parent === 'actions') {
       check(typeof node.title === 'string', 'Actions need a title.');
@@ -94,7 +110,7 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
     for (const [key, value] of Object.entries(node)) {
       if (key === childKey || (type === 'AdaptiveCard' && key === 'actions')) {
         check(Array.isArray(value) && (key !== 'actions' || value.length <= 5), 'Use an array of at most five actions.');
-        value.forEach(child => visit(child, key, depth + 2, shown));
+        value.forEach(child => visit(child, key, depth + 2, shown, canShowSnapshot));
       } else if (key === '$when' && type !== 'AdaptiveCard')
         check(['${showDetails}','${showImage}','${running}','${canStart}','${canRefresh}'].includes(value), 'Unknown $when condition.');
       else if (['title','value','text','altText'].includes(key)) {
@@ -115,6 +131,7 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
   visit(card, 'root', raw ? 1 : 2, true);
   const required = widget.chart ? ['value','time','image'] : widget.format ? ['value','time'] :
     ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'] }[kind] || []);
+  if (widget.imageView) required.push('image');
   for (const key of required)
     check(visible.has(key), `Missing required visible binding: \${${key}}`);
   return widget;
