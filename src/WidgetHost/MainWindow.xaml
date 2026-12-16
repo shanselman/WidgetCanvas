@@ -59,7 +59,11 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="Win+W: Add widgets → Widget Canvas → My Widget. Choose a card and select Save."
                            TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
-                <Button Grid.Column="1" Content="Quit Canvas" AutomationProperties.AutomationId="Quit" Click="Quit" />
+                <StackPanel Grid.Column="1" Spacing="8">
+                    <CheckBox x:Name="TrayOnly" Content="Hide taskbar buttons" AutomationProperties.AutomationId="TrayOnly"
+                              Click="ChangeTrayOnly" />
+                    <Button Content="Quit Canvas" AutomationProperties.AutomationId="Quit" Click="Quit" />
+                </StackPanel>
             </Grid>
         </Grid>
     </Grid>
