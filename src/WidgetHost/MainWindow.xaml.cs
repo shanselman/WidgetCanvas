@@ -20,6 +20,8 @@ public sealed partial class MainWindow : Window
     private DateTime changed;
     private string? libraryKey;
     private bool quitting;
+    private TrayIcon? tray;
+    private readonly Windows.Storage.ApplicationDataContainer settings = Windows.Storage.ApplicationData.Current.LocalSettings;
 
     public MainWindow()
     {
@@ -32,10 +34,11 @@ public sealed partial class MainWindow : Window
         AppWindow.ResizeClient(new SizeInt32((int)(660 * scale), (int)(660 * scale)));
         AppWindow.Closing += (_, e) =>
         {
-            if (quitting || windows.Count == 0) return;
+            if (quitting || (windows.Count == 0 && tray == null)) return;
             e.Cancel = true;
             AppWindow.Hide();
         };
+        if (settings.Values["TrayOnly"] is true) SetTrayOnly(true);
         pulse.Tick += (_, _) =>
         {
             if (openRequested.WaitOne(0)) Open();
@@ -82,9 +85,45 @@ public sealed partial class MainWindow : Window
         Activate();
     }
 
-    private void Quit(object sender, RoutedEventArgs args)
+    private void ChangeTrayOnly(object sender, RoutedEventArgs args) => SetTrayOnly(TrayOnly.IsChecked == true);
+
+    private void SetTrayOnly(bool enabled)
+    {
+        if (enabled && tray == null)
+        {
+            try { tray = new TrayIcon(this, Open, Quit, TrayFailed); }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                TrayOnly.IsChecked = false;
+                settings.Values["TrayOnly"] = false;
+                Report("Could not add the notification area icon. Taskbar buttons remain visible.");
+                return;
+            }
+        }
+        AppWindow.IsShownInSwitchers = !enabled;
+        foreach (var window in windows.Values) window.AppWindow.IsShownInSwitchers = !enabled;
+        if (!enabled)
+        {
+            tray?.Dispose();
+            tray = null;
+        }
+        TrayOnly.IsChecked = enabled;
+        settings.Values["TrayOnly"] = enabled;
+    }
+
+    private void TrayFailed()
+    {
+        SetTrayOnly(false);
+        Report("The notification area icon could not be used. Taskbar buttons are visible again.");
+    }
+
+    private void Quit(object sender, RoutedEventArgs args) => Quit();
+
+    private void Quit()
     {
         quitting = true;
+        tray?.Dispose();
+        tray = null;
         updateLifetime.Cancel();
         pulse.Stop();
         preview?.Dismiss();
@@ -137,10 +176,11 @@ public sealed partial class MainWindow : Window
             else
             {
                 windows[group.Key] = window = new DesktopWindow(this, group, shelf);
+                window.AppWindow.IsShownInSwitchers = tray == null;
                 window.Reveal();
             }
         }
-        if (windows.Count == 0 && !AppWindow.IsVisible) Open();
+        if (windows.Count == 0 && tray == null && !AppWindow.IsVisible) Open();
 
         var keyNow = JsonSerializer.Serialize(shelf.Widgets.Select(w => new
         {

@@ -27,6 +27,8 @@ Download a widget, double-click the `.widgetcanvas` file and choose **Add to des
 
 For live data, choose **Copy feed URL** in the [widget gallery](https://widgetcanvas.net/examples/) and paste it into **Source** in the app. Keep private URLs and credentials out of prompts and shared files.
 
+To keep floating widgets off the taskbar, select **Hide taskbar buttons** in Widget Canvas. Use its notification area icon (which Windows may place in the hidden icons menu) to reopen or quit the app. This also removes the windows from Alt+Tab.
+
 ## Pin a widget to Win+W
 
 Press **Win+W** and choose **Add widgets → Widget Canvas → My Widget → Add widget**. Pick a saved widget and choose **Save**.
