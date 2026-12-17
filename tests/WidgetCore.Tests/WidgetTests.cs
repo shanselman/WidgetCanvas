@@ -312,6 +312,74 @@ public class WidgetTests
     }
 
     [Fact]
+    public void UngroupRestoresBothCustomHeightsAcrossSavesAndReordering()
+    {
+        var shelf = new Shelf();
+        shelf.Apply(Tea);
+        shelf.Apply(Sugar);
+        shelf.Show("tea").Height = 275;
+        var original = shelf.Show("sugar");
+        original.Height = 465;
+        original.Width = 490;
+        original.Locked = true;
+
+        foreach (var detach in new[] { "tea", "sugar" })
+        {
+            shelf.Arrange("tea", "group", "sugar");
+            shelf.Arrange("tea", "up");
+            Assert.Equal(740, Assert.Single(shelf.Groups).Height);
+            shelf = JsonSerializer.Deserialize<Shelf>(JsonSerializer.Serialize(shelf, Recipe.Json), Recipe.Json)!;
+            shelf.Arrange(detach, "detach");
+            Assert.Equal(2, shelf.Groups.Count);
+            Assert.Equal(275, shelf.Show("tea").Height);
+            Assert.Equal(465, shelf.Show("sugar").Height);
+            var remaining = shelf.Groups.Single(g => g.Key == original.Key);
+            Assert.Equal(490, remaining.Width);
+            Assert.True(remaining.Locked);
+        }
+    }
+
+    [Fact]
+    public void MovingOneWidgetBetweenGroupsTransfersOnlyItsOwnHeight()
+    {
+        var shelf = new Shelf();
+        shelf.Apply(Tea);
+        shelf.Apply(Sugar);
+        shelf.Apply(Recipe.Example("map"));
+        shelf.Apply(Tea with { Id = "coffee" });
+        shelf.Show("tea").Height = 300;
+        shelf.Show("sugar").Height = 700;
+        shelf.Arrange("tea", "group", "sugar");
+        shelf.Arrange("coffee", "group", "sugar");
+        Assert.Equal(1200, shelf.Show("sugar").Height);
+        shelf.Arrange("tea", "group", "map");
+        Assert.Equal(924, shelf.Show("sugar").Height);
+        Assert.Equal(660, shelf.Show("map").Height);
+        shelf.Hide("coffee");
+        Assert.Equal(700, shelf.Show("sugar").Height);
+        shelf.Arrange("tea", "detach");
+        Assert.Equal(300, shelf.Show("tea").Height);
+        Assert.Equal(360, shelf.Show("map").Height);
+    }
+
+    [Fact]
+    public void OlderGroupsWithoutIndividualHeightsShrinkToRecipeDefaults()
+    {
+        var shelf = new Shelf();
+        shelf.Apply(Tea);
+        shelf.Apply(Sugar);
+        shelf.Groups.Add(new Group { Items = ["sugar", "tea"], Height = 1092 });
+        for (int i = 0; i < 3; i++)
+        {
+            shelf.Arrange("tea", "detach");
+            Assert.Equal(420, shelf.Show("sugar").Height);
+            Assert.Equal(224, shelf.Show("tea").Height);
+            shelf.Arrange("tea", "group", "sugar");
+            Assert.Equal(644, shelf.Show("sugar").Height);
+        }
+    }
+
+    [Fact]
     public void JsonMetricOnlyReadsTheSelectedScalar()
     {
         var data = JsonSerializer.SerializeToElement(new { current = new { temperature = 17.5, other = "hidden" } });
