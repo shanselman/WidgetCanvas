@@ -28,7 +28,7 @@ public sealed class PublicFeed
     }
 
     private static bool Supported(Recipe recipe) =>
-        recipe.Version == 2 && recipe.Kind is "json" or "map" or "rss" or "status";
+        recipe.Version == 2 && recipe.Plan == null && recipe.Kind is "json" or "map" or "rss" or "status";
 
     internal static PublicFeed? Match(Recipe recipe, string address) =>
         Supported(recipe) && Approved.Contains((recipe.Kind, address)) ? new(recipe, address) : null;

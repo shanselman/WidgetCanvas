@@ -18,6 +18,9 @@ internal static class JsonField
     }
 
     public static Snapshot Read(JsonElement data, string field, DateTimeOffset now, string? format)
+        => Select(data, field, value => Scalar(value, now, format));
+
+    internal static Snapshot Select(JsonElement data, string field, Func<JsonElement, Snapshot> project)
     {
         var parts = Parse(field);
         if (parts == null) return Snapshot.Failure("Invalid JSON field.");
@@ -55,6 +58,11 @@ internal static class JsonField
             else if (part[0] == '[' || !Property(data, part, out data))
                 return Snapshot.Failure("JSON field missing or ambiguous.");
         }
+        return project(data);
+    }
+
+    internal static Snapshot Scalar(JsonElement data, DateTimeOffset now, string? format)
+    {
         if (data.ValueKind is not (JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False))
             return Snapshot.Failure("Expected a short text or numeric value.");
         string text = data.ToString();

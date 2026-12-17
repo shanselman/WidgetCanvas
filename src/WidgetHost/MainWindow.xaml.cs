@@ -235,6 +235,7 @@ public sealed partial class MainWindow : Window
                     ? "Enter the full HTTPS address" : "Leave blank to keep current address";
                 notice.Text = useToken
                     ? "Enter both address and token to save. Use a trusted read-only endpoint. Both are encrypted for your Windows user. Readings stay off Windows Widgets."
+                    : r.Plan?.DesktopOnly == true ? "Read-only report. Readings stay off Windows Widgets."
                     : "Use public data only. Windows Widgets may display and cache this value.";
             }
             address.PasswordChanged += (_, _) => bearer.Password = "";
@@ -282,7 +283,7 @@ public sealed partial class MainWindow : Window
             {
                 var current = s.Find(r.Id);
                 if (current.Recipe.Kind != r.Kind || current.Recipe.Source != r.Source || current.Recipe.Field != r.Field ||
-                    current.ProtectedAddress != old.ProtectedAddress)
+                    current.ProtectedAddress != old.ProtectedAddress || r.Kind == "json" && current.Recipe.Plan != r.Plan)
                     throw new InvalidOperationException("The source changed. Please reopen Source.");
                 s.Replace(current with { ProtectedAddress = protectedUri, ShareReading = share });
             });

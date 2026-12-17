@@ -11,11 +11,14 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
     string? Chart = null, string? HealthyValue = null, string? SampleImage = null, string? Format = null,
     ImageView? ImageView = null, string? Topic = null, ScienceLocation? Location = null)
 {
+    public EverydayPlan? Plan { get; init; }
+
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.General)
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         AllowDuplicateProperties = false,
+        AllowOutOfOrderMetadataProperties = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         WriteIndented = true
     };
@@ -127,8 +130,10 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             Longitude is < -180 or > 180)
             throw new InvalidDataException("Invalid time range or map coordinates.");
 
-        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss" or "science" or "system"))
+        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss" or "science" or "system" or "everyday"))
             throw new InvalidDataException("Unknown data source kind.");
+        if (Kind == "everyday" && Plan == null) throw new InvalidDataException("Choose an everyday plan.");
+        Plan?.Validate(this);
         if (Kind == "system" && (Version != 2 || Chart is not ("cpu-ram" or "cpu-gpu-ram") ||
             Source != null || Field != null || Latitude != null || Longitude != null))
             throw new InvalidDataException("System widgets use cpu-ram or cpu-gpu-ram without a source or location.");
@@ -160,7 +165,7 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             ? string.IsNullOrWhiteSpace(HealthyValue) || HealthyValue.Length > 80 || HealthyValue.Contains("://") || HealthyValue.Any(char.IsControl)
             : HealthyValue != null)
             throw new InvalidDataException("Only JSON checks require a short, plain healthyValue.");
-        if (Kind is not ("timer" or "note" or "science" or "system") && string.IsNullOrWhiteSpace(Source))
+        if (Kind is not ("timer" or "note" or "science" or "system" or "everyday") && string.IsNullOrWhiteSpace(Source))
             throw new InvalidDataException("Give the local connection a short source name, not a URL.");
         if (Kind == "timer" && Seconds < 1) throw new InvalidDataException("Set the timer duration in seconds.");
         if (Kind == "map" && (Latitude == null || Longitude == null || Caption == null))
@@ -227,9 +232,9 @@ public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddr
 
     [JsonIgnore]
     public bool IsDemo => Recipe.Kind == "science" ? ScienceTopic.Find(Recipe.Topic).Provider != null && !ScienceOnline
-        : Recipe.Kind is not ("timer" or "note" or "system") && ProtectedAddress == null;
+        : Recipe.Kind is not ("timer" or "note" or "system" or "everyday") && ProtectedAddress == null;
     [JsonIgnore]
     public bool IsAuthenticated => ProtectedAddress?.StartsWith(Feeds.BearerPrefix, StringComparison.Ordinal) == true;
     [JsonIgnore]
-    public bool IsPrivate => IsAuthenticated || Recipe.Kind == "glucose" && !IsDemo && !ShareReading;
+    public bool IsPrivate => Recipe.Plan?.DesktopOnly == true || IsAuthenticated || Recipe.Kind == "glucose" && !IsDemo && !ShareReading;
 }

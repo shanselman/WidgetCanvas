@@ -20,6 +20,8 @@ The Earth widget starts with a sample image. **Latest image** opens NOAA’s cur
 
 Choose a card in **My widgets**. Preview it offline, then choose **Add to desktop** or **Library only**. Use **Saved** to see just your widgets. **Design your own** opens the web designer. Try [Hello, Luna!](examples/science.json), **What's overhead?** or **Day and night**. The [science guide](docs/science.md) covers all 19 topics, locations and optional data providers.
 
+In builds with **Everyday**, [try 12 more widgets](docs/everyday.md): compare working hours across time zones, check your mic and headphones, or work backward from dinner time. Search for **Everyday** in the gallery.
+
 You can also download a widget, double-click the `.widgetcanvas` file and choose **Add to desktop**:
 
 - [Hello, World!](https://widgetcanvas.net/examples/earth-now.widgetcanvas) — see Earth from orbit.

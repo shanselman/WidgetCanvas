@@ -1,0 +1,62 @@
+{
+  "call": {
+    "value": "42 min of overlap left",
+    "detail": "Seattle 09:18 · London 17:18",
+    "time": "Hours only · axis: Seattle"
+  },
+  "runway": {
+    "value": "≈ 2 h 14 min · 20 Mbps",
+    "detail": "C: 25.1 GB free · 5 GB reserve",
+    "time": "Estimate · 4:00 PM"
+  },
+  "build": {
+    "value": "8.2 MB under budget",
+    "detail": "91.8 of 100 MB · latest report",
+    "time": "Checked at 4:00 PM"
+  },
+  "mouse": {
+    "value": "Left portrait display",
+    "detail": "One snapshot · clears in 8 seconds",
+    "time": "Located at 4:00:00 PM"
+  },
+  "sound": {
+    "value": "USB microphone → Headphones",
+    "detail": "Mic unmuted · output unmuted",
+    "time": "Comms defaults · 4:00:00 PM"
+  },
+  "sun": {
+    "value": "Possible 14:45–17:15",
+    "detail": "Redmond, WA · 245° ± 20°",
+    "time": "Geometry only · 13:00 -07:00"
+  },
+  "laundry": {
+    "value": "Start 21:00",
+    "detail": "90 min · ends 22:30",
+    "time": "Manual rates · 9¢/kWh avg"
+  },
+  "dinner": {
+    "value": "Potatoes · 17:35",
+    "detail": "Serve 18:30 · 3 dishes",
+    "time": "Start times · no alarms"
+  },
+  "print": {
+    "value": "Est. finish 7:42 PM",
+    "detail": "Printer estimate · local time",
+    "time": "Checked at 5:49 PM"
+  },
+  "flakes": {
+    "value": "Checkout · 4 retries",
+    "detail": "8 runs · 3m 8s lost",
+    "time": "Checked at 4:00 PM"
+  },
+  "docks": {
+    "value": "Library · 6 free docks",
+    "detail": "10 occupied · 2 out of service",
+    "time": "Station report 3:58 PM · checked 4:00 PM"
+  },
+  "pool": {
+    "value": "3 lap lanes until 18:00",
+    "detail": "Then 1 of 6 lanes",
+    "time": "Schedule · not occupancy"
+  }
+}

@@ -33,7 +33,8 @@ public sealed record GalleryCard(Recipe Design, WidgetExample? Example, bool Sav
         {
             var template = example.Template;
             if (saved.TryGetValue(template.Id, out var entry) && template.Card is { } original && entry.Recipe.Card is { } current &&
-                (template with { Title = entry.Recipe.Title, Location = entry.Recipe.Location, Card = current }) == entry.Recipe &&
+                template.Plan?.GetType() == entry.Recipe.Plan?.GetType() &&
+                (template with { Title = entry.Recipe.Title, Location = entry.Recipe.Location, Plan = entry.Recipe.Plan, Card = current }) == entry.Recipe &&
                 JsonElement.DeepEquals(original, current))
             {
                 cards.Add(FromSaved(entry, example));

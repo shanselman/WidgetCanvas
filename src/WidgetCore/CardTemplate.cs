@@ -69,6 +69,9 @@ public static class CardTemplate
             throw new InvalidDataException("Maps require ${caption} attribution and an OpenUrl with ${mapUrl}.");
         if (recipe.Kind == "science" && !(fields.Contains("value") && fields.Contains("detail") && fields.Contains("time")))
             throw new InvalidDataException("Science widgets require visible ${value}, ${detail} and ${time} text.");
+        if (recipe.Plan != null && (!fields.Contains("value") || !fields.Contains("time") ||
+            recipe.Plan is EverydayPlan.Mouse && !HasAction(recipe, "refresh")))
+            throw new InvalidDataException("Keep the everyday answer and time visible, and the mouse Locate action enabled.");
         if ((recipe.Format != null || recipe.Chart != null || recipe.Kind == "rss") && (!fields.Contains("value") || !fields.Contains("time")))
             throw new InvalidDataException("Route times, charts and headlines require visible ${value} and ${time} text.");
         if ((recipe.Chart != null || recipe.ImageView != null) && !fields.Contains("image"))
@@ -100,7 +103,7 @@ public static class CardTemplate
                 case ("facts", null) when Get("title") != null && Get("value") != null: break;
                 case ("body" or "items", "Image"):
                     var url = Get("url");
-                    if (url == "${image}" && (recipe.Kind is "glucose" or "map" or "science" || recipe.Chart != null))
+                    if (url == "${image}" && (recipe.Kind is "glucose" or "map" or "science" || recipe.Chart != null || recipe.Plan != null))
                     {
                         if (recipe.ImageView == null || canShowSnapshot) fields.Add("image");
                         break;
@@ -153,8 +156,8 @@ public static class CardTemplate
                         {
                             "title" => true,
                             "caption" => recipe.Caption != null,
-                            "time" or "value" => recipe.Kind is "glucose" or "status" or "json" or "rss" or "science" or "system",
-                            "detail" => recipe.Kind == "science",
+                            "time" or "value" => recipe.Kind is "glucose" or "status" or "json" or "rss" or "science" or "system" or "everyday",
+                            "detail" => recipe.Kind == "science" || recipe.Plan != null,
                             "range" or "trend" => recipe.Kind == "glucose",
                             "remaining" or "startLabel" => recipe.Kind == "timer",
                             _ => false

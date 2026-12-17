@@ -10,6 +10,7 @@
 - [Setup and downloads](https://widgetcanvas.net/#install): Signed Windows app and installation instructions.
 - [Gallery](https://widgetcanvas.net/examples/): Downloadable Adaptive Cards with charts, gauges, public camera and forecast snapshots. Connect addresses locally in Source.
 - [Science examples](https://widgetcanvas.net/designer/?example=science-moon): 19 topics in the Example dropdown, including the Moon, local sky and tides. Public providers are opt-in under Settings.
+- [Everyday widgets](https://widgetcanvas.net/examples/#everyday): 12 plans for work, home and Windows. Use a build with the Everyday category. [Settings and report formats](https://widgetcanvas.net/everyday/guide.txt).
 - [Gallery PNGs](https://widgetcanvas.net/art/index.json): Use exact image URLs in Widget Canvas 0.3 and later. Preserve attribution and license information.
 
 ## Examples (JSON)

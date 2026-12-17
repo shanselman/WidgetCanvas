@@ -147,10 +147,24 @@ for (const topic of science) {
   examples[id] = validate(raw, galleryArt, ideas, science);
   downloads.set(id, raw);
 }
+const everydayTemplate = JSON.parse(read('examples/everyday.json'));
+const everyday = JSON.parse(read('site/everyday.json')).map(({icon, note, ...overrides}) => {
+  const widget = { ...structuredClone(everydayTemplate), ...overrides };
+  const type = widget.plan.type;
+  const id = widget.id = `daily-${type}`;
+  if (examples[id] || !icon || !note) throw new Error(`Invalid or duplicate everyday widget: ${id}`);
+  if (type === 'mouse' || widget.kind === 'json')
+    widget.card.actions = [{type:'Action.Execute', verb:'refresh', title:type === 'mouse' ? 'Locate in 2 seconds' : 'Refresh', $when:'${canRefresh}'}];
+  const raw = JSON.stringify(widget, null, 2);
+  examples[id] = validate(raw);
+  downloads.set(id, raw);
+  return {id, icon, note, title:widget.title, prompt:note};
+});
 const names = {...starters};
 for (const [key, widget] of Object.entries(examples)) names[key] ??= widget.title;
 const exampleGroups = {
   'Starter templates': Object.keys(starters),
+  'Everyday': everyday.map(item => item.id),
   'Gallery': ideas.filter(item => item.kind !== 'map').map(item => item.id),
   'Maps and cameras': ideas.filter(item => item.kind === 'map').map(item => item.id)
 };
@@ -163,7 +177,7 @@ if (new Set(Object.values(exampleGroups).flat()).size !== downloads.size)
 if (windows) {
   const items = Object.entries(exampleGroups).flatMap(([category, keys]) => keys.map(key => {
     const widget = examples[key];
-    const idea = ideas.find(i => i.id === key);
+    const idea = ideas.find(i => i.id === key) ?? everyday.find(i => i.id === key);
     const topic = science.find(s => s.topic === widget.topic);
     const sample = samples[widget.topic];
     const keywords = [widget.title, widget.source, widget.caption, idea?.prompt, topic?.description, topic?.provider];
@@ -180,6 +194,7 @@ if (windows) {
       keywords:`System performance processor memory usage ${design.chart === 'cpu-gpu-ram' ? 'graphics' : ''}`});
   const first = science.filter(s => s.featured).map(s => `science-${s.topic}`);
   first.push(agentPrompt.exampleId, 'hello-insat', 'cpu-ram', 'cpu-gpu-ram', 'aurora-map', 'seattle-traffic', 'rivian-charge');
+  first.push(...exampleGroups.Everyday);
   const priority = new Map(first.map((key, i) => [key, i]));
   const rank = item => priority.get(item.key) ?? (item.design.kind === 'science' ? first.length : first.length + 1);
   items.sort((a, b) => rank(a) - rank(b));
@@ -189,6 +204,14 @@ if (windows) {
 }
 
 const write = (path, text) => writeFileSync(join(out, path), text);
+const dailySamples = JSON.parse(read('site/everyday/samples.json'));
+mkdirSync(join(out, 'everyday'), { recursive: true });
+write('everyday/guide.txt', read('docs/everyday.md'));
+for (const {id} of everyday) {
+  const type = examples[id].plan.type;
+  if (!dailySamples[type]?.value || !dailySamples[type]?.detail) throw new Error(`Missing everyday sample: ${type}`);
+  copyFileSync(join(repo, 'site', 'everyday', `${type}.png`), join(out, 'everyday', `${type}.png`));
+}
 for (const dir of ['', 'examples', 'designer', 'science', 'arrange-windows-widgets', 'art'])
   mkdirSync(join(out, dir), { recursive: true });
 for (const file of ['SKILL.md', 'llms.txt', 'INSTALL.txt', 'widget-canvas-preview.png']) copyFileSync(join(repo, 'site', file), join(out, file));
@@ -228,6 +251,8 @@ const agentPrompt = ${safeJSON(agentPrompt)};
 const ideas = ${safeJSON(ideas)};
 const names = ${safeJSON(names)};
 const exampleGroups = ${safeJSON(exampleGroups)};
+const everyday = ${safeJSON(everyday)};
+const dailySamples = ${safeJSON(dailySamples)};
 const science = ${safeJSON(science)};
 const scienceSamples = ${safeJSON(samples)};
 const charts = ${safeJSON(charts)};

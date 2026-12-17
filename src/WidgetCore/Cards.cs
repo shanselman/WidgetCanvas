@@ -22,13 +22,14 @@ public static class Cards
     public static Card Pick(Shelf shelf, string current) => Build([
         new { type = "TextBlock", text = "Choose a saved widget", weight = "Bolder" },
         new { type = "Input.ChoiceSet", id = "recipe", value = current, style = "compact",
-            choices = shelf.Widgets.Select(w => new { title = $"{w.Recipe.Title} ({w.Recipe.Id})", value = w.Recipe.Id }) }
+            choices = shelf.Widgets.Where(w => w.Recipe.Plan?.DesktopOnly != true)
+                .Select(w => new { title = $"{w.Recipe.Title} ({w.Recipe.Id})", value = w.Recipe.Id }) }
     ], [Button("save", "Save"), Button("cancel", "Cancel")], new { });
 
     public static Card Message(string text) => Build(
         [new { type = "TextBlock", text = "${message}", wrap = true }], [], new { message = text }, true);
 
-    public static Card PrivateSource(Entry entry) => Message(entry.IsAuthenticated
+    public static Card PrivateSource(Entry entry) => Message(entry.IsAuthenticated || entry.Recipe.Plan?.DesktopOnly == true
         ? "Private source. View this widget on your desktop." : "Private reading. Enable sharing in Widget Canvas.");
 
     public static Card Render(Entry entry, Snapshot snapshot, string size, DateTimeOffset now, bool desktop = false)
@@ -41,13 +42,13 @@ public static class Cards
         var data = new Dictionary<string, string> { ["title"] = r.Title };
         if (r.Caption != null) data["caption"] = r.Caption;
         if (r.Kind == "map") data["mapUrl"] = r.MapUrl;
-        if (r.Kind is "science" or "system")
+        if (r.Kind is "science" or "system" || r.Plan != null)
         {
             data["value"] = snapshot.Value;
-            if (r.Kind == "science") data["detail"] = snapshot.Detail ?? "";
-            data["time"] = snapshot.Footer ?? "";
+            if (r.Kind == "science" || r.Plan != null) data["detail"] = snapshot.Detail ?? "";
+            data["time"] = snapshot.Footer ?? snapshot.TimeLabel(now);
         }
-        if (r.Kind is "status" or "glucose" or "json" or "rss")
+        else if (r.Kind is "status" or "glucose" or "json" or "rss")
         {
             data["value"] = snapshot.Value;
             data["time"] = snapshot.TimeLabel(now);

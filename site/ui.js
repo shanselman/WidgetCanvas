@@ -78,7 +78,7 @@ async function copy(text, status = $('copy-status'), manual = $('manual') || $('
 function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const { kind, card, title, caption, seconds, hours = 6, chart } = widget;
   const details = size !== 'small';
-  const flags = { showDetails: details, showImage: details && (chart || ['map','glucose','science'].includes(kind)), canStart:kind === 'timer', running:false, canRefresh:false };
+  const flags = { showDetails: details, showImage: details && (widget.plan || chart || ['map','glucose','science'].includes(kind)), canStart:kind === 'timer', running:false, canRefresh:widget.plan?.type === 'mouse' && details };
   const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
   const example = recipes.get(widget.id);
   const fixture = widget.format === 'durationSeconds' ? '24 min' : widget.format ? '4:17 PM' :
@@ -94,6 +94,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
     values.detail = sample.detail;
     values.time = [sample.source ?? topic.provider, topic.location?.name ?? 'Redmond, WA'].filter(Boolean).join(' · ');
   }
+  if (widget.plan) Object.assign(values, dailySamples[widget.plan.type]);
   const bind = s => s.replace(/\$\{(\w+)\}/g, (_, k) => values[k]);
   const show = node => node.isVisible !== false && (!node.$when || flags[node.$when.slice(2,-1)]);
   function render(node) {
@@ -127,7 +128,8 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
       } else {
         const img = element('img');
         const url = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
-        img.src = kind === 'science' && node.url === '${image}' ? `${root}science/${widget.topic}.png`
+        img.src = widget.plan && node.url === '${image}' ? `${root}everyday/${widget.plan.type}.png`
+          : kind === 'science' && node.url === '${image}' ? `${root}science/${widget.topic}.png`
           : Object.hasOwn(galleryArt, url) ? root + galleryArt[url] : url;
         img.alt = alt;
         if (node.url === '${image}' && widget.imageView?.zoom > 1) {
@@ -157,7 +159,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   host.dataset.size = size;
   const head = galleryHeading ?? element('div', undefined, 'widget-head');
   if (!galleryHeading) head.append(element('strong', title));
-  if (['map','glucose','status','json','rss','science'].includes(kind)) head.append(element('small','Sample data'));
+  if (widget.plan || ['map','glucose','status','json','rss','science'].includes(kind)) head.append(element('small','Sample data'));
   const body = element('div', undefined, 'card-body');
   for (const item of card.body.filter(show)) body.append(render(item));
   const actions = element('div', undefined, 'actions');
@@ -261,7 +263,7 @@ function gallery(host, keys) {
   for (const key of keys) {
     const item = examples[key];
     const topic = item.kind === 'science' && science.find(s => s.topic === item.topic);
-    const idea = topic ? { ...topic, id:key, prompt:topic.description } : recipes.get(key);
+    const idea = topic ? { ...topic, id:key, prompt:topic.description } : recipes.get(key) ?? everyday.find(e => e.id === key);
     const sample = element('article', undefined, 'sample');
     sample.dataset.kind = key;
     const heading = element(host === $('ideas') ? 'h2' : 'h3', names[key]);
@@ -326,6 +328,7 @@ if (page === 'home') gallery($('gallery'), [
   ...science.filter(s => s.featured).map(s => `science-${s.topic}`)
 ]);
 if (page === 'examples') {
+  gallery($('daily-cards'), exampleGroups.Everyday);
   gallery($('ideas'), [...recipes.keys()]);
   gallery($('gallery'), exampleGroups['Starter templates']);
 }
@@ -383,6 +386,7 @@ if (page === 'designer') {
       input.setAttribute('aria-invalid','false');
       $('validation').textContent = widget.publicFeed ? '✓ Passed browser checks · Includes a public feed URL' : '✓ Passed browser checks';
       if (widget.kind === 'science') $('validation').textContent += ' · Sample only. Location applies in Windows.';
+      if (widget.plan) $('validation').textContent += ' · Illustration only. Plan changes apply in Windows.';
       $('download').disabled = $('copy-json').disabled = $('format').disabled = false;
       return widget;
     } catch (e) { error(e.message); }

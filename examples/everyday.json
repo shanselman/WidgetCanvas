@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "daily-call",
+  "title": "Can I call now?",
+  "kind": "everyday",
+  "plan": {
+    "type": "call",
+    "first": { "name": "Seattle", "timeZone": "America/Los_Angeles", "start": "08:00", "end": "17:00" },
+    "second": { "name": "London", "timeZone": "Europe/London", "start": "09:00", "end": "18:00" }
+  },
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "Image", "url": "${image}", "size": "Stretch", "altText": "${value}. ${detail}", "$when": "${showImage}" },
+      { "type": "TextBlock", "text": "${value}", "weight": "Bolder", "size": "Large", "wrap": true },
+      { "type": "TextBlock", "text": "${detail}", "wrap": true, "spacing": "Small", "$when": "${showDetails}" },
+      { "type": "TextBlock", "text": "${time}", "size": "Small", "isSubtle": true, "wrap": true, "spacing": "Small" }
+    ]
+  }
+}

@@ -84,6 +84,7 @@ Use standard `${name}` bindings in text, titles, fact values and image alt text.
 | `map` | `${image}` and `${caption}` with `Action.OpenUrl` bound to `${mapUrl}`. |
 | `science` | `${value}`, `${detail}` and `${time}` in visible TextBlocks, plus an optional `${image}`. See [science topics and locations](science.md). |
 | `system` | `${value}` for utilization, `${time}` for memory and sample time, `${image}` for the meters. Start from [system.json](../examples/system.json) and set `chart` to `cpu-ram` or `cpu-gpu-ram`. Windows only. |
+| `everyday` or `json` with `plan` | Keep `${value}` and `${time}` visible. `${detail}` and `${image}` explain the answer. See the [12 everyday plans and report formats](everyday.md). |
 | Any connected source | `refresh` verb, normally gated by `${canRefresh}`. |
 
 ### Zoom in on a snapshot
@@ -121,6 +122,7 @@ On a saved widget, choose **… → Source**, paste an HTTPS address and choose 
 | `note` | A static Adaptive Card. No data connection. |
 | `science` | Local calculations or opt-in public providers with a topic-specific refresh interval. Configure the observing site in **Settings**. |
 | `system` | Local measurements approximately every three seconds on the desktop and every 15 seconds on an active Board pin. No source address. |
+| `everyday` | Offline calculations from editable settings, or desktop-only device snapshots. The mouse position is read only on **Locate**. |
 
 Active status widgets refresh approximately once a minute; science widgets use their [topic's interval](science.md) and other active feeds refresh approximately every five minutes, with backoff after failures. Requests time out after ten seconds. Body downloads are limited to 1 MiB. Windows controls Board activation and caching, so check the timestamp. This is a glanceable display, not a medical alarm or treatment tool.
 
