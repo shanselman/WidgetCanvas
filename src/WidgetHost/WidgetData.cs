@@ -105,8 +105,8 @@ internal static class WidgetData
     {
         var source = view?.SourceRectangle(image.Width, image.Height) ?? new Rectangle(0, 0, image.Width, image.Height);
         double scale = Math.Min(1, Math.Min(640d / source.Width, 480d / source.Height));
-        // Large inline PNGs can disappear in the desktop renderer. Keep its base64 URI below 256 KiB.
-        int budget = board ? Cards.MaxImageBytes : 192_000;
+        // Keep the original desktop resolution unless zooming. Win+W always needs its smaller payload.
+        int budget = board ? Cards.MaxImageBytes : view is { Zoom: > 1 } ? 192_000 : int.MaxValue;
         for (;; scale *= 0.75)
         {
             var size = new Size(Math.Max(1, (int)(source.Width * scale)), Math.Max(1, (int)(source.Height * scale)));
