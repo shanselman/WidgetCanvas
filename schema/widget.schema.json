@@ -14,6 +14,17 @@
     "chart": { "enum": ["checks", "sparkline", "battery", "aqi", "storm"] },
     "healthyValue": { "type": "string", "minLength": 1, "maxLength": 80 },
     "sampleImage": { "type": "string", "pattern": "^(?:data:image/png;base64,iVBORw0KGgo|https://widgetcanvas\\.net/art/[a-z0-9-]+\\.png$)", "maxLength": 60022, "description": "An exact packaged gallery URL from https://widgetcanvas.net/art/index.json, or an inline PNG." },
+    "imageView": {
+      "type": "object",
+      "description": "Crop the snapshot before resizing. Centers are fractions of the source image, measured from the top left.",
+      "additionalProperties": false,
+      "required": ["zoom"],
+      "properties": {
+        "zoom": { "type": "number", "minimum": 1, "maximum": 16 },
+        "centerX": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+        "centerY": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 }
+      }
+    },
     "source": { "$ref": "#/$defs/label", "maxLength": 48, "description": "Local connection name, never an address" },
     "field": { "type": "string", "pattern": "^(?:[\\w-]+|\\[[\\w-]+=[\\w.-]+\\])(?:\\.(?:[\\w-]+|\\[[\\w-]+=[\\w.-]+\\])){0,7}$", "maxLength": 100, "description": "One scalar via object keys, zero-based array indexes or exact [key=value] string matches. Arrays: up to 1024 items." },
     "format": { "enum": ["durationSeconds", "arrivalFromSeconds", "arrivalTime"], "description": "Show whole travel seconds as a duration or an ETA for departure at check time, or show an offset-qualified ISO 8601 provider arrivalTime in local time." },
@@ -41,7 +52,7 @@
       "if": { "properties": { "kind": { "enum": ["glucose", "status", "json", "map", "rss"] } } },
       "then": { "required": ["source"] }
     },
-    { "if": { "required": ["sampleImage"] }, "then": { "properties": { "kind": { "const": "map" } } } },
+    { "if": { "anyOf": [{ "required": ["sampleImage"] }, { "required": ["imageView"] }] }, "then": { "properties": { "kind": { "const": "map" } } } },
     { "if": { "required": ["format"] }, "then": { "properties": { "kind": { "const": "json" } }, "not": { "required": ["chart"] } } },
     { "if": { "required": ["publicFeed"] }, "then": { "properties": { "kind": { "enum": ["json", "map", "rss", "status"] } } } },
     { "if": { "required": ["chart"] }, "then": { "anyOf": [

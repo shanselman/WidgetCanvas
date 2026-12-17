@@ -54,18 +54,19 @@ public static class CardTemplate
             throw new InvalidDataException("Maps require ${caption} attribution and an OpenUrl with ${mapUrl}.");
         if ((recipe.Format != null || recipe.Chart != null || recipe.Kind == "rss") && (!fields.Contains("value") || !fields.Contains("time")))
             throw new InvalidDataException("Route times, charts and headlines require visible ${value} and ${time} text.");
-        if (recipe.Chart != null && !fields.Contains("image"))
-            throw new InvalidDataException("Charts require an Image with the ${image} binding.");
+        if ((recipe.Chart != null || recipe.ImageView != null) && !fields.Contains("image"))
+            throw new InvalidDataException("Charts and imageView require an Image with the ${image} binding.");
 
-        void Check(JsonElement node, string parent, bool visible = true)
+        void Check(JsonElement node, string parent, bool visible = true, bool canShowSnapshot = true)
         {
             if (++count > 128 || node.ValueKind != JsonValueKind.Object)
                 throw new InvalidDataException("Expected at most 128 Adaptive Card elements.");
             string? Get(string name) => node.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
                 ? v.GetString() : null;
             var type = Get("type");
-            visible = visible && !node.TryGetProperty("$when", out _) &&
-                (!node.TryGetProperty("isVisible", out var show) || show.ValueKind == JsonValueKind.True);
+            bool shown = !node.TryGetProperty("isVisible", out var show) || show.ValueKind == JsonValueKind.True;
+            visible = visible && shown && !node.TryGetProperty("$when", out _);
+            canShowSnapshot = canShowSnapshot && shown && Get("$when") is not ("${canStart}" or "${running}");
             string? children = null;
             switch (parent, type)
             {
@@ -84,7 +85,7 @@ public static class CardTemplate
                     var url = Get("url");
                     if (url == "${image}" && (recipe.Kind is "glucose" or "map" || recipe.Chart != null))
                     {
-                        fields.Add("image");
+                        if (recipe.ImageView == null || canShowSnapshot) fields.Add("image");
                         break;
                     }
                     if (!IsAllowedImage(url))
@@ -119,7 +120,7 @@ public static class CardTemplate
                 {
                     if (value.ValueKind != JsonValueKind.Array || (name == "actions" && value.GetArrayLength() > 5))
                         throw new InvalidDataException($"Invalid {name} array.");
-                    foreach (var item in value.EnumerateArray()) Check(item, name, visible);
+                    foreach (var item in value.EnumerateArray()) Check(item, name, visible, canShowSnapshot);
                     continue;
                 }
                 if (name == "$when" && parent != "root" && Get(name) is

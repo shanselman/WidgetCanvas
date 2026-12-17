@@ -1,4 +1,6 @@
+using System.Drawing;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using WidgetCore;
 
 namespace WidgetCore.Tests;
@@ -29,6 +31,83 @@ public class WidgetTests
         Assert.InRange(Snapshot.Sample(map, Now).Image!.Length, 8, Cards.MaxImageBytes);
         Assert.Throws<InvalidDataException>(() => (map with { SampleImage = url + "?id=another" }).Validate());
         Assert.Throws<InvalidDataException>(() => Recipe.Parse(recipe.Export().Replace("widgetcanvas.net","widgetcanvas.net.example.org")));
+    }
+
+    [Theory]
+    [InlineData(1, 0, 1, 800, 400, 0, 0, 800, 400)]
+    [InlineData(2, 0.75, 0.25, 800, 400, 400, 0, 400, 200)]
+    [InlineData(2, 0.75, 0.25, 400, 200, 200, 0, 200, 100)]
+    [InlineData(1.5, 0, 1, 300, 600, 0, 200, 200, 400)]
+    [InlineData(16, 1, 0, 5, 1, 4, 0, 1, 1)]
+    public void SnapshotZoomKeepsTheRequestedRegionInsideTheSource(double zoom, double x, double y,
+        int width, int height, int left, int top, int cropWidth, int cropHeight)
+    {
+        var view = new ImageView(zoom, x, y);
+        Assert.Equal(new Rectangle(left, top, cropWidth, cropHeight), view.SourceRectangle(width, height));
+    }
+
+    [Fact]
+    public void EditingTheSnapshotViewKeepsTheConnectionButExportsOnlyTheDesign()
+    {
+        var map = Recipe.Example("map");
+        var shelf = new Shelf();
+        shelf.Apply(map);
+        shelf.Replace(shelf.Find(map.Id) with { ProtectedAddress = "local-connection" });
+        var design = JsonNode.Parse(map.Export())!;
+        design["imageView"] = new JsonObject { ["zoom"] = 2 };
+        var zoomed = Recipe.Parse(design.ToJsonString());
+        shelf.Apply(zoomed);
+        Assert.Equal(new Rectangle(100, 50, 200, 100), zoomed.ImageView!.SourceRectangle(400, 200));
+        Assert.Equal("local-connection", shelf.Find(map.Id).ProtectedAddress);
+        var exported = shelf.Find(map.Id).Recipe.Export();
+        Assert.DoesNotContain("local-connection", exported);
+        var imported = Recipe.FromExchange(exported, "Ignored");
+        Assert.Equal(zoomed.ImageView, imported.ImageView);
+        Assert.Equal(map.MapUrl, imported.MapUrl);
+        Assert.DoesNotContain("imageView", map.Export());
+    }
+
+    [Fact]
+    public void ImageViewRequiresABoundedZoomAndAMapImageBinding()
+    {
+        var map = Recipe.Example("map");
+        foreach (var view in new ImageView[] { new(0.5), new(17), new(2, -0.1), new(2, 0.5, 1.1), new(double.NaN) })
+            Assert.Throws<InvalidDataException>(() => (map with { ImageView = view }).Validate());
+        Assert.Throws<InvalidDataException>(() => (Recipe.Example("note") with { ImageView = new(2) }).Validate());
+        var design = JsonNode.Parse(map.Export())!;
+        design["imageView"] = new JsonObject { ["zoom"] = 2, ["url"] = "other" };
+        Assert.Throws<JsonException>(() => Recipe.Parse(design.ToJsonString()));
+        design["imageView"]!.AsObject().Remove("url");
+        design["card"]!["body"]!.AsArray().RemoveAt(0);
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(design.ToJsonString()));
+    }
+
+    [Fact]
+    public void SnapshotZoomAcceptsDetailConditionsButNotHiddenOrTimerOnlyImages()
+    {
+        var map = Recipe.Example("map") with { ImageView = new(2) };
+        var design = JsonNode.Parse(map.Export())!;
+        var body = design["card"]!["body"]!.AsArray();
+        var group = new JsonObject { ["$when"] = "${showDetails}", ["type"] = "Container",
+            ["items"] = new JsonArray(body[0]!.DeepClone()) };
+        body[0] = group;
+        Recipe.Parse(design.ToJsonString());
+        group["isVisible"] = false;
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(design.ToJsonString()));
+        group["isVisible"] = true;
+        group["items"]![0]!["$when"] = "${canStart}";
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(design.ToJsonString()));
+    }
+
+    [Fact]
+    public void ZoomRejectsOversizedPreviewPixelsEvenWhenThePngFitsTheByteBudget()
+    {
+        var map = Recipe.Example("map") with { SampleImage = "https://widgetcanvas.net/art/earth.png" };
+        var bytes = Snapshot.Sample(map, Now).Image!;
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(16), 5000);
+        var wide = map with { SampleImage = "data:image/png;base64," + Convert.ToBase64String(bytes) };
+        wide.Validate();
+        Assert.Throws<InvalidDataException>(() => (wide with { ImageView = new(2) }).Validate());
     }
 
     [Fact]
