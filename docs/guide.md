@@ -198,6 +198,6 @@ Manual checks still needed on each target setup: drag across monitors with diffe
 
 ## Build the GitHub Pages site
 
-Run `node .\scripts\build-site.mjs` (Node 22+; no npm install) to generate self-contained pages in `artifacts\pages`. Without `WIDGET_RELEASE` the local download links open the latest release page. Serve that folder locally or open its `index.html`. The designer uses an approximate, non-executing browser preview of the supported profile. Native validation remains authoritative. There are no analytics, hosted AI calls or backend services.
+Run `node .\scripts\build-site.mjs` (Node 22+ and PowerShell 7.2+; no npm install) to generate self-contained pages in `artifacts\pages`. The build checks designer time zones against .NET. Without `WIDGET_RELEASE` the local download links open the latest release page. Serve that folder locally or open its `index.html`. The designer uses an approximate, non-executing browser preview of the supported profile. Native validation remains authoritative. There are no analytics, hosted AI calls or backend services.
 
 The [Pages workflow](../.github/workflows/pages.yml) builds on pushes to `main` and after successful version-tag builds. It resolves the latest stable release and links to its installer and checksum. It copies the public [skill](../site/SKILL.md), [schema](../schema/widget.schema.json) and gallery examples, not the workspace or local package data. Keep the site and release URLs in sync if deploying a fork. See [signing and releases](signing.md).

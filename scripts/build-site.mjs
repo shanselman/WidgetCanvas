@@ -1,7 +1,10 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { validate } from '../site/profile.mjs';
+
+if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Widget Canvas requires Node.js 22+ to build the gallery.');
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const out = join(repo, 'artifacts', 'pages');
@@ -204,7 +207,22 @@ const safeJSON = data => JSON.stringify(data).replaceAll('<', '\\u003c');
 const map = readFileSync(join(repo, 'src/WidgetHost/Assets/Map.png')).toString('base64');
 const icon = readFileSync(join(repo, 'src/WidgetHost/Assets/Square44x44Logo.scale-200.png')).toString('base64');
 const layout = read('site/layout.html');
+// The browser accepts some IANA zones that Windows cannot resolve. Check the
+// same two APIs as ScienceLocation.Validate when building the offline designer.
+const candidates = [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', 'Etc/UTC', 'Asia/Kolkata', 'Europe/Kyiv'])].sort();
+const timeZones = JSON.parse(execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `
+  $ErrorActionPreference = 'Stop'
+  $zones = [Console]::In.ReadToEnd() | ConvertFrom-Json
+  $id = $zone = $null
+  $zones | Where-Object {
+    [TimeZoneInfo]::TryConvertIanaIdToWindowsId($_, [ref]$id) -and
+    [TimeZoneInfo]::TryFindSystemTimeZoneById($_, [ref]$zone)
+  } | ConvertTo-Json -AsArray -Compress
+`], { input: JSON.stringify(candidates), encoding: 'utf8' }));
+for (const zone of ['America/Los_Angeles', ...science.map(s => s.location?.timeZone).filter(Boolean)])
+  if (!timeZones.includes(zone)) throw new Error(`Missing gallery time zone: ${zone}`);
 const script = `const examples = ${safeJSON(examples)};
+const windowsTimeZones = new Set(${safeJSON(timeZones)});
 const galleryArt = ${safeJSON(galleryArt)};
 const agentPrompt = ${safeJSON(agentPrompt)};
 const ideas = ${safeJSON(ideas)};

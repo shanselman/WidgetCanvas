@@ -1,5 +1,5 @@
 // Offline authoring checks. WidgetCore remains authoritative when importing.
-export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatalog = []) {
+export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatalog = [], timeZones = null) {
   const check = (valid, message) => { if (!valid) throw new Error(message); };
   check(source.length <= 65536, 'Keep the JSON under 65,536 characters.');
   const input = JSON.parse(source);
@@ -36,7 +36,8 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
           Number.isFinite(loc.longitude) && Math.abs(loc.longitude) <= 180, 'Check the science location coordinates.');
         check(typeof loc.timeZone === 'string' && loc.timeZone.length <= 80 &&
           /^[A-Za-z][A-Za-z0-9_+/-]*$/.test(loc.timeZone), 'Use an IANA time zone, e.g. America/Los_Angeles.');
-        new Intl.DateTimeFormat('en', {timeZone:loc.timeZone});
+        if (timeZones) check(timeZones.has(loc.timeZone), 'Choose a Windows-compatible time zone from the list, using the case shown.');
+        else new Intl.DateTimeFormat('en', {timeZone:loc.timeZone});
         if ('station' in loc) check(widget.topic === 'tides' && typeof loc.station === 'string' && /^[0-9]{7}$/.test(loc.station),
           'Only tides accepts a seven-digit NOAA station ID.');
       }

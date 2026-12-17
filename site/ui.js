@@ -336,7 +336,7 @@ if (page === 'designer') {
   const pretty = data => JSON.stringify(data, null, 2);
   const locationPanel = $('science-location');
   const defaultLocation = { name:'Redmond, WA', latitude:47.674, longitude:-122.122, timeZone:'America/Los_Angeles' };
-  for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) $('place-zones').append(new Option(zone,zone));
+  for (const zone of windowsTimeZones) $('place-zones').append(new Option(zone,zone));
   function showLocation(widget) {
     locationPanel.hidden = widget.kind !== 'science';
     if (locationPanel.hidden) return;
@@ -360,7 +360,7 @@ if (page === 'designer') {
       const station = $('place-station').value.trim();
       if (widget.topic === 'tides' && station) place.station = station;
       const next = pretty({ ...widget, location:place });
-      validate(next, galleryArt, ideas, science);
+      validate(next, galleryArt, ideas, science, windowsTimeZones);
       input.value = next;
       refresh();
       $('location-status').textContent = `Saved in the widget JSON: ${place.name}`;
@@ -377,7 +377,7 @@ if (page === 'designer') {
   function refresh(syncLocation = true) {
     clearTimeout(timeout);
     try {
-      const widget = validate(input.value, galleryArt, ideas, science);
+      const widget = validate(input.value, galleryArt, ideas, science, windowsTimeZones);
       if (syncLocation) showLocation(widget);
       draw($('preview'), widget, document.querySelector('input[name=size]:checked').value);
       input.setAttribute('aria-invalid','false');
@@ -434,7 +434,7 @@ if (page === 'designer') {
         card.body.unshift({type:'Image', url, altText:'Custom image', size:'Stretch', $when:'${showDetails}'});
       }
       const next = pretty(widget);
-      validate(next, galleryArt, ideas, science);
+      validate(next, galleryArt, ideas, science, windowsTimeZones);
       input.value = next;
       refresh();
       $('art-status').textContent = 'PNG embedded locally. Review its description before sharing.';

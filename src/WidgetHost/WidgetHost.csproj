@@ -40,7 +40,7 @@
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
-  <Target Name="BuildWidgetGallery" BeforeTargets="PrepareForBuild">
+  <Target Name="BuildWidgetGallery" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\scripts\build-site.mjs&quot; --windows-catalog &quot;$(IntermediateOutputPath)Examples.json&quot;" />
     <ItemGroup>
