@@ -13,6 +13,7 @@ public sealed class Group
     public int? Y { get; set; }
     public int Width { get; set; } = 380;
     public int Height { get; set; } = 400;
+    public Dictionary<string, int>? CustomHeights { get; set; }
 }
 
 public sealed class Shelf
@@ -64,31 +65,54 @@ public sealed class Shelf
         Replace(entry with { Timer = entry.Timer.Act(verb, entry.Recipe.Seconds, DateTimeOffset.UtcNow) });
     }
 
+    private static int DefaultHeight(Recipe recipe) => recipe.Kind switch
+    {
+        "glucose" => 420, "map" when recipe.SampleImage != null => 500,
+        "map" => 360, "note" => 320, "rss" => 380,
+        _ when recipe.Chart != null || recipe.Card?.GetProperty("body").EnumerateArray()
+            .Any(node => node.GetProperty("type").ValueEquals("Image")) == true => 360,
+        _ => 224
+    };
+
     public Group Show(string id)
     {
-        var widget = Find(id);
+        var recipe = Find(id).Recipe;
         var current = Groups.Find(g => g.Items.Contains(id));
         if (current != null) return current;
-        var recipe = widget.Recipe;
-        int height = recipe.Kind switch
-        {
-            "glucose" => 420, "map" when recipe.SampleImage != null => 500,
-            "map" => 360, "note" => 320, "rss" => 380,
-            _ when recipe.Chart != null || recipe.Card?.GetProperty("body").EnumerateArray()
-                .Any(node => node.GetProperty("type").ValueEquals("Image")) == true => 360,
-            _ => 224
-        };
-        var group = new Group { Items = [id], Y = 20 + Groups.Count * 72, Height = height };
+        var group = new Group { Items = [id], Y = 20 + Groups.Count * 72, Height = DefaultHeight(recipe) };
         Groups.Add(group);
         return group;
     }
 
+    private void RememberHeight(Group group, string id, int height)
+    {
+        if (height != DefaultHeight(Find(id).Recipe))
+            (group.CustomHeights ??= [])[id] = height;
+    }
+
+    private int MemberHeight(Group group, string id) =>
+        group.CustomHeights?.TryGetValue(id, out var height) == true ? height : DefaultHeight(Find(id).Recipe);
+
     public void Hide(string id)
     {
         var group = Groups.Find(g => g.Items.Contains(id));
-        if (group == null) return;
+        if (group != null) RemoveFromGroup(group, id);
+    }
+
+    private int RemoveFromGroup(Group group, string id)
+    {
+        int height = group.Items.Count == 1 ? group.Height : MemberHeight(group, id);
         group.Items.Remove(id);
+        group.CustomHeights?.Remove(id);
         if (group.Items.Count == 0) Groups.Remove(group);
+        else
+        {
+            // The combined window may have been capped, so subtracting the removed height loses space.
+            int remaining = group.Items.Sum(item => MemberHeight(group, item));
+            group.Height = group.Items.Count == 1 ? remaining : Math.Min(1200, remaining);
+            if (group.Items.Count == 1 || group.CustomHeights?.Count == 0) group.CustomHeights = null;
+        }
+        return height;
     }
 
     public void Arrange(string id, string action, string? target = null)
@@ -101,7 +125,11 @@ public sealed class Shelf
             case "normal": case "top": case "behind": group.Mode = action; break;
             case "lock": case "unlock": group.Locked = action == "lock"; break;
             case "detach":
-                if (group.Items.Count > 1) { Hide(id); Show(id); }
+                if (group.Items.Count > 1)
+                {
+                    int height = RemoveFromGroup(group, id);
+                    Show(id).Height = height;
+                }
                 break;
             case "up": case "down":
                 int i = group.Items.IndexOf(id);
@@ -111,9 +139,11 @@ public sealed class Shelf
             case "group":
                 var other = Show(target ?? throw new InvalidOperationException("Choose a target widget."));
                 if (other == group) break;
-                Hide(id);
+                int movedHeight = RemoveFromGroup(group, id);
+                if (other.Items.Count == 1) RememberHeight(other, other.Items[0], other.Height);
+                RememberHeight(other, id, movedHeight);
                 other.Items.Add(id);
-                other.Height = Math.Min(1200, other.Height + group.Height);
+                other.Height = Math.Min(1200, other.Height + movedHeight);
                 break;
             default: throw new InvalidOperationException("Unknown arrangement action.");
         }
