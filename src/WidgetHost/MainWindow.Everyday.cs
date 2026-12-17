@@ -63,8 +63,10 @@ public sealed partial class MainWindow
     {
         TextBox Field(string header, string value, bool multiline = false)
         {
-            var input = new TextBox { Header = header, Text = value, AcceptsReturn = multiline,
-                TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap, MaxLength = multiline ? 1024 : 80 };
+            // WinUI truncates text at the first newline if assigned before AcceptsReturn.
+            var input = new TextBox { Header = header, AcceptsReturn = multiline,
+                TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap, MaxLength = multiline ? 1024 : 80,
+                Text = value };
             AutomationProperties.SetAutomationId(input, $"PlanField{panel.Children.Count}");
             panel.Children.Add(input);
             return input;
