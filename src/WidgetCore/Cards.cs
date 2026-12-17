@@ -41,6 +41,12 @@ public static class Cards
         var data = new Dictionary<string, string> { ["title"] = r.Title };
         if (r.Caption != null) data["caption"] = r.Caption;
         if (r.Kind == "map") data["mapUrl"] = r.MapUrl;
+        if (r.Kind is "science" or "system")
+        {
+            data["value"] = snapshot.Value;
+            if (r.Kind == "science") data["detail"] = snapshot.Detail ?? "";
+            data["time"] = snapshot.Footer ?? "";
+        }
         if (r.Kind is "status" or "glucose" or "json" or "rss")
         {
             data["value"] = snapshot.Value;

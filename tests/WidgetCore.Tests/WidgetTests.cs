@@ -12,6 +12,80 @@ public class WidgetTests
     private static readonly Recipe Sugar = new(1, "sugar", "Blood Sugar", "glucose",
         ["value", "trend", "time", "sparkline"], "Glucose");
 
+    private static WidgetExample Example(Recipe r, string category = "Starter templates") =>
+        new(r.Id, r.Title, category, "", JsonSerializer.SerializeToElement(r, Recipe.Json));
+
+    [Fact]
+    public void SavedDesignsShareTheirGalleryTileWithoutExposingAConnection()
+    {
+        var original = ScienceTopic.Find("sky").Create();
+        var moved = original with { Title = "Night sky", Location = new("Sydney", -33.86, 151.22, "Australia/Sydney") };
+        var shelf = new Shelf();
+        shelf.Import(moved);
+        shelf.Show(moved.Id);
+        var glucose = Recipe.Example("glucose");
+        shelf.Import(glucose);
+        shelf.Replace(shelf.Find(glucose.Id) with { ProtectedAddress = "local-only" });
+        var cards = GalleryCard.Combine([Example(original, "Astronomy"), Example(glucose), Example(Recipe.Example("timer"))], shelf);
+        Assert.Equal(3, cards.Length);
+        var sky = Assert.Single(cards, c => c.Matches(" SYDNEY ", "Astronomy", savedOnly: true));
+        Assert.True(sky.Shown);
+        Assert.Equal(moved.Title, sky.Title);
+        Assert.Equal(ScienceLocation.Redmond, sky.Example!.Template.Site);
+        Assert.True(Assert.Single(cards, c => c.Private).Saved);
+        Assert.DoesNotContain("local-only", JsonSerializer.Serialize(cards, Recipe.Json));
+        Assert.DoesNotContain(cards, c => c.Matches("timer", null, savedOnly: true));
+    }
+
+    [Fact]
+    public void OnlySavedWidgetsOffTheDesktopCanBeShownDirectly()
+    {
+        var map = Recipe.Example("map");
+        var template = Example(map);
+        var shelf = new Shelf();
+        GalleryCard Tile() => Assert.Single(GalleryCard.Combine([template], shelf));
+        Assert.False(Tile().CanShowDirectly);
+
+        shelf.Import(map with { Title = "My map" });
+        var saved = shelf.Find(map.Id) with { ProtectedAddress = "local-only" };
+        shelf.Replace(saved);
+        Assert.True(Tile().CanShowDirectly);
+        shelf.Show(map.Id);
+        Assert.False(Tile().CanShowDirectly);
+
+        shelf.Hide(map.Id);
+        var hidden = Tile();
+        Assert.True(hidden.CanShowDirectly);
+        shelf.Show(hidden.Design.Id);
+        Assert.Same(saved, Assert.Single(shelf.Widgets));
+        Assert.True(Tile().Shown);
+        shelf.Groups.Clear();
+        Assert.True(Tile().CanShowDirectly);
+    }
+
+    [Fact]
+    public void AChangedLayoutDoesNotHideItsTemplateAndVisibleArtComesFirst()
+    {
+        var note = Recipe.Example("note");
+        var body = JsonNode.Parse(note.Card!.Value.GetRawText())!;
+        body["body"]!.AsArray().Add(new JsonObject { ["type"] = "Container", ["items"] = new JsonArray(
+            new JsonObject { ["type"] = "Image", ["url"] = "https://widgetcanvas.net/art/earth.png" }) });
+        var custom = note with { Card = JsonSerializer.SerializeToElement(body) };
+        var shelf = new Shelf();
+        shelf.Apply(custom);
+        var timer = Example(Recipe.Example("timer"));
+        var cards = GalleryCard.Combine([timer, Example(note), Example(Recipe.Example("map"))], shelf);
+        Assert.Equal(4, cards.Length);
+        Assert.Equal("map", cards[0].Design.Kind);
+        Assert.True(cards[1].Saved);
+        Assert.Null(cards[1].Example);
+        Assert.Same(timer, cards[2].Example);
+        Assert.False(cards[3].Saved);
+        body["body"]![1]!["isVisible"] = false;
+        shelf.Apply(custom with { Card = JsonSerializer.SerializeToElement(body) });
+        Assert.Same(timer, GalleryCard.Combine([timer], shelf)[0].Example);
+    }
+
     [Fact]
     public void GalleryImagesStayReadableOnDiskAndRenderOfflineOnBothSurfaces()
     {
@@ -108,6 +182,46 @@ public class WidgetTests
         var wide = map with { SampleImage = "data:image/png;base64," + Convert.ToBase64String(bytes) };
         wide.Validate();
         Assert.Throws<InvalidDataException>(() => (wide with { ImageView = new(2) }).Validate());
+    }
+
+    [Fact]
+    public void PcCardDistinguishesMissingGpuFromIdleAndKeepsReadingsAtSmall()
+    {
+        var cpu = Recipe.Example("system");
+        var gpu = cpu with { Chart = "cpu-gpu-ram" };
+        var usage = new PcUsage(PcUsage.ProcessorLoad(60, 80, 20), null, 16UL << 30, 4UL << 30);
+        var plain = usage.Reading(false, Now, null);
+        Assert.Equal("CPU 40% · RAM 75%", plain.Value);
+        Assert.DoesNotContain("GPU", plain.Value);
+        var reading = usage.Reading(true, Now, [1, 2, 3]);
+        var imported = Entry.New(Recipe.FromExchange(gpu.Export(), "Ignored", out var offer));
+        Assert.Null(offer);
+        Assert.False(imported.IsDemo);
+        var small = Cards.Render(imported, reading, "small", Now);
+        Assert.Contains("GPU unavailable", small.Data);
+        Assert.DoesNotContain("base64", small.Data);
+        Assert.Contains("GPU 0%", (usage with { Gpu = 0 }).Reading(true, Now, null).Value);
+        Assert.Contains("data:image/png", Cards.Render(imported, reading, "medium", Now).Data);
+        Assert.Throws<InvalidDataException>(() => (gpu with { Source = "Remote" }).Validate());
+        Assert.Throws<InvalidDataException>(() => (gpu with { Chart = "sparkline" }).Validate());
+        Assert.Throws<InvalidDataException>(() => (Recipe.Example("json") with { Chart = gpu.Chart }).Validate());
+        Assert.Throws<InvalidDataException>(() => PcUsage.ProcessorLoad(0, 0, 0));
+    }
+
+    [Fact]
+    public void GpuCombinesProcessesOnOneEngineButNotSeparateAdaptersOrEngines()
+    {
+        const string first = "pid_11_luid_0x0_0x1_phys_0_eng_0_engtype_3D";
+        var result = PcUsage.BusiestGpuEngine([
+            (first, 23.5), ("pid_22_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 25),
+            ("pid_11_luid_0x0_0x1_phys_0_eng_1_engtype_Copy", 19),
+            ("pid_11_luid_0x0_0x2_phys_0_eng_0_engtype_3D", 38),
+            ("_Total", 95), (first, double.NaN)
+        ]);
+        Assert.Equal(48.5, result);
+        Assert.Null(PcUsage.BusiestGpuEngine([]));
+        Assert.Equal(0d, PcUsage.BusiestGpuEngine([(first, 0)]));
+        Assert.Equal(100d, PcUsage.BusiestGpuEngine([(first, 100.01)]));
     }
 
     [Fact]

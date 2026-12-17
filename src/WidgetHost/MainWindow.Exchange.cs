@@ -142,8 +142,19 @@ public sealed partial class MainWindow
                 connect = FeedChoice(panel, feed, exporting: false);
                 panel.Children.Add(Ui.Label("Preview uses sample data. Leave unchecked to stay offline.", "Caption"));
             }
+            else if (recipe.Kind == "science")
+            {
+                panel.MaxWidth = 360;
+                panel.Children.Add(Ui.Label($"{recipe.Site.Name} ({recipe.Site.TimeZone})\n" +
+                    (sample.IsDemo ? "Sample only. Enable the provider in Settings after import." : "Calculated locally. Change location in Settings."), "Caption"));
+            }
+            else if (recipe.Kind == "system")
+            {
+                panel.MaxWidth = 360;
+                panel.Children.Add(Ui.Label("Measured locally on this PC. No data is sent.", "Caption"));
+            }
             else if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
-            panel.Children.Add(new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
+            panel.Children.Add(recipe.Kind == "science" ? previewCard.Root : new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
             var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
                 Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
             var result = await dialog.ShowAsync();

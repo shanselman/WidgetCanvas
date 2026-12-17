@@ -9,6 +9,20 @@ public class PublicFeedTests
     private const string Status = "https://www.githubstatus.com/api/v2/status.json";
     private const string Envelope = "ZGF0YQ==";
 
+    [Fact]
+    public void WindowsOnlySatelliteOffersOneExactMapFeedWithoutConnecting()
+    {
+        const string address = "https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg";
+        var map = Recipe.Example("map");
+        var file = PublicFeed.Match(map, address)!.Export();
+        var recipe = Recipe.FromExchange(file, "Satellite", out var offer);
+        Assert.Equal(address, offer!.Address.AbsoluteUri);
+        Assert.True(Entry.New(recipe).IsDemo);
+        Assert.DoesNotContain("publicFeed", recipe.Export());
+        Assert.Null(PublicFeed.Match(map, address + "?other=1"));
+        Assert.Null(PublicFeed.Match(Recipe.Example("json"), address));
+    }
+
     [Theory]
     [InlineData(Status)]
     [InlineData("https://api.open-meteo.com/v1/forecast?latitude=45.52&longitude=-122.68&current=temperature_2m&temperature_unit=fahrenheit")]

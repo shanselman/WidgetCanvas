@@ -43,7 +43,7 @@ Before announcing a download, test the actual signed artifact on Windows 11 x64 
 
 ## Local unsigned build
 
-Use a Windows machine with PowerShell 7, .NET 11 SDK, the Windows SDK and Visual Studio C++ redistributable files for both target architectures. Start with no `artifacts\msix` directory; move any previous output out of the way.
+Use a Windows machine with PowerShell 7, .NET 11 SDK, Node 22+ for the example catalog, the Windows SDK and Visual Studio C++ redistributable files for both target architectures. Start with no `artifacts\msix` directory; move any previous output out of the way.
 
 ```powershell
 dotnet tool restore

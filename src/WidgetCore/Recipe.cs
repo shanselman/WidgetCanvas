@@ -9,7 +9,7 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
     string? Source = null, string? Caption = null, int Seconds = 0, int Hours = 6,
     bool Grid = true, double? Latitude = null, double? Longitude = null, string? Field = null, JsonElement? Card = null,
     string? Chart = null, string? HealthyValue = null, string? SampleImage = null, string? Format = null,
-    ImageView? ImageView = null)
+    ImageView? ImageView = null, string? Topic = null, ScienceLocation? Location = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.General)
     {
@@ -127,8 +127,20 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             Longitude is < -180 or > 180)
             throw new InvalidDataException("Invalid time range or map coordinates.");
 
-        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss"))
+        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss" or "science" or "system"))
             throw new InvalidDataException("Unknown data source kind.");
+        if (Kind == "system" && (Version != 2 || Chart is not ("cpu-ram" or "cpu-gpu-ram") ||
+            Source != null || Field != null || Latitude != null || Longitude != null))
+            throw new InvalidDataException("System widgets use cpu-ram or cpu-gpu-ram without a source or location.");
+        if (Kind == "science")
+        {
+            if (Version != 2 || Source != null || Latitude != null || Longitude != null || Field != null)
+                throw new InvalidDataException("Use a version 2 science topic and optional location, not a source or field.");
+            ScienceTopic.Find(Topic);
+            Site.Validate(Topic!);
+        }
+        else if (Topic != null || Location != null)
+            throw new InvalidDataException("Only science widgets use topic and location.");
         if (Version != 2 && (Kind == "rss" || Chart != null || SampleImage != null))
             throw new InvalidDataException("Charts, map previews and RSS require version 2.");
         if (SampleImage != null && (Kind != "map" || !CardTemplate.IsAllowedImage(SampleImage)))
@@ -141,14 +153,14 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             if (ImageView.Zoom > 1 && SampleImage != null)
                 ImageView.ValidateSample(CardTemplate.ReadImage(SampleImage));
         }
-        if (Chart != null && !(Kind == "json" && Chart is "sparkline" or "checks" or "battery" or "aqi" or "storm"
+        if (Chart != null && Kind != "system" && !(Kind == "json" && Chart is "sparkline" or "checks" or "battery" or "aqi" or "storm"
             || Kind == "status" && Chart == "checks"))
             throw new InvalidDataException("Choose a JSON chart or use checks with a status widget.");
         if (Kind == "json" && Chart == "checks"
             ? string.IsNullOrWhiteSpace(HealthyValue) || HealthyValue.Length > 80 || HealthyValue.Contains("://") || HealthyValue.Any(char.IsControl)
             : HealthyValue != null)
             throw new InvalidDataException("Only JSON checks require a short, plain healthyValue.");
-        if (Kind is not ("timer" or "note") && string.IsNullOrWhiteSpace(Source))
+        if (Kind is not ("timer" or "note" or "science" or "system") && string.IsNullOrWhiteSpace(Source))
             throw new InvalidDataException("Give the local connection a short source name, not a URL.");
         if (Kind == "timer" && Seconds < 1) throw new InvalidDataException("Set the timer duration in seconds.");
         if (Kind == "map" && (Latitude == null || Longitude == null || Caption == null))
@@ -188,6 +200,9 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
 
     [JsonIgnore]
     public string MapUrl => FormattableString.Invariant($"https://www.bing.com/maps?cp={Latitude}~{Longitude}&lvl=16");
+
+    [JsonIgnore]
+    public ScienceLocation Site => Location ?? ScienceTopic.Find(Topic).Location ?? ScienceLocation.Redmond;
 }
 
 public sealed record Countdown(int Remaining, DateTimeOffset? Deadline = null)
@@ -205,12 +220,14 @@ public sealed record Countdown(int Remaining, DateTimeOffset? Deadline = null)
     };
 }
 
-public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddress = null, bool ShareReading = false)
+public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddress = null, bool ShareReading = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ScienceOnline = false)
 {
     public static Entry New(Recipe recipe) => new(recipe, new(recipe.Seconds));
 
     [JsonIgnore]
-    public bool IsDemo => Recipe.Kind is not ("timer" or "note") && ProtectedAddress == null;
+    public bool IsDemo => Recipe.Kind == "science" ? ScienceTopic.Find(Recipe.Topic).Provider != null && !ScienceOnline
+        : Recipe.Kind is not ("timer" or "note" or "system") && ProtectedAddress == null;
     [JsonIgnore]
     public bool IsAuthenticated => ProtectedAddress?.StartsWith(Feeds.BearerPrefix, StringComparison.Ordinal) == true;
     [JsonIgnore]

@@ -4,6 +4,16 @@ Ask Copilot for a widget, import an existing [Adaptive Card](https://adaptivecar
 
 **[Get Widget Canvas](https://widgetcanvas.net/#install) · [Examples](https://widgetcanvas.net/examples/) · [Designer](https://widgetcanvas.net/designer/) · [Portable SKILL.md](https://widgetcanvas.net/SKILL.md) · [llms.txt](https://widgetcanvas.net/llms.txt)**
 
+## Start with a card
+
+In **My widgets**, search or choose a category. The grid shows sample designs, with illustrated cards first. Select a new card to preview and name it. **Library only** saves it without opening a window. **Add to desktop** saves and opens it. **Cancel** leaves your library alone. **Design your own** opens the web designer.
+
+Select **Saved** to see just your own cards. Closing or hiding a widget brings back **+**. Select the card to put the same widget back on the desktop with its settings intact. **On desktop** means it's already open. Use **…** for **Hide**, **Export**, **Source** or **Settings** where applicable. Choose **Add another from template** only if you want a separate copy without the saved connection.
+
+The gallery works offline. Public feed checkboxes start unchecked. For example, **Maps and cameras → Hello, INSAT!** is a Windows-only map of India. Its sample uses simulated clouds over Natural Earth coastlines, not an observation. Check the IMD Mausam feed to refresh from the [INSAT infrared image](https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg) after import. **Latest image** opens the original full frame in your browser. [Science widgets](science.md) use their own optional providers in **Settings**.
+
+Under **This PC**, **CPU + RAM** uses two gauges and never queries the GPU. **CPU + GPU + RAM** adds a graphics meter. The gallery uses samples; selecting either card measures this PC locally. CPU is the busy fraction over a one-second interval. RAM shows physical memory in use. GPU is the busiest engine across adapters, summing processes on the same engine. If Windows or the driver provides no usable counters, the card reports **GPU unavailable**. No readings are exported or sent to a network service.
+
 ## Use any agent
 
 Start with the [one-line examples](../README.md). A tool-enabled agent on Windows can check for the app and open the `.widgetcanvas` file it creates. Select **Add to desktop** to keep it, or **Library only** to save without floating it. When Windows asks, choose Widget Canvas as the handler. An agent without local tools can attach a file for you to double-click. For text-only chats, choose **Paste widget** in the app.
@@ -26,13 +36,13 @@ If you used the unsigned preview, export your widgets before removing it. The si
 
 ## Build from source
 
-Open the repository root in Copilot. On a Windows 11 development machine with Developer Mode, .NET 11 SDK and .NET 10 runtime, Windows SDK, WinApp CLI and PowerShell 7.2+, run once:
+Open the repository root in Copilot. On a Windows 11 development machine with Developer Mode, .NET 11 SDK and .NET 10 runtime, Windows SDK, WinApp CLI, Node 22+ and PowerShell 7.2+, run once:
 
 ```powershell
 .\scripts\Setup.ps1
 ```
 
-This builds the helper and registers one local development package, **Widget Canvas**. It does not install a certificate or enable startup at login. Keep the development build in place. Use **Start > Widget Canvas** to reopen it. Rebuilding or re-registering a development package can stop active windows and remove test pins. Do not run setup for every card. The original package identity and storage location are unchanged. Version 1 layouts convert to Adaptive Cards on read and persist on the next save, retaining widget IDs, timers, groups and connection permissions.
+This builds the helper and registers one local development package, **Widget Canvas**. Node runs the shared example builder at build time only; the installed app needs neither Node nor npm. Setup does not install a certificate or enable startup at login. Keep the development build in place. Use **Start > Widget Canvas** to reopen it. Rebuilding or re-registering a development package can stop active windows and remove test pins. Do not run setup for every card. The original package identity and storage location are unchanged. Version 1 layouts convert to Adaptive Cards on read and persist on the next save, retaining widget IDs, timers, groups and connection permissions.
 
 In a new Copilot conversation in this folder, try:
 
@@ -72,6 +82,8 @@ Use standard `${name}` bindings in text, titles, fact values and image alt text.
 | `status`, `json` | `${value}` and `${time}`. Add `${image}` for an optional `chart`. |
 | `rss` | `${value}` for the first plain-text headline, `${time}` for the check time. |
 | `map` | `${image}` and `${caption}` with `Action.OpenUrl` bound to `${mapUrl}`. |
+| `science` | `${value}`, `${detail}` and `${time}` in visible TextBlocks, plus an optional `${image}`. See [science topics and locations](science.md). |
+| `system` | `${value}` for utilization, `${time}` for memory and sample time, `${image}` for the meters. Start from [system.json](../examples/system.json) and set `chart` to `cpu-ram` or `cpu-gpu-ram`. Windows only. |
 | Any connected source | `refresh` verb, normally gated by `${canRefresh}`. |
 
 ### Zoom in on a snapshot
@@ -96,7 +108,7 @@ Sparklines and ticks keep up to 32 observations, newest on the right. Each activ
 
 ## Connect a source
 
-In the library select **Source** beside the widget, paste an HTTPS address and choose **Save**. For the glucose example use the full Nightscout v1 `entries.json` address, not the home page. Use an address without existing date filters or `count`. The app adds the time window and explicit count. The supplied name, e.g. `Glucose`, labels a local connection on that widget. **Don't paste the feed into a recipe, command line or AI prompt.**
+On a saved widget, choose **… → Source**, paste an HTTPS address and choose **Save**. For the glucose example use the full Nightscout v1 `entries.json` address, not the home page. Use an address without existing date filters or `count`. The app adds the time window and explicit count. The supplied name, e.g. `Glucose`, labels a local connection on that widget. **Don't paste the feed into a recipe, command line or AI prompt.**
 
 | Kind | Behavior |
 | --- | --- |
@@ -107,8 +119,10 @@ In the library select **Source** beside the widget, paste an HTTPS address and c
 | `rss` | The first plain-text RSS item or Atom entry title (up to 300 characters). No HTML, linked images, dynamic navigation or external entities. Only fixed HTTPS actions in the template can open a site. |
 | `json` | Read [one short scalar](#json-fields-and-private-sensors) from objects or arrays. Public values may appear on Win+W. Bearer connections are desktop only. |
 | `note` | A static Adaptive Card. No data connection. |
+| `science` | Local calculations or opt-in public providers with a topic-specific refresh interval. Configure the observing site in **Settings**. |
+| `system` | Local measurements approximately every three seconds on the desktop and every 15 seconds on an active Board pin. No source address. |
 
-Active status widgets refresh approximately once a minute; other active feeds refresh approximately every five minutes, with backoff after failures. Requests time out after ten seconds. Body downloads are limited to 1 MiB. Windows controls Board activation and caching, so check the timestamp. This is a glanceable display, not a medical alarm or treatment tool.
+Active status widgets refresh approximately once a minute; science widgets use their [topic's interval](science.md) and other active feeds refresh approximately every five minutes, with backoff after failures. Requests time out after ten seconds. Body downloads are limited to 1 MiB. Windows controls Board activation and caching, so check the timestamp. This is a glanceable display, not a medical alarm or treatment tool.
 
 The app encrypts addresses for the current Windows user. Titles, captions, coordinates, recipe options, placement and timer state are **not** secret. Scripted `Test`, `Preview` and `Apply` validate but discard `publicFeed`; they never connect to the offered URL. Scripted `Export` includes only the recipe. A duplicate starts with no connection. Changing the source label or selected JSON field clears the connection. A failed live request never switches to demo data. **Disconnect** deliberately returns the widget to sample mode.
 
@@ -138,7 +152,7 @@ In **Source**, check **Use a bearer token (desktop only)** before saving a priva
 
 ## Arrange and pin
 
-Choose **Float** in the library. Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
+Select **+** on a saved card or choose **… → Float**. Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
 
 Use **Group with** to combine widgets, **Move up** or **Move down** to reorder them, or **Ungroup this widget** to give just that card its own window. Ungrouping restores each widget's previous height. Groups saved before individual heights were recorded use the default height for each widget. **Hide widget** keeps the card in the library. Closing the library keeps visible cards running; **Quit Canvas** closes the desktop windows and saves their layout. Windows can independently activate the Board provider.
 

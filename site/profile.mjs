@@ -1,5 +1,5 @@
 // Offline authoring checks. WidgetCore remains authoritative when importing.
-export function validate(source, galleryArt = {}, feedCatalog = []) {
+export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatalog = []) {
   const check = (valid, message) => { if (!valid) throw new Error(message); };
   check(source.length <= 65536, 'Keep the JSON under 65,536 characters.');
   const input = JSON.parse(source);
@@ -18,11 +18,29 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
       `Provide a plain ${key} (up to ${max} characters, no URLs).`);
   };
   if (!raw) {
-    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage','imageView'];
+    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage','imageView','topic','location'];
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
-    check(feed || ['timer','note'].includes(kind), 'Choose a supported kind: timer, note, status, json, map or glucose.');
+    check(feed || ['timer','note','science'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss or science.');
+    if (kind === 'science') {
+      check(scienceCatalog.some(s => s.topic === widget.topic), 'Choose a topic from the science catalog.');
+      check(!['source','field','longitude','latitude'].some(key => key in widget), 'Science uses a topic and optional location, not a source.');
+      if ('location' in widget) {
+        const loc = widget.location;
+        check(object(loc) && Object.keys(loc).every(key => ['name','latitude','longitude','timeZone','station'].includes(key)),
+          'Provide a location with name, latitude, longitude and timeZone.');
+        check(typeof loc.name === 'string' && loc.name.trim() && loc.name.length <= 40 &&
+          !/:\/\/|\$\{|\]\(|<|[\u0000-\u001f]/.test(loc.name), 'Use a short, plain location name.');
+        check(Number.isFinite(loc.latitude) && Math.abs(loc.latitude) <= 90 &&
+          Number.isFinite(loc.longitude) && Math.abs(loc.longitude) <= 180, 'Check the science location coordinates.');
+        check(typeof loc.timeZone === 'string' && loc.timeZone.length <= 80 &&
+          /^[A-Za-z][A-Za-z0-9_+/-]*$/.test(loc.timeZone), 'Use an IANA time zone, e.g. America/Los_Angeles.');
+        new Intl.DateTimeFormat('en', {timeZone:loc.timeZone});
+        if ('station' in loc) check(widget.topic === 'tides' && typeof loc.station === 'string' && /^[0-9]{7}$/.test(loc.station),
+          'Only tides accepts a seven-digit NOAA station ID.');
+      }
+    } else check(!('topic' in widget || 'location' in widget), 'Only science widgets use topic and location.');
     label('title', 64);
     if (feed || 'source' in widget) label('source', 48);
     if ('publicFeed' in widget)
@@ -70,7 +88,8 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
   if (widget.caption) fields.add('caption');
   if (kind === 'timer') { fields.add('remaining'); fields.add('startLabel'); }
   if (kind === 'glucose') { fields.add('trend'); fields.add('range'); }
-  if (feed && kind !== 'map') { fields.add('value'); fields.add('time'); }
+  if (feed && kind !== 'map' || kind === 'science') { fields.add('value'); fields.add('time'); }
+  if (kind === 'science') fields.add('detail');
   const visible = new Set();
   const styles = ['type','id','size','weight','color','fontType','spacing','style','width','height','minHeight',
     'horizontalAlignment','verticalContentAlignment','lang','fallbackText','backgroundColor'];
@@ -88,14 +107,14 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
     if (parent === 'facts') check(!type && typeof node.title === 'string' && typeof node.value === 'string', 'A fact needs title and value.');
     if (type === 'TextBlock') check(typeof node.text === 'string', 'TextBlock needs text.');
     if (type === 'Image') {
-      const bound = node.url === '${image}' && (['glucose','map'].includes(kind) || widget.chart);
+      const bound = node.url === '${image}' && (['glucose','map','science'].includes(kind) || widget.chart);
       check(allowedImage(node.url) || bound, 'Use a gallery image, small inline PNG or the approved image binding.');
       if (bound && (!widget.imageView || canShowSnapshot)) visible.add('image');
     }
     if (parent === 'actions') {
       check(typeof node.title === 'string', 'Actions need a title.');
       if (type === 'Action.Execute')
-        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || (feed && node.verb === 'refresh'),
+        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || ((feed || kind === 'science') && node.verb === 'refresh'),
           `Unsupported ${kind} action.`);
       else if (type === 'Action.OpenUrl') {
         if (kind === 'map' && node.url === '${mapUrl}' && shown) visible.add('mapUrl');
@@ -130,7 +149,7 @@ export function validate(source, galleryArt = {}, feedCatalog = []) {
   }
   visit(card, 'root', raw ? 1 : 2, true);
   const required = widget.chart ? ['value','time','image'] : widget.format ? ['value','time'] :
-    ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'] }[kind] || []);
+    ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'], science:['value','detail','time'] }[kind] || []);
   if (widget.imageView) required.push('image');
   for (const key of required)
     check(visible.has(key), `Missing required visible binding: \${${key}}`);

@@ -204,6 +204,10 @@ textarea:focus, select:focus { outline: none; box-shadow: inset 0 -2px var(--cp-
 .intro { margin-block: 2.25rem 1.5rem }
 .intro p, .featured > p { margin-block-start: .375rem }
 .gallery { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; margin-top: 1.25rem }
+.science-location { grid-column: 1/-1; border-bottom: 1px solid var(--cp-edge) }
+.location-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .75rem }
+.location-fields input { display: block; width: 100%; font: inherit; font-weight: 400; padding: .5rem; margin-top: .25rem; color: var(--cp-text); background: var(--cp-surface); border: 1px solid var(--cp-border-strong); border-radius: .375rem }
+.science-location #location-status { margin-left: .5rem; color: var(--cp-secondary) }
 #ideas { scroll-margin-top: 1rem }
 .sample button.text-link { padding: .375rem .5rem; background: transparent; box-shadow: none; border-color: transparent }
 .sample button.text-link:hover { background: var(--cp-edge) }

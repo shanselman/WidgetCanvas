@@ -20,6 +20,8 @@ The [gallery](https://widgetcanvas.net/examples/) has ready-to-open files and on
 | **12.** “Alaska AS 1, Washington to Seattle.” | [FlightStats](https://www.flightstats.com/v2/flight-tracker/AS/1) opens live status, times and gates. The card itself reads [SEA temperature](https://api.open-meteo.com/v1/forecast?latitude=47.45&longitude=-122.31&current=temperature_2m&temperature_unit=fahrenheit) from Open-Meteo, not airline data. |
 | **13.** “Earth from orbit.” | [NOAA NESDIS STAR](https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg) · GOES East full-disk image. The preview is a reduced-size sample, not the current sky. |
 
+For the Moon, sky charts, tides and other location-aware examples, see [Science widgets](science.md).
+
 `${time}` on a JSON widget means the time Widget Canvas checked the feed, not necessarily the time the source changed. Network previews are samples.
 
 ## Question-first examples

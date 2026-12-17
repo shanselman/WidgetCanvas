@@ -18,7 +18,9 @@ The Earth widget starts with a sample image. **Latest image** opens NOAA’s cur
 
 [Download Widget Canvas](https://widgetcanvas.net/#install) for Windows 11 (x64 or ARM64). Double-click the signed `.msixbundle` and choose **Install**.
 
-Download a widget, double-click the `.widgetcanvas` file and choose **Add to desktop**:
+Choose a card in **My widgets**. Preview it offline, then choose **Add to desktop** or **Library only**. Use **Saved** to see just your widgets. **Design your own** opens the web designer. Try [Hello, Luna!](examples/science.json), **What's overhead?** or **Day and night**. The [science guide](docs/science.md) covers all 19 topics, locations and optional data providers.
+
+You can also download a widget, double-click the `.widgetcanvas` file and choose **Add to desktop**:
 
 - [Hello, World!](https://widgetcanvas.net/examples/earth-now.widgetcanvas) — see Earth from orbit.
 - [Movie night](https://widgetcanvas.net/examples/movie-night.widgetcanvas) — start a 30-minute countdown before you leave.

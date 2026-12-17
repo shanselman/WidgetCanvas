@@ -1,0 +1,11 @@
+[
+  {
+    "id": "hello-insat", "title": "Hello, INSAT!", "kind": "map", "icon": "map",
+    "prompt": "India from orbit. See the INSAT-3DS infrared satellite image from the India Meteorological Department.",
+    "source": "IMD Mausam", "caption": "INSAT-3DS infrared · IMD Mausam",
+    "art": "Insat", "latitude": 20, "longitude": 80,
+    "imageView": { "zoom": 1.83, "centerX": 0.6, "centerY": 0.51 },
+    "portable": true, "feed": "https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg",
+    "link": { "title": "Latest image", "url": "https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg" }
+  }
+]

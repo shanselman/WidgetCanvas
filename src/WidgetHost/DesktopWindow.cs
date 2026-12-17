@@ -135,7 +135,7 @@ internal sealed class DesktopWindow : Window
             DragRegion();
         }
         var entries = group.Items.Select(shelf.Find).ToArray();
-        string key = JsonSerializer.Serialize(new { entries = entries.Select(e => new { e.Recipe, e.ProtectedAddress }),
+        string key = JsonSerializer.Serialize(new { entries = entries.Select(e => new { e.Recipe, e.ProtectedAddress, e.ScienceOnline }),
             targets = shelf.Widgets.Select(e => (e.Recipe.Id + ":" + e.Recipe.Title)) });
         if (signature == key)
         {

@@ -11,6 +11,23 @@
     <button id="copy-json"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy JSON</button>
     <button id="download" aria-label="Download .widgetcanvas"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>Download<span>.widgetcanvas</span></button>
   </div>
+  <details class="science-location" id="science-location" hidden>
+    <summary>Observing location</summary>
+    <div class="help">
+      <p>Use a public location. It will be saved in the file. Windows calculates your readings; this preview uses a fixed sample. <a href="../THIRD-PARTY-NOTICES.txt">Credits and licenses</a></p>
+      <div class="location-fields">
+        <label>Place name<input id="place-name" maxlength="40" required></label>
+        <label>Latitude<input id="place-lat" type="number" min="-90" max="90" step="any" required></label>
+        <label>Longitude<input id="place-lon" type="number" min="-180" max="180" step="any" required></label>
+        <label>Time zone<input id="place-zone" list="place-zones" maxlength="80" placeholder="America/Los_Angeles" required></label>
+        <datalist id="place-zones"></datalist>
+        <label id="station-label">NOAA station (optional)<input id="place-station" inputmode="numeric" maxlength="7"></label>
+      </div>
+      <p id="provider-note"></p>
+      <button id="set-location" type="button">Apply location</button>
+      <span role="status" id="location-status"></span>
+    </div>
+  </details>
   <div class="source">
     <div class="row pane-head">
       <label for="json"><svg class="icon" aria-hidden="true"><use href="#braces"/></svg>Widget JSON</label>

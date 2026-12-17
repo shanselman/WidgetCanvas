@@ -6,7 +6,8 @@ namespace WidgetCore;
 // An offer in a file, never a saved connection or permission.
 public sealed class PublicFeed
 {
-    private static readonly HashSet<(string Kind, string Address)> Approved = LoadCatalog();
+    private static readonly HashSet<(string Kind, string Address)> Approved =
+        LoadCatalog("PublicFeeds.json").Concat(LoadCatalog("WindowsGallery.json")).ToHashSet();
     private readonly Recipe recipe;
     public Uri Address { get; }
 
@@ -16,15 +17,14 @@ public sealed class PublicFeed
         Address = Feeds.Address(address);
     }
 
-    private static HashSet<(string, string)> LoadCatalog()
+    private static IEnumerable<(string, string)> LoadCatalog(string resource)
     {
-        using var stream = typeof(PublicFeed).Assembly.GetManifestResourceStream("PublicFeeds.json")
+        using var stream = typeof(PublicFeed).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidDataException("The packaged feed catalog is missing.");
         using var ideas = JsonDocument.Parse(stream);
-        return ideas.RootElement.EnumerateArray()
-            .Where(idea => idea.TryGetProperty("portable", out var flag) && flag.ValueKind == JsonValueKind.True)
-            .Select(idea => (idea.GetProperty("kind").GetString()!, idea.GetProperty("feed").GetString()!))
-            .ToHashSet();
+        foreach (var idea in ideas.RootElement.EnumerateArray())
+            if (idea.TryGetProperty("portable", out var flag) && flag.ValueKind == JsonValueKind.True)
+                yield return (idea.GetProperty("kind").GetString()!, idea.GetProperty("feed").GetString()!);
     }
 
     private static bool Supported(Recipe recipe) =>
