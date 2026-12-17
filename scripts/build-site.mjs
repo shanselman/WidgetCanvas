@@ -25,12 +25,6 @@ for (const key of Object.keys(starters)) {
   downloads.set(key, raw);
 }
 const ideas = JSON.parse(read('site/ideas.json'));
-if (windows) {
-  for (const idea of JSON.parse(read('src/WidgetCore/WindowsGallery.json'))) {
-    const png = readFileSync(join(repo, 'src', 'WidgetHost', 'Assets', `${idea.art}.png`));
-    ideas.push({...idea, sampleImage:`data:image/png;base64,${png.toString('base64')}`});
-  }
-}
 const agentPrompt = JSON.parse(read('site/prompt.json'));
 for (const key of ['prefix', 'example', 'guidePrefix']) {
   if (!agentPrompt[key]?.trim() || agentPrompt[key] !== agentPrompt[key].trim().replace(/\s+/g, ' '))
@@ -42,11 +36,13 @@ if (!firstIdea || !read('README.md').includes(`${agentPrompt.prefix} ${agentProm
 firstIdea.prompt = agentPrompt.example;
 const artRoot = 'https://widgetcanvas.net/art/';
 const galleryArt = {};
+const imageSizes = {};
 for (const file of readdirSync(join(repo, 'site', 'art')).filter(file => file.endsWith('.png'))) {
   const png = readFileSync(join(repo, 'site', 'art', file));
   if (!/^[a-z0-9-]+\.png$/.test(file) || png.length > 45000 || png.readBigUInt64BE() !== 0x89504e470d0a1a0an)
     throw new Error(`Invalid gallery image: ${file}`);
   galleryArt[artRoot + file] = `art/${file}`;
+  imageSizes[`art/${file}`] = [png.readUInt32BE(16), png.readUInt32BE(20)];
 }
 function artwork(name) {
   const url = `${artRoot}${name}.png`;
@@ -160,46 +156,50 @@ const everyday = JSON.parse(read('site/everyday.json')).map(({icon, note, ...ove
   downloads.set(id, raw);
   return {id, icon, note, title:widget.title, prompt:note};
 });
-const names = {...starters};
-for (const [key, widget] of Object.entries(examples)) names[key] ??= widget.title;
+const cpu = JSON.parse(read('examples/system.json'));
+const meters = [cpu, {...cpu, id:'cpu-gpu-ram', title:'CPU + GPU + RAM', chart:'cpu-gpu-ram'}];
+for (const meter of meters) {
+  const raw = JSON.stringify(meter, null, 2);
+  examples[meter.id] = validate(raw);
+  downloads.set(meter.id, raw);
+  charts[meter.chart] = artwork(meter.chart);
+}
 const exampleGroups = {
   'Starter templates': Object.keys(starters),
   'Everyday': everyday.map(item => item.id),
   'Gallery': ideas.filter(item => item.kind !== 'map').map(item => item.id),
-  'Maps and cameras': ideas.filter(item => item.kind === 'map').map(item => item.id)
+  'Maps and cameras': ideas.filter(item => item.kind === 'map').map(item => item.id),
+  'This PC': meters.map(item => item.id)
 };
 for (const [group, label] of [['Sky','Astronomy'], ['Earth','Earth sciences'], ['Almanac','Almanac']])
   exampleGroups[label] = science.filter(s => s.group === group).map(s => `science-${s.topic}`);
-if (new Set(Object.values(exampleGroups).flat()).size !== downloads.size)
-  throw new Error('Every example needs a category.');
-
-// Both builds use the same validated designs. The app embeds feed offers, never consent.
+// One ordered catalog drives both galleries and the designer. Downloads remain disconnected.
+const catalog = Object.entries(exampleGroups).flatMap(([category, keys]) => keys.map(key => {
+  const widget = examples[key];
+  const title = starters[key] ?? widget.title;
+  const idea = ideas.find(i => i.id === key) ?? everyday.find(i => i.id === key);
+  const topic = science.find(s => s.topic === widget.topic);
+  const sample = samples[widget.topic];
+  const keywords = [widget.title, widget.source, widget.caption, idea?.prompt, topic?.description, topic?.provider,
+    widget.kind === 'system' && 'System performance processor memory usage', key === 'cpu-gpu-ram' && 'graphics'];
+  // Give standalone cards a stable gallery ID. Only Windows offers opt-in connection on import.
+  const design = widget.type === 'AdaptiveCard' ? {version:2, id:key, title, kind:'note', card:widget}
+    : idea?.portable ? {...widget, publicFeed:idea.feed} : widget;
+  return {key, title, category, keywords:keywords.filter(Boolean).join(' '), design,
+    value:sample?.value ?? idea?.sample, detail:sample?.detail, credit:sample?.source ?? topic?.provider};
+}));
+if (new Set(catalog.map(item => item.key)).size !== catalog.length || catalog.length !== downloads.size)
+  throw new Error('Every example needs exactly one category.');
+const first = [...science.filter(s => s.featured).map(s => `science-${s.topic}`),
+  agentPrompt.exampleId, 'hello-insat', ...exampleGroups['This PC'], 'aurora-map', 'seattle-traffic', 'rivian-charge',
+  ...exampleGroups.Everyday];
+const priority = new Map(first.map((key, i) => [key, i]));
+const hasImage = node => node.type === 'Image' || (node.body ?? node.items ?? node.columns ?? []).some(hasImage);
+const rank = item => priority.get(item.key) ?? (item.design.kind === 'science' ? first.length :
+  hasImage(item.design.card) ? first.length + 1 : first.length + 2);
+catalog.sort((a, b) => rank(a) - rank(b));
 if (windows) {
-  const items = Object.entries(exampleGroups).flatMap(([category, keys]) => keys.map(key => {
-    const widget = examples[key];
-    const idea = ideas.find(i => i.id === key) ?? everyday.find(i => i.id === key);
-    const topic = science.find(s => s.topic === widget.topic);
-    const sample = samples[widget.topic];
-    const keywords = [widget.title, widget.source, widget.caption, idea?.prompt, topic?.description, topic?.provider];
-    // Standalone cards normally get a new ID on import. A built-in needs a stable ID to match its saved tile.
-    const design = widget.type === 'AdaptiveCard' ? {version:2, id:key, title:names[key], kind:'note', card:widget}
-      : idea?.portable ? {...widget, publicFeed:idea.feed} : widget;
-    return {key, title:names[key], category, keywords:keywords.filter(Boolean).join(' '),
-      design,
-      value:sample?.value ?? idea?.sample, detail:sample?.detail, credit:sample?.source ?? topic?.provider};
-  }));
-  const cpu = JSON.parse(read('examples/system.json'));
-  for (const design of [cpu, {...cpu, id:'cpu-gpu-ram', title:'CPU + GPU + RAM', chart:'cpu-gpu-ram'}])
-    items.push({key:design.id, title:design.title, category:'This PC', design,
-      keywords:`System performance processor memory usage ${design.chart === 'cpu-gpu-ram' ? 'graphics' : ''}`});
-  const first = science.filter(s => s.featured).map(s => `science-${s.topic}`);
-  first.push(agentPrompt.exampleId, 'hello-insat', 'cpu-ram', 'cpu-gpu-ram', 'aurora-map', 'seattle-traffic', 'rivian-charge');
-  first.push(...exampleGroups.Everyday);
-  const priority = new Map(first.map((key, i) => [key, i]));
-  const rank = item => priority.get(item.key) ?? (item.design.kind === 'science' ? first.length : first.length + 1);
-  items.sort((a, b) => rank(a) - rank(b));
-  if (new Set(items.map(item => item.key)).size !== items.length) throw new Error('Duplicate Windows example.');
-  writeFileSync(process.argv[3], JSON.stringify(items));
+  writeFileSync(process.argv[3], JSON.stringify(catalog));
   process.exit(0);
 }
 
@@ -247,10 +247,10 @@ for (const zone of ['America/Los_Angeles', ...science.map(s => s.location?.timeZ
 const script = `const examples = ${safeJSON(examples)};
 const windowsTimeZones = new Set(${safeJSON(timeZones)});
 const galleryArt = ${safeJSON(galleryArt)};
+const imageSizes = ${safeJSON(imageSizes)};
 const agentPrompt = ${safeJSON(agentPrompt)};
 const ideas = ${safeJSON(ideas)};
-const names = ${safeJSON(names)};
-const exampleGroups = ${safeJSON(exampleGroups)};
+const catalog = ${safeJSON(catalog.map(({key,title,category,keywords}) => ({key,title,category,keywords})))};
 const everyday = ${safeJSON(everyday)};
 const dailySamples = ${safeJSON(dailySamples)};
 const science = ${safeJSON(science)};
@@ -262,7 +262,7 @@ ${read('site/profile.mjs')}
 ${read('site/ui.js')}`;
 for (const [page, [title, description]] of Object.entries({
   home: ['Widget Canvas for Windows 11', 'Make your own widgets with one prompt. Float them on your desktop or pin them to Win+W.'],
-  examples: ['Widget gallery · Widget Canvas', 'Try a traffic camera, an aurora forecast or a GitHub status strip. Download a widget and make it yours.'],
+  examples: ['Widget gallery · Widget Canvas', `Search ${catalog.length} Windows widgets, preview sample data and download an editable design.`],
   designer: ['Widget designer · Widget Canvas', 'Edit an Adaptive Card, preview each Windows widget size and download the result.']
 })) {
   const path = page === 'home' ? '' : `${page}/`;
@@ -272,6 +272,7 @@ for (const [page, [title, description]] of Object.entries({
     .replace('{{page}}', page)
     .replace('{{style}}', () => read('site/style.css'))
     .replace('{{content}}', () => read(`site/${page}.html`))
+    .replaceAll('{{widgetCount}}', catalog.length)
     .replace('{{bundle}}', bundle)
     .replace('{{checksum}}', tag ? `${bundle}.sha256` : bundle)
     .replaceAll('{{icon}}', `data:image/png;base64,${icon}`)

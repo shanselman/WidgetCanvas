@@ -1,27 +1,34 @@
 <div class="intro">
   <h1>Widget gallery</h1>
-  <p>Try a timer here, or download a card and make it yours. Previews use sample data. <a href="../#install">Get Widget Canvas</a> for Windows 11.</p>
-  <p><a href="#everyday">Explore 12 everyday widgets</a> · <a href="#starter-title">Starter templates</a></p>
+  <p>Explore the same {{widgetCount}} widgets as the Windows app. Previews use sample data. <a href="../#install">Get Widget Canvas</a> 0.6.0 or later to run the full collection.</p>
 </div>
+<search class="gallery-filters" aria-label="Widget gallery" hidden>
+  <div>
+    <label for="widget-search">Search widgets</label>
+    <input id="widget-search" type="search" placeholder="Try moon, GPU or laundry" autocomplete="off" spellcheck="false">
+  </div>
+  <div>
+    <label for="widget-category">Category</label>
+    <select id="widget-category"><option value="">All categories</option></select>
+  </div>
+  <button type="button" id="saved-only" aria-pressed="false" title="Show widgets saved in this browser">
+    <svg class="icon" aria-hidden="true"><use href="#bookmark"/></svg><span id="saved-count">Saved (0)</span>
+  </button>
+  <button type="button" id="clear-filters">Clear filters</button>
+</search>
+<div class="row gallery-status">
+  <p role="status" id="result-count"></p>
+  <span id="storage-status">Bookmarks stay in this browser, separate from your Windows library.</span>
+</div>
+<div id="ideas" class="gallery"></div>
+<noscript>Enable JavaScript to see previews, or <a href="https://github.com/shanselman/WidgetCanvas/blob/main/docs/ideas.md">browse the widgets and feeds on GitHub</a>.</noscript>
 <div class="settings">
   <details>
     <summary><svg class="icon" aria-hidden="true"><use href="#status"/></svg>How to connect a live feed</summary>
     <div class="help">
       <p>Double-click the downloaded widget and choose <strong>Add to desktop</strong>. Select <strong>Copy feed URL</strong> here, then paste it into <strong>Source</strong> in Widget Canvas. Your connection isn’t part of the file.</p>
+      <p>For science cards, choose the provider in <strong>Settings</strong> if needed. Device readings come from Windows, never this page. See <a href="../everyday/guide.txt">Everyday settings and report formats</a>.</p>
       <p>Charts start fresh when connected. Ticks show checks made while the widget is open, not historical uptime. The traffic camera refreshes still frames, not video or route times. <a href="https://github.com/shanselman/WidgetCanvas/blob/main/docs/ideas.md">Sources and usage notes</a></p>
     </div>
   </details>
 </div>
-<section class="featured" id="everyday" aria-labelledby="everyday-title">
-  <h2 id="everyday-title">Everyday</h2>
-  <p>Five local calculations, three Windows tools and four widgets for your own data. These samples need a build with the <strong>Everyday</strong> category. Choose <strong>Settings</strong> to personalize a saved card or <strong>Source</strong> to connect a report. <a href="../everyday/guide.txt">Settings and report formats</a></p>
-  <div id="daily-cards" class="gallery"></div>
-</section>
-<h2 class="featured">More widgets</h2>
-<div id="ideas" class="gallery"></div>
-<noscript>Enable JavaScript to see previews, or <a href="https://github.com/shanselman/WidgetCanvas/blob/main/docs/ideas.md">browse the widgets and feeds on GitHub</a>.</noscript>
-<section class="featured" aria-labelledby="starter-title">
-  <h2 id="starter-title">Starter templates</h2>
-  <p>Open a template in the designer to try a different layout or compare Win+W sizes.</p>
-  <div id="gallery" class="gallery"></div>
-</section>

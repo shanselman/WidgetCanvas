@@ -10,7 +10,7 @@ public class PublicFeedTests
     private const string Envelope = "ZGF0YQ==";
 
     [Fact]
-    public void WindowsOnlySatelliteOffersOneExactMapFeedWithoutConnecting()
+    public void InsatOffersOneExactMapFeedWithoutConnecting()
     {
         const string address = "https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg";
         var map = Recipe.Example("map");

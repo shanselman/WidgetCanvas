@@ -25,6 +25,7 @@
   <symbol id="folder" viewBox="0 0 24 24"><path d="M3 19V6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 8a2 2 0 0 1-2 1H5a2 2 0 0 1-2-1Z"/></symbol>
   <symbol id="pin" viewBox="0 0 24 24"><path d="m13 3 8 8-7 2-3 5-5-5 5-3zM8.5 15.5 2 22"/></symbol>
   <symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3M7 20h10"/></symbol>
+  <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></symbol>
   <symbol id="grip" viewBox="0 0 24 24"><path stroke-width="3" d="M5 9h.01M12 9h.01M19 9h.01M5 15h.01M12 15h.01M19 15h.01"/></symbol>
   <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 2.5 7"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20Z"/></symbol>

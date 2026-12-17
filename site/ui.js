@@ -25,6 +25,8 @@ $('theme').onclick = () => {
   catch { /* The selection still applies to the current page. */ }
 };
 const recipes = new Map(ideas.map(idea => [idea.id, idea]));
+const categories = [...new Set(catalog.map(item => item.category))].sort();
+const byKey = new Map(catalog.map(item => [item.key, item]));
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class','icon');
@@ -95,6 +97,10 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
     values.time = [sample.source ?? topic.provider, topic.location?.name ?? 'Redmond, WA'].filter(Boolean).join(' · ');
   }
   if (widget.plan) Object.assign(values, dailySamples[widget.plan.type]);
+  if (kind === 'system') {
+    values.value = chart === 'cpu-gpu-ram' ? 'CPU 32% · GPU 54% · RAM 63%' : 'CPU 32% · RAM 63%';
+    values.time = '10.0 of 16 GiB used · Sample';
+  }
   const bind = s => s.replace(/\$\{(\w+)\}/g, (_, k) => values[k]);
   const show = node => node.isVisible !== false && (!node.$when || flags[node.$when.slice(2,-1)]);
   function render(node) {
@@ -128,9 +134,16 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
       } else {
         const img = element('img');
         const url = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
-        img.src = widget.plan && node.url === '${image}' ? `${root}everyday/${widget.plan.type}.png`
-          : kind === 'science' && node.url === '${image}' ? `${root}science/${widget.topic}.png`
-          : Object.hasOwn(galleryArt, url) ? root + galleryArt[url] : url;
+        const asset = widget.plan && node.url === '${image}' ? `everyday/${widget.plan.type}.png`
+          : kind === 'science' && node.url === '${image}' ? `science/${widget.topic}.png`
+          : galleryArt[url];
+        if (asset) {
+          const [width, height] = imageSizes[asset] ?? (widget.plan ? [640,208] : [600,300]);
+          img.width = width;
+          img.height = height;
+          if (galleryHeading && page === 'examples' && $('ideas').childElementCount >= 6) img.loading = 'lazy';
+        }
+        img.src = asset ? root + asset : url;
         img.alt = alt;
         if (node.url === '${image}' && widget.imageView?.zoom > 1) {
           const { zoom, centerX = 0.5, centerY = 0.5 } = widget.imageView;
@@ -159,7 +172,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   host.dataset.size = size;
   const head = galleryHeading ?? element('div', undefined, 'widget-head');
   if (!galleryHeading) head.append(element('strong', title));
-  if (widget.plan || ['map','glucose','status','json','rss','science'].includes(kind)) head.append(element('small','Sample data'));
+  if (widget.plan || ['map','glucose','status','json','rss','science','system'].includes(kind)) head.append(element('small','Sample data'));
   const body = element('div', undefined, 'card-body');
   for (const item of card.body.filter(show)) body.append(render(item));
   const actions = element('div', undefined, 'actions');
@@ -262,19 +275,34 @@ if (page === 'home') {
 function gallery(host, keys) {
   for (const key of keys) {
     const item = examples[key];
+    const {title, category} = byKey.get(key);
     const topic = item.kind === 'science' && science.find(s => s.topic === item.topic);
-    const idea = topic ? { ...topic, id:key, prompt:topic.description } : recipes.get(key) ?? everyday.find(e => e.id === key);
+    const idea = topic ? { ...topic, id:key, prompt:topic.description,
+      note:topic.provider ? `Enable ${topic.provider} in Settings. ${topic.description}` : topic.description }
+      : item.kind === 'system' ? { id:key, title, icon:'desktop', prompt:`Show ${title} usage on this PC.`,
+        note:'Windows measures this PC locally. The browser shows an illustration.' }
+      : recipes.get(key) ?? everyday.find(e => e.id === key);
     const sample = element('article', undefined, 'sample');
     sample.dataset.kind = key;
-    const heading = element(host === $('ideas') ? 'h2' : 'h3', names[key]);
+    const heading = element(page === 'examples' ? 'h2' : 'h3', title);
     heading.prepend(icon(idea?.icon ?? (key === 'json' ? 'braces' : key)));
     const row = element('div', undefined, 'row');
     row.append(heading);
     const demo = element('div', undefined, 'example-view');
-    draw(demo, validate(JSON.stringify(item), galleryArt, ideas, science), 'medium', row);
+    draw(demo, validate(JSON.stringify(item), galleryArt, ideas, science, windowsTimeZones), 'medium', row);
     const links = element('div', undefined, 'actions gallery-tools');
     const path = `${root}examples/${key}`;
-    sample.append(row, demo);
+    sample.append(row);
+    if (page === 'examples') {
+      const bookmark = element('button', undefined, 'bookmark');
+      bookmark.type = 'button';
+      bookmark.setAttribute('aria-label', `Save ${title} in this browser`);
+      bookmark.title = 'Save in this browser';
+      bookmark.append(icon('bookmark'));
+      row.append(bookmark);
+      sample.append(element('p', category, 'category'));
+    }
+    sample.append(demo);
     if (idea) addRecipeTools(sample, links, idea);
     const actions = [['Edit',`${root}designer/${location.protocol === 'file:' ? 'index.html' : ''}?example=${key}`,'edit'],['Download',`${path}.widgetcanvas`,'download-icon']];
     if (!idea) actions.push(['JSON',`${path}.json`,'braces']);
@@ -282,7 +310,7 @@ function gallery(host, keys) {
       const link = element('a', label, 'text-link');
       link.prepend(icon(glyph));
       link.href = href;
-      link.setAttribute('aria-label', `${label} · ${names[key]}`);
+      link.setAttribute('aria-label', `${label} · ${title}`);
       if (label === 'Download') link.download = `${key}.widgetcanvas`;
       links.append(link);
     }
@@ -328,9 +356,75 @@ if (page === 'home') gallery($('gallery'), [
   ...science.filter(s => s.featured).map(s => `science-${s.topic}`)
 ]);
 if (page === 'examples') {
-  gallery($('daily-cards'), exampleGroups.Everyday);
-  gallery($('ideas'), [...recipes.keys()]);
-  gallery($('gallery'), exampleGroups['Starter templates']);
+  const search = $('widget-search');
+  const category = $('widget-category');
+  const savedOnly = $('saved-only');
+  const storageKey = 'widgetCanvasBookmarks';
+  const saved = new Set();
+  function sessionOnly() {
+    $('storage-status').textContent = 'Browser storage unavailable. Bookmarks will last only until you reload.';
+  }
+  try {
+    const keys = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    if (Array.isArray(keys)) for (const key of keys) if (byKey.has(key)) saved.add(key);
+  } catch { sessionOnly(); }
+  for (const label of categories) category.add(new Option(label, label));
+  const fragment = location.hash.slice(1);
+  category.value = categories.find(label => label.toLowerCase().replaceAll(' ', '-') === fragment)
+    ?? (fragment === 'starter-title' ? 'Starter templates' : '');
+  if (fragment === 'science') search.value = 'science-';
+  gallery($('ideas'), byKey.keys());
+  const cards = [...$('ideas').children].map(node => {
+    const {key, title, category, keywords} = byKey.get(node.dataset.kind);
+    const design = examples[key];
+    const text = [title, design.id, design.source, design.location?.name, category, key, keywords].join(' ').toLowerCase();
+    const button = node.querySelector('.bookmark');
+    button.setAttribute('aria-pressed', String(saved.has(key)));
+    button.onclick = () => {
+      if (saved.has(key)) saved.delete(key);
+      else saved.add(key);
+      try { localStorage.setItem(storageKey, JSON.stringify([...saved])); } catch { sessionOnly(); }
+      button.setAttribute('aria-pressed', String(saved.has(key)));
+      filter();
+      if (node.hidden) savedOnly.focus();
+    };
+    return {node, key, category, text};
+  });
+  let delay;
+  function filter() {
+    clearTimeout(delay);
+    const query = search.value.trim().toLowerCase();
+    const onlySaved = savedOnly.getAttribute('aria-pressed') === 'true';
+    let count = 0;
+    for (const card of cards) {
+      card.node.hidden = (onlySaved && !saved.has(card.key)) ||
+        (category.value !== '' && category.value !== card.category) || !card.text.includes(query);
+      if (!card.node.hidden) count++;
+    }
+    $('saved-count').textContent = `Saved (${saved.size})`;
+    $('result-count').textContent = count ? `${count} ${count === 1 ? 'widget' : 'widgets'}` :
+      onlySaved && !saved.size ? 'No bookmarks yet. Select the bookmark on a widget to save it.' :
+        'No matching widgets. Try a different search or clear the filters.';
+    $('clear-filters').disabled = !search.value && !category.value && !onlySaved;
+  }
+  search.oninput = () => {
+    clearTimeout(delay);
+    delay = setTimeout(filter, 200);
+  };
+  category.onchange = filter;
+  savedOnly.onclick = () => {
+    savedOnly.setAttribute('aria-pressed', String(savedOnly.getAttribute('aria-pressed') !== 'true'));
+    filter();
+  };
+  $('clear-filters').onclick = () => {
+    search.value = category.value = '';
+    savedOnly.setAttribute('aria-pressed', 'false');
+    if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
+    filter();
+    search.focus();
+  };
+  document.querySelector('.gallery-filters').hidden = false;
+  filter();
 }
 
 if (page === 'designer') {
@@ -387,6 +481,7 @@ if (page === 'designer') {
       $('validation').textContent = widget.publicFeed ? '✓ Passed browser checks · Includes a public feed URL' : '✓ Passed browser checks';
       if (widget.kind === 'science') $('validation').textContent += ' · Sample only. Location applies in Windows.';
       if (widget.plan) $('validation').textContent += ' · Illustration only. Plan changes apply in Windows.';
+      if (widget.kind === 'system') $('validation').textContent += ' · Sample only. Windows measures usage locally.';
       $('download').disabled = $('copy-json').disabled = $('format').disabled = false;
       return widget;
     } catch (e) { error(e.message); }
@@ -396,14 +491,14 @@ if (page === 'designer') {
     $('copy-status').textContent = '';
     refresh();
   }
-  for (const [label, keys] of Object.entries(exampleGroups)) {
+  for (const label of categories) {
     const group = element('optgroup');
     group.label = label;
-    for (const key of keys) group.append(new Option(names[key],key));
+    for (const {key,title,category} of catalog) if (category === label) group.append(new Option(title,key));
     picker.append(group);
   }
   const initial = new URLSearchParams(location.search).get('example');
-  if (Object.hasOwn(examples, initial)) picker.value = initial;
+  picker.value = Object.hasOwn(examples, initial) ? initial : 'timer';
   picker.onchange = load;
   input.oninput = () => {
     clearTimeout(timeout);

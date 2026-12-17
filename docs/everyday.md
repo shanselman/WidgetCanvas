@@ -1,6 +1,6 @@
 # Everyday widgets
 
-In a build with **Everyday**, choose that category in Widget Canvas, select a card, then **Add to desktop**. Open the saved tile’s menu for **Settings** (editable plans) or **Source** (reports). The [web gallery](https://widgetcanvas.net/examples/#everyday) has illustrated samples and downloads, not live data. Web designer changes take effect in Windows.
+In Widget Canvas 0.6.0 or later, choose **Everyday**, select a card, then **Add to desktop**. Open the saved tile’s menu for **Settings** (editable plans) or **Source** (reports). The [web gallery](https://widgetcanvas.net/examples/#everyday) has illustrated samples and downloads, not live data. Web designer changes take effect in Windows.
 
 All twelve use the same [Adaptive Card](../examples/everyday.json). Small shows the answer and context; larger sizes add an explanation and a locally drawn diagram. The [catalog](../site/everyday.json) supplies the other defaults. `node .\scripts\build-site.mjs` writes the complete designs to `artifacts\pages\examples\daily-*.widgetcanvas`. The installed app does not need a web page, an AI session or a running build script.
 

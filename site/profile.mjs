@@ -22,7 +22,10 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
-    check(feed || ['timer','note','science','everyday'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday or science.');
+    check(feed || ['timer','note','science','everyday','system'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday, system or science.');
+    if (kind === 'system') check(['cpu-ram','cpu-gpu-ram'].includes(widget.chart) &&
+      !['source','field','latitude','longitude'].some(key => key in widget),
+      'System widgets use cpu-ram or cpu-gpu-ram without a source or location.');
     if (kind === 'everyday' || 'plan' in widget) checkPlan(widget, check, timeZones);
     if (kind === 'science') {
       check(scienceCatalog.some(s => s.topic === widget.topic), 'Choose a topic from the science catalog.');
@@ -65,7 +68,7 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
           'Zoom requires a PNG sample up to 4096 pixels on each side.');
       }
     }
-    if ('chart' in widget) check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
+    if ('chart' in widget && kind !== 'system') check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
       (kind === 'status' && widget.chart === 'checks'), 'Choose a supported chart for this feed.');
     if (kind === 'json' && widget.chart === 'checks') label('healthyValue', 80);
     else check(!('healthyValue' in widget), 'Only JSON checks use healthyValue.');
@@ -90,7 +93,7 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
   if (widget.caption) fields.add('caption');
   if (kind === 'timer') { fields.add('remaining'); fields.add('startLabel'); }
   if (kind === 'glucose') { fields.add('trend'); fields.add('range'); }
-  if (feed && kind !== 'map' || kind === 'science' || widget.plan) { fields.add('value'); fields.add('time'); }
+  if (feed && kind !== 'map' || kind === 'science' || kind === 'system' || widget.plan) { fields.add('value'); fields.add('time'); }
   if (kind === 'science' || widget.plan) fields.add('detail');
   const visible = new Set();
   const styles = ['type','id','size','weight','color','fontType','spacing','style','width','height','minHeight',
@@ -116,7 +119,7 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     if (parent === 'actions') {
       check(typeof node.title === 'string', 'Actions need a title.');
       if (type === 'Action.Execute')
-        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || ((feed || kind === 'science' || widget.plan) && node.verb === 'refresh'),
+        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || ((feed || kind === 'science' || kind === 'system' || widget.plan) && node.verb === 'refresh'),
           `Unsupported ${kind} action.`);
       else if (type === 'Action.OpenUrl') {
         if (kind === 'map' && node.url === '${mapUrl}' && shown) visible.add('mapUrl');
