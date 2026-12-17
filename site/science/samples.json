@@ -1,0 +1,81 @@
+{
+  "moon": {
+    "value": "Waxing gibbous · 69%",
+    "detail": "Age 10.0 days · Next full moon Dec 23, 17:28",
+    "source": "NASA / GSFC"
+  },
+  "sky": {
+    "value": "Andromeda overhead",
+    "detail": "Twilight · Moon SE, Saturn S"
+  },
+  "jupiter": {
+    "value": "Galilean moons",
+    "detail": "West to east: Ganymede, Callisto, Io, Europa"
+  },
+  "planets": {
+    "value": "Venus is nearest",
+    "detail": "0.56 AU from Earth · Orbit spacing not to scale"
+  },
+  "voyager": {
+    "value": "V1 170.0 AU · V2 142.0 AU",
+    "detail": "One way: 23h 33m / 19h 41m",
+    "source": "JPL Horizons"
+  },
+  "mars": {
+    "value": "16:44 MTC · Sol 54376",
+    "detail": "Mean time at Airy-0 · 152.7 million km from Earth"
+  },
+  "iss": {
+    "value": "Pass · 20:32",
+    "detail": "SW to E · Peak 58° · 4m 30s"
+  },
+  "meteors": {
+    "value": "Ursids · about Dec 22",
+    "detail": "Radiant up to 58° in darkness · Moon 96%"
+  },
+  "tides": {
+    "value": "1.60 m · Predicted",
+    "detail": "High 06:00 · Low 12:00"
+  },
+  "terminator": {
+    "value": "Astronomical twilight · Sun -16.2°",
+    "detail": "Subsolar point 23.4°S, 149.2°E"
+  },
+  "sun-path": {
+    "value": "Sun -16.2° · W",
+    "detail": "Rise 07:52 · Set 16:17 · Golden to 08:45 / from 15:24"
+  },
+  "earthquakes": {
+    "value": "5 M2.5+ · 24 hours",
+    "detail": "Nearest M3.1 · 48 km away · Depth 8 km"
+  },
+  "solar": {
+    "value": "42 spots · Kp 2",
+    "detail": "Latest flare C2.1 · Sample illustration"
+  },
+  "currents": {
+    "value": "14.3 °C · Sea surface",
+    "detail": "Model: 1.2 km/h toward SW (225°)"
+  },
+  "rainfall": {
+    "value": "68 mm · 30 days",
+    "detail": "+12 mm vs 1991-2020"
+  },
+  "calendar": {
+    "value": "Solstice",
+    "detail": "Dec 21, 12:50 · Global events, not local visibility"
+  },
+  "light-time": {
+    "value": "Sun to Earth · 8m 11s",
+    "detail": "One-way light time at the current distance"
+  },
+  "sundial": {
+    "value": "No daylight shadow",
+    "detail": "Next sunrise Dec 19, 07:53"
+  },
+  "libration": {
+    "value": "Lon -7.8° · Lat -5.5°",
+    "detail": "378,740 km away · Apparent diameter 31.5′",
+    "source": "NASA / GSFC"
+  }
+}

@@ -4,7 +4,7 @@ const root = document.body.dataset.root;
 document.querySelector(`[data-nav="${page}"]`)?.setAttribute('aria-current', 'page');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 const params = new URLSearchParams(location.search);
-let themeChoice = params.get('scoutTheme');
+let themeChoice = params.get('clawpilotTheme') || params.get('scoutTheme');
 try { themeChoice ??= localStorage.getItem('widgetCanvasTheme'); }
 catch { /* Storage can be unavailable for downloaded pages. */ }
 function setTheme() {
@@ -24,10 +24,7 @@ $('theme').onclick = () => {
   try { localStorage.setItem('widgetCanvasTheme', themeChoice); }
   catch { /* The selection still applies to the current page. */ }
 };
-const names = {timer:'Tea timer', departure:'Train itinerary', glucose:'Glucose trend', map:'Map snapshot',
-  status:'Website status', json:'JSON metric', note:'Reminder'};
 const recipes = new Map(ideas.map(idea => [idea.id, idea]));
-for (const idea of ideas) names[idea.id] = idea.title;
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class','icon');
@@ -81,7 +78,7 @@ async function copy(text, status = $('copy-status'), manual = $('manual') || $('
 function draw(host, widget, size = 'desktop', galleryHeading = null) {
   const { kind, card, title, caption, seconds, hours = 6, chart } = widget;
   const details = size !== 'small';
-  const flags = { showDetails: details, showImage: details && (chart || ['map','glucose'].includes(kind)), canStart:kind === 'timer', running:false, canRefresh:false };
+  const flags = { showDetails: details, showImage: details && (chart || ['map','glucose','science'].includes(kind)), canStart:kind === 'timer', running:false, canRefresh:false };
   const samples = {battery:'78', aqi:'64', storm:'3', sparkline:'0.9241', checks:widget.healthyValue};
   const example = recipes.get(widget.id);
   const fixture = widget.format === 'durationSeconds' ? '24 min' : widget.format ? '4:17 PM' :
@@ -90,6 +87,13 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
     time: kind === 'glucose' ? 'Reading at 3:53 PM' : 'Checked at 3:53 PM', trend:'→ Flat',
     value: fixture ?? (kind === 'glucose' ? '108 mg/dL' : kind === 'status' ? 'HTTP 200' :
       kind === 'rss' ? 'A new telescope brings the night sky into focus' : samples[chart] ?? '42') };
+  if (kind === 'science') {
+    const sample = scienceSamples[widget.topic];
+    const topic = science.find(s => s.topic === widget.topic);
+    values.value = sample.value;
+    values.detail = sample.detail;
+    values.time = [sample.source ?? topic.provider, topic.location?.name ?? 'Redmond, WA'].filter(Boolean).join(' · ');
+  }
   const bind = s => s.replace(/\$\{(\w+)\}/g, (_, k) => values[k]);
   const show = node => node.isVisible !== false && (!node.$when || flags[node.$when.slice(2,-1)]);
   function render(node) {
@@ -123,7 +127,8 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
       } else {
         const img = element('img');
         const url = node.url === '${image}' ? charts[chart] ?? widget.sampleImage ?? sampleMap : node.url;
-        img.src = Object.hasOwn(galleryArt, url) ? root + galleryArt[url] : url;
+        img.src = kind === 'science' && node.url === '${image}' ? `${root}science/${widget.topic}.png`
+          : Object.hasOwn(galleryArt, url) ? root + galleryArt[url] : url;
         img.alt = alt;
         if (node.url === '${image}' && widget.imageView?.zoom > 1) {
           const { zoom, centerX = 0.5, centerY = 0.5 } = widget.imageView;
@@ -152,7 +157,7 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   host.dataset.size = size;
   const head = galleryHeading ?? element('div', undefined, 'widget-head');
   if (!galleryHeading) head.append(element('strong', title));
-  if (['map','glucose','status','json','rss'].includes(kind)) head.append(element('small','Sample data'));
+  if (['map','glucose','status','json','rss','science'].includes(kind)) head.append(element('small','Sample data'));
   const body = element('div', undefined, 'card-body');
   for (const item of card.body.filter(show)) body.append(render(item));
   const actions = element('div', undefined, 'actions');
@@ -255,7 +260,8 @@ if (page === 'home') {
 function gallery(host, keys) {
   for (const key of keys) {
     const item = examples[key];
-    const idea = recipes.get(key);
+    const topic = item.kind === 'science' && science.find(s => s.topic === item.topic);
+    const idea = topic ? { ...topic, id:key, prompt:topic.description } : recipes.get(key);
     const sample = element('article', undefined, 'sample');
     sample.dataset.kind = key;
     const heading = element(host === $('ideas') ? 'h2' : 'h3', names[key]);
@@ -263,12 +269,12 @@ function gallery(host, keys) {
     const row = element('div', undefined, 'row');
     row.append(heading);
     const demo = element('div', undefined, 'example-view');
-    draw(demo, validate(JSON.stringify(item), galleryArt), 'medium', row);
+    draw(demo, validate(JSON.stringify(item), galleryArt, ideas, science), 'medium', row);
     const links = element('div', undefined, 'actions gallery-tools');
     const path = `${root}examples/${key}`;
     sample.append(row, demo);
     if (idea) addRecipeTools(sample, links, idea);
-    const actions = [['Edit',`${root}designer/?example=${key}`,'edit'],['Download',`${path}.widgetcanvas`,'download-icon']];
+    const actions = [['Edit',`${root}designer/${location.protocol === 'file:' ? 'index.html' : ''}?example=${key}`,'edit'],['Download',`${path}.widgetcanvas`,'download-icon']];
     if (!idea) actions.push(['JSON',`${path}.json`,'braces']);
     for (const [label, href, glyph] of actions) {
       const link = element('a', label, 'text-link');
@@ -315,30 +321,68 @@ function addRecipeTools(sample, links, idea) {
   sample.append(status, manual);
 }
 
-if (page === 'home') gallery($('gallery'), ['github-status','aurora-map','glucose','flight-status','earth-now','seattle-traffic']);
+if (page === 'home') gallery($('gallery'), [
+  'github-status','aurora-map','glucose','flight-status','earth-now','seattle-traffic',
+  ...science.filter(s => s.featured).map(s => `science-${s.topic}`)
+]);
 if (page === 'examples') {
   gallery($('ideas'), [...recipes.keys()]);
-  gallery($('gallery'), Object.keys(examples).filter(key => !recipes.has(key)));
+  gallery($('gallery'), exampleGroups['Starter templates']);
 }
 
 if (page === 'designer') {
   const input = $('json');
   const picker = $('example');
   const pretty = data => JSON.stringify(data, null, 2);
+  const locationPanel = $('science-location');
+  const defaultLocation = { name:'Redmond, WA', latitude:47.674, longitude:-122.122, timeZone:'America/Los_Angeles' };
+  for (const zone of windowsTimeZones) $('place-zones').append(new Option(zone,zone));
+  function showLocation(widget) {
+    locationPanel.hidden = widget.kind !== 'science';
+    if (locationPanel.hidden) return;
+    const topic = science.find(s => s.topic === widget.topic);
+    const loc = widget.location ?? topic.location ?? defaultLocation;
+    locationPanel.querySelector('summary').textContent = `Observing location: ${loc.name}`;
+    $('place-name').value = loc.name;
+    $('place-lat').value = loc.latitude;
+    $('place-lon').value = loc.longitude;
+    $('place-zone').value = loc.timeZone;
+    $('station-label').hidden = widget.topic !== 'tides';
+    $('place-station').value = loc.station ?? '';
+    $('provider-note').textContent = topic.disclosure ?? 'Calculated locally. No location is sent.';
+    $('location-status').textContent = '';
+  }
+  $('set-location').onclick = () => {
+    try {
+      const widget = JSON.parse(input.value);
+      const place = { name:$('place-name').value.trim(), latitude:$('place-lat').valueAsNumber,
+        longitude:$('place-lon').valueAsNumber, timeZone:$('place-zone').value.trim() };
+      const station = $('place-station').value.trim();
+      if (widget.topic === 'tides' && station) place.station = station;
+      const next = pretty({ ...widget, location:place });
+      validate(next, galleryArt, ideas, science, windowsTimeZones);
+      input.value = next;
+      refresh();
+      $('location-status').textContent = `Saved in the widget JSON: ${place.name}`;
+    } catch (e) { $('location-status').textContent = e.message; }
+  };
   let timeout;
   function error(message) {
+    locationPanel.hidden = true;
     $('validation').textContent = message;
     input.setAttribute('aria-invalid','true');
     $('download').disabled = $('copy-json').disabled = $('format').disabled = true;
     $('preview').textContent = 'Fix the JSON to resume previewing.';
   }
-  function refresh() {
+  function refresh(syncLocation = true) {
     clearTimeout(timeout);
     try {
-      const widget = validate(input.value, galleryArt, ideas);
+      const widget = validate(input.value, galleryArt, ideas, science, windowsTimeZones);
+      if (syncLocation) showLocation(widget);
       draw($('preview'), widget, document.querySelector('input[name=size]:checked').value);
       input.setAttribute('aria-invalid','false');
       $('validation').textContent = widget.publicFeed ? '✓ Passed browser checks · Includes a public feed URL' : '✓ Passed browser checks';
+      if (widget.kind === 'science') $('validation').textContent += ' · Sample only. Location applies in Windows.';
       $('download').disabled = $('copy-json').disabled = $('format').disabled = false;
       return widget;
     } catch (e) { error(e.message); }
@@ -348,7 +392,12 @@ if (page === 'designer') {
     $('copy-status').textContent = '';
     refresh();
   }
-  for (const key of Object.keys(examples)) picker.add(new Option(names[key],key));
+  for (const [label, keys] of Object.entries(exampleGroups)) {
+    const group = element('optgroup');
+    group.label = label;
+    for (const key of keys) group.append(new Option(names[key],key));
+    picker.append(group);
+  }
   const initial = new URLSearchParams(location.search).get('example');
   if (Object.hasOwn(examples, initial)) picker.value = initial;
   picker.onchange = load;
@@ -359,7 +408,7 @@ if (page === 'designer') {
     timeout = setTimeout(refresh, 400);
   };
   input.onblur = refresh;
-  document.querySelector('.modes').onchange = refresh;
+  document.querySelector('.modes').onchange = () => refresh(false);
   $('format').onclick = () => { if (refresh()) { input.value = pretty(JSON.parse(input.value)); refresh(); } };
   $('copy-json').onclick = () => { if (refresh()) copy(input.value, $('copy-status'), input, 'JSON copied.'); };
   $('open-file').onclick = () => $('file').click();
@@ -385,7 +434,7 @@ if (page === 'designer') {
         card.body.unshift({type:'Image', url, altText:'Custom image', size:'Stretch', $when:'${showDetails}'});
       }
       const next = pretty(widget);
-      validate(next, galleryArt, ideas);
+      validate(next, galleryArt, ideas, science, windowsTimeZones);
       input.value = next;
       refresh();
       $('art-status').textContent = 'PNG embedded locally. Review its description before sharing.';

@@ -114,7 +114,7 @@ internal sealed class WidgetView : IDisposable
             if (lifetime.IsCancellationRequested) return;
             snapshot = result;
             failures = result.Error != null ? failures + 1 : 0;
-            if (entry.ProtectedAddress != null || (entry.IsDemo && library != null))
+            if (entry.ProtectedAddress != null || (library != null && (entry.IsDemo || entry.Recipe.Kind is "science" or "system")))
                 next = DateTimeOffset.UtcNow + WidgetData.RefreshAfter(entry.Recipe, failures);
             lastSecond = -1;
             Tick();

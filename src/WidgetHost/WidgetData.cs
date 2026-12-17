@@ -50,11 +50,39 @@ internal static class WidgetData
         }
     }
 
-    public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false)
+    public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false,
+        bool small = false)
     {
         var r = entry.Recipe;
         if (board && entry.IsPrivate) return Snapshot.Failure("Private source.");
+        if (r.Kind == "system")
+            return await PcMonitor.Read(r.Chart == "cpu-gpu-ram", !small && CardTemplate.ShowsImage(entry), token);
         var now = DateTimeOffset.UtcNow;
+        if (r.Kind == "science")
+        {
+            try
+            {
+                return await Task.Run(async () =>
+                {
+                    bool image = !small && CardTemplate.ShowsImage(entry);
+                    var reading = await ScienceData.Default.Read(entry, now, token, image);
+                    token.ThrowIfCancellationRequested();
+                    var site = r.Site;
+                    var stamp = site.Local(reading.Observed ?? now);
+                    string time = reading.Observed != null ? $"{stamp:MMM d HH:mm}" : $"{stamp:HH:mm}";
+                    string place = entry.IsDemo ? "Illustration" : $"{site.Name} · {time} {stamp:zzz}";
+                    string footer = reading.Source is string source ? $"{source} · {place}" : place;
+                    return new Snapshot(reading.Value, now, Image: image ? ScienceImage.Draw(reading.Plot, board) : null,
+                        Detail: reading.Detail, Footer: footer);
+                }, token);
+            }
+            catch (InvalidDataException e) { return Snapshot.Failure(e.Message); }
+            catch (Exception e) when (e is ArgumentException or ExternalException or IOException)
+            {
+                System.Diagnostics.Trace.TraceWarning("Science rendering failed: {0:X8}", e.HResult);
+                return Snapshot.Failure("Could not display the science reading.");
+            }
+        }
         Snapshot snap;
         if (entry.ProtectedAddress == null)
         {
@@ -122,8 +150,16 @@ internal static class WidgetData
         }
     }
 
-    public static TimeSpan RefreshAfter(Recipe recipe, int failures) =>
-        TimeSpan.FromSeconds(Math.Min(1800, (recipe.Kind == "status" ? 60 : 300) * (1 << Math.Min(failures, 5))));
+    public static TimeSpan RefreshAfter(Recipe recipe, int failures, bool board = false)
+    {
+        if (recipe.Kind == "system") return TimeSpan.FromSeconds(failures > 0 ? 30 : board ? 14 : 2);
+        if (recipe.Kind == "science")
+        {
+            int minutes = ScienceTopic.Find(recipe.Topic).Minutes;
+            return TimeSpan.FromMinutes(failures == 0 ? minutes : Math.Min(minutes * (1 << Math.Min(failures, 4)), 1440));
+        }
+        return TimeSpan.FromSeconds(Math.Min(1800, (recipe.Kind == "status" ? 60 : 300) * (1 << Math.Min(failures, 5))));
+    }
 
     private static byte[] Png(Bitmap bitmap)
     {

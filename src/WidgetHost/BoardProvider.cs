@@ -155,7 +155,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
         var entry = shelf.Widgets.Find(w => w.Recipe.Id == pin.Binding);
         if (pin.Editing || entry == null) { Send(pin, Cards.Pick(shelf, pin.Binding)); return; }
         if (entry.IsPrivate) { Send(pin, Cards.PrivateSource(entry)); return; }
-        if (!pin.Active && entry.ProtectedAddress != null)
+        if (!pin.Active && (entry.ProtectedAddress != null || entry.ScienceOnline || entry.Recipe.Kind == "system"))
         {
             Send(pin, Cards.Message("Open this widget to refresh."));
             return;
@@ -167,7 +167,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
     private async Task Refresh(Pin pin, Entry entry, CancellationTokenSource request)
     {
         Snapshot snapshot;
-        try { snapshot = await WidgetData.Load(entry, request.Token, pin.History, board: true); }
+        try { snapshot = await WidgetData.Load(entry, request.Token, pin.History, board: true, small: pin.Size == "small"); }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { snapshot = new(""); }
         catch (Exception e) when (e is IOException or ExternalException)
         {
@@ -188,7 +188,7 @@ internal sealed partial class BoardProvider : IWidgetProvider, IWidgetProvider2
             var now = DateTimeOffset.UtcNow;
             pin.Failures = snapshot.Error == null ? 0 : pin.Failures + 1;
             pin.Due = entry.Recipe.Kind == "timer" ? entry.Timer.Deadline > now ? entry.Timer.Deadline.Value : DateTimeOffset.MaxValue
-                : now + WidgetData.RefreshAfter(entry.Recipe, pin.Failures);
+                : now + WidgetData.RefreshAfter(entry.Recipe, pin.Failures, board: true);
             Send(pin, Cards.Render(entry, snapshot, pin.Size, now));
         });
     }

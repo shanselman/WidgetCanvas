@@ -26,7 +26,8 @@
 <title>{{title}}</title>
 <script>
   (() => {
-    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get("clawpilotTheme") || params.get("scoutTheme");
     const theme =
       param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     document.documentElement.setAttribute("data-theme", theme);

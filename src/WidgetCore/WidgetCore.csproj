@@ -7,10 +7,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CosineKitty.AstronomyEngine" Version="2.1.19" />
+    <PackageReference Include="SGP.NET" Version="1.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="WidgetCore.Tests" />
     <EmbeddedResource Include="..\..\examples\*.json" LogicalName="Examples.%(Filename).json" />
     <EmbeddedResource Include="..\..\site\art\*.png" LogicalName="Gallery.%(Filename).png" />
     <EmbeddedResource Include="..\..\site\ideas.json" LogicalName="PublicFeeds.json" />
+    <EmbeddedResource Include="WindowsGallery.json" LogicalName="WindowsGallery.json" />
+    <EmbeddedResource Include="..\..\site\science.json" LogicalName="Science.json" />
+    <EmbeddedResource Include="Science\sky.json" LogicalName="Sky.json" />
   </ItemGroup>
 
 </Project>

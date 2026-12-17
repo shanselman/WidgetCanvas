@@ -27,6 +27,10 @@
     <Content Include="Assets\AppIcon.ico" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
     <Content Include="Assets\Picker.png;Assets\Map.png" />
+    <Content Include="..\..\site\science\*.png"
+             Link="Assets\Science\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\LunarSurface.jpg;Assets\Land.png" LogicalName="Science.%(Filename)%(Extension)" />
+    <Content Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\..\site\SKILL.md" LogicalName="Skills.widget-canvas" />
     <EmbeddedResource Include="..\..\site\prompt.json" LogicalName="Skills.prompt" />
     <EmbeddedResource Include="..\..\.github\skills\arrange-windows-widgets\SKILL.md" LogicalName="Skills.arrange-windows-widgets" />
@@ -35,6 +39,15 @@
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
+
+  <Target Name="BuildWidgetGallery" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\scripts\build-site.mjs&quot; --windows-catalog &quot;$(IntermediateOutputPath)Examples.json&quot;" />
+    <ItemGroup>
+      <Content Include="$(IntermediateOutputPath)Examples.json" Link="Assets\Examples.json" CopyToOutputDirectory="PreserveNewest" />
+      <FileWrites Include="$(IntermediateOutputPath)Examples.json" />
+    </ItemGroup>
+  </Target>
 
   <!--
     Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging

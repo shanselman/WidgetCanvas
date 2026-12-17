@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "cpu-ram",
+  "title": "CPU + RAM",
+  "kind": "system",
+  "chart": "cpu-ram",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "Image", "url": "${image}", "size": "Stretch", "altText": "${value}", "$when": "${showImage}" },
+      { "type": "TextBlock", "text": "${value}", "horizontalAlignment": "Center", "weight": "Bolder", "size": "Medium", "wrap": true },
+      { "type": "TextBlock", "text": "${time}", "horizontalAlignment": "Center", "size": "Small", "isSubtle": true, "wrap": true }
+    ]
+  }
+}

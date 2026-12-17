@@ -45,7 +45,8 @@ public sealed class Shelf
         if (old.Recipe.Kind != recipe.Kind)
             throw new InvalidDataException("Use a new ID to change the widget kind.");
         // A new binding must not inherit a previous permission or board disclosure.
-        Widgets[index] = old.Recipe.Source != recipe.Source || old.Recipe.Field != recipe.Field
+        Widgets[index] = old.Recipe.Source != recipe.Source || old.Recipe.Field != recipe.Field ||
+            old.Recipe.Topic != recipe.Topic || old.Recipe.Location != recipe.Location
             ? Entry.New(recipe) : old with { Recipe = recipe, Timer = old.Recipe.Seconds == recipe.Seconds
                 ? old.Timer : new Countdown(recipe.Seconds) };
     }
@@ -68,7 +69,7 @@ public sealed class Shelf
     private static int DefaultHeight(Recipe recipe) => recipe.Kind switch
     {
         "glucose" => 420, "map" when recipe.SampleImage != null => 500,
-        "map" => 360, "note" => 320, "rss" => 380,
+        "map" => 360, "note" => 320, "rss" => 380, "science" => 390, "system" => 296,
         _ when recipe.Chart != null || recipe.Card?.GetProperty("body").EnumerateArray()
             .Any(node => node.GetProperty("type").ValueEquals("Image")) == true => 360,
         _ => 224

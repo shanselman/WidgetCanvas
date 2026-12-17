@@ -40,6 +40,21 @@ public static class CardTemplate
         card.TryGetProperty("actions", out var actions) && actions.EnumerateArray()
             .Any(a => a.TryGetProperty("verb", out var v) && v.ValueEquals(verb));
 
+    public static bool ShowsImage(Entry entry, bool includeArtwork = false)
+    {
+        bool ContainsImage(JsonElement element)
+        {
+            if (element.TryGetProperty("isVisible", out var visible) && !visible.GetBoolean()) return false;
+            if (element.TryGetProperty("$when", out var when) &&
+                (when.GetString() is "${canStart}" or "${running}" || when.ValueEquals("${canRefresh}") && entry.IsDemo)) return false;
+            if (element.TryGetProperty("url", out var url) &&
+                (url.ValueEquals("${image}") || includeArtwork && element.GetProperty("type").ValueEquals("Image"))) return true;
+            return element.EnumerateObject().Any(p => p.Value.ValueKind == JsonValueKind.Array &&
+                p.Value.EnumerateArray().Any(ContainsImage));
+        }
+        return entry.Recipe.Card is { } card && ContainsImage(card);
+    }
+
     public static void Validate(Recipe recipe)
     {
         var card = recipe.Card!.Value;
@@ -52,6 +67,8 @@ public static class CardTemplate
             throw new InvalidDataException("Timer cards require ${remaining} text.");
         if (recipe.Kind == "map" && (!fields.Contains("caption") || !fields.Contains("mapUrl")))
             throw new InvalidDataException("Maps require ${caption} attribution and an OpenUrl with ${mapUrl}.");
+        if (recipe.Kind == "science" && !(fields.Contains("value") && fields.Contains("detail") && fields.Contains("time")))
+            throw new InvalidDataException("Science widgets require visible ${value}, ${detail} and ${time} text.");
         if ((recipe.Format != null || recipe.Chart != null || recipe.Kind == "rss") && (!fields.Contains("value") || !fields.Contains("time")))
             throw new InvalidDataException("Route times, charts and headlines require visible ${value} and ${time} text.");
         if ((recipe.Chart != null || recipe.ImageView != null) && !fields.Contains("image"))
@@ -83,7 +100,7 @@ public static class CardTemplate
                 case ("facts", null) when Get("title") != null && Get("value") != null: break;
                 case ("body" or "items", "Image"):
                     var url = Get("url");
-                    if (url == "${image}" && (recipe.Kind is "glucose" or "map" || recipe.Chart != null))
+                    if (url == "${image}" && (recipe.Kind is "glucose" or "map" or "science" || recipe.Chart != null))
                     {
                         if (recipe.ImageView == null || canShowSnapshot) fields.Add("image");
                         break;
@@ -136,7 +153,8 @@ public static class CardTemplate
                         {
                             "title" => true,
                             "caption" => recipe.Caption != null,
-                            "time" or "value" => recipe.Kind is "glucose" or "status" or "json" or "rss",
+                            "time" or "value" => recipe.Kind is "glucose" or "status" or "json" or "rss" or "science" or "system",
+                            "detail" => recipe.Kind == "science",
                             "range" or "trend" => recipe.Kind == "glucose",
                             "remaining" or "startLabel" => recipe.Kind == "timer",
                             _ => false

@@ -1,7 +1,10 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { validate } from '../site/profile.mjs';
+
+if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Widget Canvas requires Node.js 22+ to build the gallery.');
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const out = join(repo, 'artifacts', 'pages');
@@ -10,22 +13,24 @@ const tag = process.env.WIDGET_RELEASE;
 if (tag && !/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error('Expected a stable release tag');
 const bundle = tag ? `${releases}/download/${tag}/WidgetCanvas-${tag}.msixbundle` : `${releases}/latest`;
 const read = path => readFileSync(join(repo, path), 'utf8');
-const write = (path, text) => writeFileSync(join(out, path), text);
-for (const dir of ['', 'examples', 'designer', 'arrange-windows-widgets', 'art']) {
-  mkdirSync(join(out, dir), { recursive: true });
-}
-for (const file of ['SKILL.md', 'llms.txt', 'INSTALL.txt', 'widget-canvas-preview.png']) copyFileSync(join(repo, 'site', file), join(out, file));
-copyFileSync(join(repo, 'schema/widget.schema.json'), join(out, 'schema.json'));
-copyFileSync(join(repo, '.github/skills/arrange-windows-widgets/SKILL.md'), join(out, 'arrange-windows-widgets/SKILL.md'));
+const windows = process.argv[2] === '--windows-catalog';
+const starters = {timer:'Tea timer', departure:'Train itinerary', status:'Website status',
+  glucose:'Glucose trend', map:'Map snapshot', json:'JSON metric', note:'Reminder'};
 const examples = {};
-for (const key of ['timer', 'departure', 'status', 'glucose', 'map', 'json', 'note']) {
+const downloads = new Map();
+for (const key of Object.keys(starters)) {
   const raw = read(key === 'departure' ? 'examples/cards/departure.json' : `examples/${key}.json`);
   validate(raw);
   examples[key] = JSON.parse(raw);
-  write(`examples/${key}.json`, raw);
-  write(`examples/${key}.widgetcanvas`, raw);
+  downloads.set(key, raw);
 }
 const ideas = JSON.parse(read('site/ideas.json'));
+if (windows) {
+  for (const idea of JSON.parse(read('src/WidgetCore/WindowsGallery.json'))) {
+    const png = readFileSync(join(repo, 'src', 'WidgetHost', 'Assets', `${idea.art}.png`));
+    ideas.push({...idea, sampleImage:`data:image/png;base64,${png.toString('base64')}`});
+  }
+}
 const agentPrompt = JSON.parse(read('site/prompt.json'));
 for (const key of ['prefix', 'example', 'guidePrefix']) {
   if (!agentPrompt[key]?.trim() || agentPrompt[key] !== agentPrompt[key].trim().replace(/\s+/g, ' '))
@@ -42,9 +47,7 @@ for (const file of readdirSync(join(repo, 'site', 'art')).filter(file => file.en
   if (!/^[a-z0-9-]+\.png$/.test(file) || png.length > 45000 || png.readBigUInt64BE() !== 0x89504e470d0a1a0an)
     throw new Error(`Invalid gallery image: ${file}`);
   galleryArt[artRoot + file] = `art/${file}`;
-  write(`art/${file}`, png);
 }
-write('art/index.json', JSON.stringify(Object.keys(galleryArt), null, 2));
 function artwork(name) {
   const url = `${artRoot}${name}.png`;
   if (!Object.hasOwn(galleryArt, url)) throw new Error(`Missing artwork: ${name}`);
@@ -59,7 +62,11 @@ for (const { feed, portable, prompt, icon, link, art, alt, display, note, credit
   const { kind, chart } = widget;
   const card = structuredClone(examples[kind === 'rss' ? 'json' : kind].card);
   if (kind === 'map') {
-    widget.sampleImage = artwork(art);
+    widget.sampleImage ??= artwork(art);
+    if (widget.imageView) {
+      Object.assign(card.body[0], {height:'220px', horizontalAlignment:'Center'});
+      card.actions.unshift(...examples.status.card.actions);
+    }
   } else {
     const value = card.body.find(item => item.id === 'value');
     if (display) value.text = display;
@@ -123,17 +130,106 @@ for (const { feed, portable, prompt, icon, link, art, alt, display, note, credit
     if (!feed || url.href !== feed) throw new Error(`Expected a canonical public feed for ${widget.id}`);
     validate(JSON.stringify({ ...examples[widget.id], publicFeed: feed }), galleryArt, ideas);
   }
-  write(`examples/${widget.id}.json`, raw);
-  write(`examples/${widget.id}.widgetcanvas`, raw);
+  downloads.set(widget.id, raw);
+}
+const science = JSON.parse(read('site/science.json'));
+const samples = JSON.parse(read('site/science/samples.json'));
+const scienceTemplate = JSON.parse(read('examples/science.json'));
+const topics = JSON.parse(read('schema/widget.schema.json')).properties.topic.enum;
+if (new Set(science.map(s => s.topic)).size !== topics.length || topics.some(t => !science.some(s => s.topic === t)))
+  throw new Error('Keep science topics and schema in sync.');
+for (const topic of science) {
+  const id = `science-${topic.topic}`;
+  if (examples[id] || !samples[topic.topic]?.value || !samples[topic.topic]?.detail)
+    throw new Error(`Missing or duplicate science preview: ${id}`);
+  const widget = { ...scienceTemplate, id, title:topic.title, topic:topic.topic };
+  const raw = JSON.stringify(widget, null, 2);
+  examples[id] = validate(raw, galleryArt, ideas, science);
+  downloads.set(id, raw);
+}
+const names = {...starters};
+for (const [key, widget] of Object.entries(examples)) names[key] ??= widget.title;
+const exampleGroups = {
+  'Starter templates': Object.keys(starters),
+  'Gallery': ideas.filter(item => item.kind !== 'map').map(item => item.id),
+  'Maps and cameras': ideas.filter(item => item.kind === 'map').map(item => item.id)
+};
+for (const [group, label] of [['Sky','Astronomy'], ['Earth','Earth sciences'], ['Almanac','Almanac']])
+  exampleGroups[label] = science.filter(s => s.group === group).map(s => `science-${s.topic}`);
+if (new Set(Object.values(exampleGroups).flat()).size !== downloads.size)
+  throw new Error('Every example needs a category.');
+
+// Both builds use the same validated designs. The app embeds feed offers, never consent.
+if (windows) {
+  const items = Object.entries(exampleGroups).flatMap(([category, keys]) => keys.map(key => {
+    const widget = examples[key];
+    const idea = ideas.find(i => i.id === key);
+    const topic = science.find(s => s.topic === widget.topic);
+    const sample = samples[widget.topic];
+    const keywords = [widget.title, widget.source, widget.caption, idea?.prompt, topic?.description, topic?.provider];
+    // Standalone cards normally get a new ID on import. A built-in needs a stable ID to match its saved tile.
+    const design = widget.type === 'AdaptiveCard' ? {version:2, id:key, title:names[key], kind:'note', card:widget}
+      : idea?.portable ? {...widget, publicFeed:idea.feed} : widget;
+    return {key, title:names[key], category, keywords:keywords.filter(Boolean).join(' '),
+      design,
+      value:sample?.value ?? idea?.sample, detail:sample?.detail, credit:sample?.source ?? topic?.provider};
+  }));
+  const cpu = JSON.parse(read('examples/system.json'));
+  for (const design of [cpu, {...cpu, id:'cpu-gpu-ram', title:'CPU + GPU + RAM', chart:'cpu-gpu-ram'}])
+    items.push({key:design.id, title:design.title, category:'This PC', design,
+      keywords:`System performance processor memory usage ${design.chart === 'cpu-gpu-ram' ? 'graphics' : ''}`});
+  const first = science.filter(s => s.featured).map(s => `science-${s.topic}`);
+  first.push(agentPrompt.exampleId, 'hello-insat', 'cpu-ram', 'cpu-gpu-ram', 'aurora-map', 'seattle-traffic', 'rivian-charge');
+  const priority = new Map(first.map((key, i) => [key, i]));
+  const rank = item => priority.get(item.key) ?? (item.design.kind === 'science' ? first.length : first.length + 1);
+  items.sort((a, b) => rank(a) - rank(b));
+  if (new Set(items.map(item => item.key)).size !== items.length) throw new Error('Duplicate Windows example.');
+  writeFileSync(process.argv[3], JSON.stringify(items));
+  process.exit(0);
+}
+
+const write = (path, text) => writeFileSync(join(out, path), text);
+for (const dir of ['', 'examples', 'designer', 'science', 'arrange-windows-widgets', 'art'])
+  mkdirSync(join(out, dir), { recursive: true });
+for (const file of ['SKILL.md', 'llms.txt', 'INSTALL.txt', 'widget-canvas-preview.png']) copyFileSync(join(repo, 'site', file), join(out, file));
+copyFileSync(join(repo, 'schema/widget.schema.json'), join(out, 'schema.json'));
+copyFileSync(join(repo, 'THIRD-PARTY-NOTICES.txt'), join(out, 'THIRD-PARTY-NOTICES.txt'));
+copyFileSync(join(repo, '.github/skills/arrange-windows-widgets/SKILL.md'), join(out, 'arrange-windows-widgets/SKILL.md'));
+for (const path of Object.values(galleryArt)) copyFileSync(join(repo, 'site', path), join(out, path));
+write('art/index.json', JSON.stringify(Object.keys(galleryArt), null, 2));
+for (const {topic} of science)
+  copyFileSync(join(repo, 'site', 'science', `${topic}.png`), join(out, 'science', `${topic}.png`));
+for (const [key, raw] of downloads) {
+  write(`examples/${key}.json`, raw);
+  write(`examples/${key}.widgetcanvas`, raw);
 }
 const safeJSON = data => JSON.stringify(data).replaceAll('<', '\\u003c');
 const map = readFileSync(join(repo, 'src/WidgetHost/Assets/Map.png')).toString('base64');
 const icon = readFileSync(join(repo, 'src/WidgetHost/Assets/Square44x44Logo.scale-200.png')).toString('base64');
 const layout = read('site/layout.html');
+// The browser accepts some IANA zones that Windows cannot resolve. Check the
+// same two APIs as ScienceLocation.Validate when building the offline designer.
+const candidates = [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', 'Etc/UTC', 'Asia/Kolkata', 'Europe/Kyiv'])].sort();
+const timeZones = JSON.parse(execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `
+  $ErrorActionPreference = 'Stop'
+  $zones = [Console]::In.ReadToEnd() | ConvertFrom-Json
+  $id = $zone = $null
+  $zones | Where-Object {
+    [TimeZoneInfo]::TryConvertIanaIdToWindowsId($_, [ref]$id) -and
+    [TimeZoneInfo]::TryFindSystemTimeZoneById($_, [ref]$zone)
+  } | ConvertTo-Json -AsArray -Compress
+`], { input: JSON.stringify(candidates), encoding: 'utf8' }));
+for (const zone of ['America/Los_Angeles', ...science.map(s => s.location?.timeZone).filter(Boolean)])
+  if (!timeZones.includes(zone)) throw new Error(`Missing gallery time zone: ${zone}`);
 const script = `const examples = ${safeJSON(examples)};
+const windowsTimeZones = new Set(${safeJSON(timeZones)});
 const galleryArt = ${safeJSON(galleryArt)};
 const agentPrompt = ${safeJSON(agentPrompt)};
 const ideas = ${safeJSON(ideas)};
+const names = ${safeJSON(names)};
+const exampleGroups = ${safeJSON(exampleGroups)};
+const science = ${safeJSON(science)};
+const scienceSamples = ${safeJSON(samples)};
 const charts = ${safeJSON(charts)};
 const skill = ${safeJSON(read('site/SKILL.md').trimEnd().replaceAll('\r\n', '\n'))};
 const sampleMap = "data:image/png;base64,${map}";

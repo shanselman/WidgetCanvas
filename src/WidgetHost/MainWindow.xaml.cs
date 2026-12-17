@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using WidgetCore;
 using Windows.Graphics;
 
@@ -31,7 +31,11 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         var scale = DesktopWindow.Scale(this);
-        AppWindow.ResizeClient(new SizeInt32((int)(660 * scale), (int)(660 * scale)));
+        var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        AppWindow.ResizeClient(new SizeInt32(Math.Min((int)(1080 * scale), work.Width - (int)(32 * scale)),
+            Math.Min((int)(800 * scale), work.Height - (int)(56 * scale))));
+        AppWindow.Move(new PointInt32(work.X + (work.Width - AppWindow.Size.Width) / 2,
+            work.Y + (work.Height - AppWindow.Size.Height) / 2));
         AppWindow.Closing += (_, e) =>
         {
             if (quitting || (windows.Count == 0 && tray == null)) return;
@@ -46,6 +50,7 @@ public sealed partial class MainWindow : Window
             if (File.GetLastWriteTimeUtc(store.FileName) != changed) Sync();
             foreach (var window in windows.Values.ToArray()) window.Tick();
         };
+        LoadExamples();
         try
         {
             WidgetData.Seed();
@@ -184,46 +189,12 @@ public sealed partial class MainWindow : Window
 
         var keyNow = JsonSerializer.Serialize(shelf.Widgets.Select(w => new
         {
-            w.Recipe.Id, w.Recipe.Title, w.Recipe.Source, w.IsDemo, w.ShareReading, w.IsAuthenticated,
+            w.Recipe, w.IsDemo, w.ShareReading, w.IsAuthenticated,
             shown = shelf.Groups.Any(g => g.Items.Contains(w.Recipe.Id))
         }));
         if (keyNow == libraryKey) return;
         libraryKey = keyNow;
-        Library.Children.Clear();
-        foreach (var widget in shelf.Widgets)
-        {
-            var recipe = widget.Recipe;
-            string id = recipe.Id;
-            bool shown = shelf.Groups.Any(g => g.Items.Contains(id));
-            var row = new Grid { Padding = new Thickness(16), ColumnSpacing = 8, CornerRadius = new CornerRadius(8),
-                Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"] };
-            row.ColumnDefinitions.Add(new());
-            row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            var labels = new StackPanel { Spacing = 4 };
-            labels.Children.Add(Ui.Label(recipe.Title, "BodyStrong"));
-            var detail = widget.IsDemo ? $"{recipe.Source} · Sample data" : recipe.Source ?? recipe.Kind;
-            if (widget.IsPrivate) detail += " · Private";
-            labels.Children.Add(Ui.Label($"{detail}  /  {id}", "Caption"));
-            row.Children.Add(labels);
-            if (recipe.Kind is not ("timer" or "note"))
-            {
-                var settings = Ui.Button("Source", "Source-" + id, async () => await Configure(store.Read().Find(id)));
-                Grid.SetColumn(settings, 1);
-                row.Children.Add(settings);
-            }
-            var show = Ui.Button(shown ? "Hide" : "Float", "Float-" + id,
-                () => Change(s => s.Arrange(id, shown ? "hide" : "show")));
-            if (!shown) show.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
-            Grid.SetColumn(show, 2);
-            row.Children.Add(show);
-            var export = Ui.Button("Export", "Export-" + id, async () => await ExportWidget(id));
-            AutomationProperties.SetName(export, "Export " + recipe.Title);
-            Grid.SetColumn(export, 3);
-            row.Children.Add(export);
-            Library.Children.Add(row);
-        }
+        UpdateGallery(shelf);
     }
 
     private async Task Configure(Entry old)
@@ -334,12 +305,4 @@ internal static class Ui
         Text = text, TextWrapping = TextWrapping.Wrap,
         Style = (Style)Application.Current.Resources[style + "TextBlockStyle"]
     };
-
-    internal static Button Button(string title, string id, Action run)
-    {
-        var button = new Button { Content = title };
-        AutomationProperties.SetAutomationId(button, id);
-        button.Click += (_, _) => run();
-        return button;
-    }
 }

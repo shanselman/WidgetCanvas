@@ -3,12 +3,15 @@ using AdaptiveCards.ObjectModel.WinUI3;
 using AdaptiveCards.Rendering.WinUI3;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.Foundation;
+using Windows.Storage.Streams;
 
 namespace WidgetHost;
 
 internal sealed class AdaptiveCardView : IDisposable
 {
     private readonly AdaptiveCardRenderer renderer = new();
+    private readonly InlinePngResolver pngs = new();
     private readonly bool preview;
     private RenderedAdaptiveCard? rendered;
     private ElementTheme? theme;
@@ -22,6 +25,7 @@ internal sealed class AdaptiveCardView : IDisposable
     {
         this.preview = preview;
         Root.ActualThemeChanged += ThemeChanged;
+        renderer.ResourceResolvers.Set(InlinePngResolver.Scheme, pngs);
         renderer.OverrideStyles = new ResourceDictionary
         {
             ["Adaptive.Action.Positive"] = Application.Current.Resources["AccentButtonStyle"]
@@ -69,6 +73,7 @@ internal sealed class AdaptiveCardView : IDisposable
         var parsed = AdaptiveCard.FromJsonString(payload);
         if (parsed.AdaptiveCard == null || parsed.Errors.Count > 0)
             throw new InvalidDataException("The Windows Adaptive Cards SDK could not parse this card.");
+        pngs.Prepare(parsed.AdaptiveCard);
         var next = renderer.RenderAdaptiveCard(parsed.AdaptiveCard);
         if (next?.FrameworkElement == null || next.Errors.Count > 0)
             throw new InvalidDataException("This card cannot be rendered by the Windows Adaptive Cards SDK.");
@@ -79,6 +84,49 @@ internal sealed class AdaptiveCardView : IDisposable
         if (preview && next.FrameworkElement is Control control) control.IsEnabled = false;
         next.FrameworkElement.IsHitTestVisible = !preview;
         Root.Child = next.FrameworkElement;
+    }
+
+    // WinUI 3 renderer 1.0.2 looks for "svg" anywhere in a URL, even inside PNG
+    // base64. Give only those images a short, view-local URI; keep the recipe intact.
+    internal sealed partial class InlinePngResolver : IAdaptiveCardResourceResolver
+    {
+        internal const string Scheme = "widgetpng";
+        private const string Prefix = "data:image/png;base64,";
+        private readonly Dictionary<Uri, byte[]> images = [];
+
+        public void Prepare(AdaptiveCard card)
+        {
+            images.Clear();
+            Visit(card.Body);
+        }
+
+        private void Visit(IList<IAdaptiveCardElement> elements)
+        {
+            foreach (var element in elements)
+            {
+                switch (element)
+                {
+                    case AdaptiveImage image when image.Url is string url &&
+                        url.StartsWith(Prefix, StringComparison.Ordinal) && url.Contains("svg", StringComparison.Ordinal):
+                        var uri = new Uri($"{Scheme}://local/{images.Count}.png");
+                        images.Add(uri, Convert.FromBase64String(url[Prefix.Length..]));
+                        image.Url = uri.AbsoluteUri;
+                        break;
+                    case AdaptiveContainer container:
+                        Visit(container.Items);
+                        break;
+                    case AdaptiveColumnSet columns:
+                        foreach (var column in columns.Columns) Visit(column.Items);
+                        break;
+                }
+            }
+        }
+
+        public IAsyncOperation<IRandomAccessStream> GetResourceStreamAsync(AdaptiveCardGetResourceStreamArgs args)
+        {
+            var stream = new MemoryStream(images[args.Url], writable: false);
+            return Task.FromResult(stream.AsRandomAccessStream()).AsAsyncOperation();
+        }
     }
 
     private async void OnAction(RenderedAdaptiveCard sender, AdaptiveActionEventArgs args)

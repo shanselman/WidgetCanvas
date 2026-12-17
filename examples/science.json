@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "science-moon",
+  "title": "Hello, Luna!",
+  "kind": "science",
+  "topic": "moon",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "Image", "url": "${image}", "size": "Stretch", "altText": "${value}. ${detail}", "$when": "${showImage}" },
+      { "type": "TextBlock", "text": "${value}", "weight": "Bolder", "size": "Large", "wrap": true },
+      { "type": "TextBlock", "text": "${detail}", "wrap": true, "spacing": "Small" },
+      { "type": "TextBlock", "text": "${time}", "size": "Small", "isSubtle": true, "wrap": true }
+    ]
+  }
+}

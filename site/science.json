@@ -1,0 +1,88 @@
+[
+  {
+    "topic": "moon", "title": "Hello, Luna!", "group": "Sky", "icon": "moon", "minutes": 15, "featured": true,
+    "description": "See the illuminated Moon, its age and the next full moon in local time."
+  },
+  {
+    "topic": "sky", "title": "What's overhead?", "group": "Sky", "icon": "orbit", "minutes": 5, "featured": true,
+    "description": "Look up at a rotating chart of bright stars, constellations and planets above the horizon."
+  },
+  {
+    "topic": "jupiter", "title": "Jupiter's dance", "group": "Sky", "icon": "orbit", "minutes": 5,
+    "description": "Track Io, Europa, Ganymede and Callisto as seen from Earth."
+  },
+  {
+    "topic": "planets", "title": "Planet parade", "group": "Sky", "icon": "orbit", "minutes": 60,
+    "description": "Follow the eight planets around the Sun on a compressed orbit diagram."
+  },
+  {
+    "topic": "voyager", "title": "Hello, Voyager!", "group": "Sky", "icon": "airplane", "minutes": 360,
+    "description": "Compare both Voyager spacecraft's distances from Earth and one-way radio times.",
+    "provider": "NASA JPL Horizons", "disclosure": "ssd.jpl.nasa.gov receives the UTC hour and spacecraft IDs."
+  },
+  {
+    "topic": "mars", "title": "Mars time", "group": "Sky", "icon": "timer", "minutes": 1,
+    "description": "Read the Mars sol date, mean solar time at Airy-0 and distance to Earth."
+  },
+  {
+    "topic": "iss", "title": "ISS spotter", "group": "Sky", "icon": "airplane", "minutes": 5,
+    "description": "Find the next sunlit pass of the space station over a dark local sky.",
+    "provider": "CelesTrak", "disclosure": "celestrak.org receives only the ISS catalog number. The pass is calculated locally."
+  },
+  {
+    "topic": "meteors", "title": "Meteor watch", "group": "Sky", "icon": "moon", "minutes": 120,
+    "description": "Compare upcoming annual shower peaks with moonlight and local radiant altitude."
+  },
+  {
+    "topic": "tides", "title": "Tide clock", "group": "Earth", "icon": "wind", "minutes": 15,
+    "description": "Follow a station's observed level and predicted highs and lows, or a marine model offshore.",
+    "provider": "NOAA CO-OPS or Open-Meteo",
+    "disclosure": "With a station, api.tidesandcurrents.noaa.gov receives its ID and dates. Otherwise marine-api.open-meteo.com receives coordinates (non-commercial use). Not for navigation.",
+    "location": { "name": "Seattle, WA", "latitude": 47.6026, "longitude": -122.3393, "timeZone": "America/Los_Angeles", "station": "9447130" }
+  },
+  {
+    "topic": "terminator", "title": "Day and night", "group": "Earth", "icon": "sun", "minutes": 5, "featured": true,
+    "description": "Watch the daylight boundary travel across Earth and find the point directly below the Sun."
+  },
+  {
+    "topic": "sun-path", "title": "Sun path", "group": "Earth", "icon": "sun", "minutes": 5,
+    "description": "See today's solar arc, sunrise, sunset and low-angle golden light."
+  },
+  {
+    "topic": "earthquakes", "title": "Earthquake atlas", "group": "Earth", "icon": "quake", "minutes": 15,
+    "description": "Plot the last day's magnitude 2.5+ earthquakes and find the nearest epicenter.",
+    "provider": "USGS", "disclosure": "earthquake.usgs.gov sends a global feed. Distance is calculated locally."
+  },
+  {
+    "topic": "solar", "title": "Solar activity", "group": "Earth", "icon": "sun", "minutes": 15,
+    "description": "See the Sun in extreme ultraviolet, reported spots, the latest flare and geomagnetic Kp.",
+    "provider": "NOAA SWPC", "disclosure": "services.swpc.noaa.gov provides GOES imagery and space weather reports. No location is sent."
+  },
+  {
+    "topic": "currents", "title": "Ocean currents", "group": "Earth", "icon": "wind", "minutes": 60,
+    "description": "See sea surface temperature and the direction and speed of the modeled current.",
+    "provider": "Open-Meteo Marine", "disclosure": "marine-api.open-meteo.com receives offshore coordinates. Non-commercial use only. Not for navigation.",
+    "location": { "name": "Washington coast", "latitude": 47.67, "longitude": -125, "timeZone": "America/Los_Angeles" }
+  },
+  {
+    "topic": "rainfall", "title": "Rainfall and monsoon", "group": "Earth", "icon": "wind", "minutes": 360,
+    "description": "Track 30 days of rain against the 1991-2020 seasonal average for any location.",
+    "provider": "Open-Meteo / ERA5", "disclosure": "api.open-meteo.com and archive-api.open-meteo.com receive coordinates, time zone and dates. Non-commercial use only."
+  },
+  {
+    "topic": "calendar", "title": "Cosmic calendar", "group": "Almanac", "icon": "timer", "minutes": 180,
+    "description": "Find the next equinox or solstice, eclipses, lunar conjunction and close full moon."
+  },
+  {
+    "topic": "light-time", "title": "Light travel time", "group": "Almanac", "icon": "exchange", "minutes": 60,
+    "description": "Compare one-way light travel times from Earth to the Sun and the other planets."
+  },
+  {
+    "topic": "sundial", "title": "Shadow clock", "group": "Almanac", "icon": "sun", "minutes": 1,
+    "description": "Find the direction and length of the shadow of a one-meter vertical rod."
+  },
+  {
+    "topic": "libration", "title": "Lunar libration", "group": "Almanac", "icon": "moon", "minutes": 60,
+    "description": "Watch the Moon rock in latitude and longitude over the lunar month."
+  }
+]

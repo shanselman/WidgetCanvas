@@ -53,8 +53,11 @@ foreach ($package in $noticeRoots.GetEnumerator()) {
         }
     }
 }
-foreach ($name in 'WidgetHost.exe','WidgetHost.dll','WidgetCore.dll','AppxManifest.xml','resources.pri','coreclr.dll',
-    'AdaptiveCards.Rendering.WinUI3.dll','AdaptiveCards.ObjectModel.WinUI3.dll','Assets/Map.png') {
+$illustrations = Get-Content -LiteralPath "$root\site\science.json" -Raw | ConvertFrom-Json |
+    ForEach-Object { "Assets/Science/$($_.topic).png" }
+foreach ($name in @('WidgetHost.exe','WidgetHost.dll','WidgetCore.dll','AppxManifest.xml','resources.pri','coreclr.dll',
+    'AdaptiveCards.Rendering.WinUI3.dll','AdaptiveCards.ObjectModel.WinUI3.dll','Assets/Map.png',
+    'Assets/Examples.json','THIRD-PARTY-NOTICES.txt') + $illustrations) {
     if (!$files.ContainsKey($name)) { throw "Missing required file: $name" }
 }
 if ($BundleArchitecture) {

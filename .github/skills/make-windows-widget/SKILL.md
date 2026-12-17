@@ -16,6 +16,8 @@ For a standalone `AdaptiveCard` JSON file (no widget wrapper), run Test and Prev
 
 For live charts, RSS headlines or camera snapshots, use the [visual gallery](https://widgetcanvas.net/examples/) templates. Run `node .\scripts\build-site.mjs` for local copies in `artifacts\pages\examples`. See `docs\guide.md` for chart inputs. Never treat a sample chart as a live history or a camera as a route estimate.
 
+For astronomy or Earth science use `examples\science.json` and a `topic` from `site\science.json` on builds with **Design your own**. Keep `${value}`, `${detail}` and `${time}` visible. See `docs\science.md` for the optional public `location` and station. Never include a source, private coordinates or a provider permission. The user enables online data in Settings. A preview does not contact any provider.
+
 To frame part of a map, camera or satellite snapshot, set the version 2 `map` recipe's `imageView`, not the source URL. For example, `"imageView":{"zoom":2,"centerX":0.75,"centerY":0.25}` crops `${image}` to its upper-right quarter. Use zoom 1 to 16; both centers are fractions from the left and top (0 to 1, default 0.5). Keep the caption and map action. The preview crops the sample, not the connected image.
 
 For JSON, `field` can select an array item by index (`routes.0.summary.travelTimeInSeconds`) or unique string key (`items.[id=north].value`). For Home Assistant, prefer one sensor's `state` and add `chart: "battery"` only for a battery percentage. Only the user can configure an authenticated HTTPS GET via **Source > Use a bearer token (desktop only)**. Do not request credentials or private entity IDs, or configure controls. See `docs\guide.md` for limits and synthetic examples.

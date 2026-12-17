@@ -10,8 +10,26 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
     "title": { "$ref": "#/$defs/label", "maxLength": 64 },
     "caption": { "$ref": "#/$defs/label", "maxLength": 160 },
-    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss"] },
-    "chart": { "enum": ["checks", "sparkline", "battery", "aqi", "storm"] },
+    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system"] },
+    "topic": { "enum": [
+      "moon", "sky", "jupiter", "planets", "voyager", "mars", "iss", "meteors",
+      "tides", "terminator", "sun-path", "earthquakes", "solar", "currents", "rainfall",
+      "calendar", "light-time", "sundial", "libration"
+    ] },
+    "location": {
+      "type": "object",
+      "description": "Public observing location. Defaults to Redmond, WA except Seattle tides and offshore Washington currents. No GPS.",
+      "additionalProperties": false,
+      "required": ["name", "latitude", "longitude", "timeZone"],
+      "properties": {
+        "name": { "$ref": "#/$defs/label", "maxLength": 40 },
+        "latitude": { "$ref": "#/properties/latitude" },
+        "longitude": { "$ref": "#/properties/longitude" },
+        "timeZone": { "type": "string", "minLength": 1, "maxLength": 80, "description": "IANA name, e.g. America/Los_Angeles" },
+        "station": { "type": "string", "pattern": "^[0-9]{7}$", "description": "NOAA CO-OPS water-level station for tides only" }
+      }
+    },
+    "chart": { "enum": ["checks", "sparkline", "battery", "aqi", "storm", "cpu-ram", "cpu-gpu-ram"] },
     "healthyValue": { "type": "string", "minLength": 1, "maxLength": 80 },
     "sampleImage": { "type": "string", "pattern": "^(?:data:image/png;base64,iVBORw0KGgo|https://widgetcanvas\\.net/art/[a-z0-9-]+\\.png$)", "maxLength": 60022, "description": "An exact packaged gallery URL from https://widgetcanvas.net/art/index.json, or an inline PNG." },
     "imageView": {
@@ -49,14 +67,27 @@
   "$defs": { "label": { "type": "string", "minLength": 1, "pattern": "^(?!.*://)(?=.*\\S)[^\\u0000-\\u001f]+$" } },
   "allOf": [
     {
+      "if": { "properties": { "kind": { "const": "science" } } },
+      "then": {
+        "required": ["topic"],
+        "properties": { "source": false, "field": false, "latitude": false, "longitude": false },
+        "if": { "properties": { "location": { "required": ["station"] } }, "required": ["location"] },
+        "then": { "properties": { "topic": { "const": "tides" } } }
+      },
+      "else": { "properties": { "topic": false, "location": false } }
+    },
+    {
       "if": { "properties": { "kind": { "enum": ["glucose", "status", "json", "map", "rss"] } } },
       "then": { "required": ["source"] }
     },
     { "if": { "anyOf": [{ "required": ["sampleImage"] }, { "required": ["imageView"] }] }, "then": { "properties": { "kind": { "const": "map" } } } },
     { "if": { "required": ["format"] }, "then": { "properties": { "kind": { "const": "json" } }, "not": { "required": ["chart"] } } },
     { "if": { "required": ["publicFeed"] }, "then": { "properties": { "kind": { "enum": ["json", "map", "rss", "status"] } } } },
+    { "if": { "properties": { "kind": { "const": "system" } } },
+      "then": { "required": ["chart"], "properties": { "source": false, "field": false, "latitude": false, "longitude": false } } },
     { "if": { "required": ["chart"] }, "then": { "anyOf": [
-      { "properties": { "kind": { "const": "json" } } },
+      { "properties": { "kind": { "const": "system" }, "chart": { "enum": ["cpu-ram", "cpu-gpu-ram"] } } },
+      { "properties": { "kind": { "const": "json" }, "chart": { "enum": ["checks", "sparkline", "battery", "aqi", "storm"] } } },
       { "properties": { "kind": { "const": "status" }, "chart": { "const": "checks" } } }
     ] } },
     { "if": { "required": ["chart"], "properties": { "kind": { "const": "json" }, "chart": { "const": "checks" } } },

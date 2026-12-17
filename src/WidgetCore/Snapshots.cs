@@ -9,7 +9,7 @@ namespace WidgetCore;
 public sealed record Reading(DateTimeOffset At, int Value, string Direction);
 
 public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? Trend = null,
-    Reading[]? Series = null, byte[]? Image = null, string? Error = null)
+    Reading[]? Series = null, byte[]? Image = null, string? Error = null, string? Detail = null, string? Footer = null)
 {
     public static Snapshot Failure(string error) => new("Unavailable", Error: error);
 
