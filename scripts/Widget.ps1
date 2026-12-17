@@ -6,7 +6,7 @@ param(
         'Up','Down','Lock','Unlock','Top','Behind','Normal','Place','Open','Board')]
     [string]$Command,
     [string]$Id, [string]$Target, [string]$Title, [string]$Path,
-    [ValidateSet('glucose','timer','map','status','note','json','science','system')][string]$Kind,
+    [ValidateSet('glucose','timer','map','status','note','json','science','system','everyday')][string]$Kind,
     [Nullable[int]]$Monitor, [Nullable[int]]$X, [Nullable[int]]$Y,
     [Nullable[int]]$Width, [Nullable[int]]$Height, [switch]$Right, [switch]$LibraryOnly, [switch]$CardOnly
 )

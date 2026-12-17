@@ -11,6 +11,9 @@ public sealed record Reading(DateTimeOffset At, int Value, string Direction);
 public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? Trend = null,
     Reading[]? Series = null, byte[]? Image = null, string? Error = null, string? Detail = null, string? Footer = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public EverydayPlot? Diagram { get; init; }
+
     public static Snapshot Failure(string error) => new("Unavailable", Error: error);
 
     public string TimeLabel(DateTimeOffset now)
@@ -28,6 +31,7 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
             .Select(i => new Reading(now.AddMinutes(-5 * i), 108 + (int)(18 * Math.Sin(i * .21)
                 + 9 * Math.Sin(i * .48) + 4 * Math.Sin(i * 1.7)), "Flat")), now, recipe.Hours),
         "status" => new("HTTP 200", now),
+        "json" when recipe.Plan != null => EverydayReport.Sample(recipe, now),
         "json" when recipe.Format == "durationSeconds" => new("24 min", now),
         "json" when recipe.Format is "arrivalFromSeconds" or "arrivalTime" => new("4:17 PM", now),
         "json" => new(recipe.Chart switch
@@ -143,6 +147,9 @@ public static class Feeds
     private static bool ValidBearer(string value) =>
         value.Length is > 0 and <= 4096 && Regex.IsMatch(value, @"\A[A-Za-z0-9._~+/-]+=*\z");
 
+    private static string? Projection(Recipe recipe) => recipe.Plan == null ? recipe.Field :
+        recipe.Field + ":" + JsonSerializer.Serialize(recipe.Plan, Recipe.Json);
+
     public static async Task<string> ProtectJson(Entry old, string address, string? bearer, Func<string, Task<string>> protect)
     {
         var r = old.Recipe;
@@ -155,7 +162,7 @@ public static class Feeds
         }
         var endpoint = AuthenticatedAddress(address, bearer);
         // Protect the endpoint, token and allowed projection together; never retarget a saved token.
-        var payload = JsonSerializer.Serialize(new[] { r.Id, r.Source, r.Field, endpoint.AbsoluteUri, bearer });
+        var payload = JsonSerializer.Serialize(new[] { r.Id, r.Source, Projection(r), endpoint.AbsoluteUri, bearer });
         return BearerPrefix + await protect(payload);
     }
 
@@ -176,7 +183,7 @@ public static class Feeds
         try
         {
             if (r.Kind == "json" && JsonSerializer.Deserialize<string[]>(connection) is [var id, var source, var field, string address, string bearer]
-                && id == r.Id && source == r.Source && field == r.Field && ValidBearer(bearer))
+                && id == r.Id && source == r.Source && field == Projection(r) && ValidBearer(bearer))
                 return Request(r, Address(address), bearer, token, client);
         }
         catch (JsonException) { return Task.FromResult(Snapshot.Failure("Invalid saved connection. Reconnect it in Widget Canvas.")); }
@@ -206,7 +213,8 @@ public static class Feeds
             if (recipe.Kind == "rss") return Snapshot.Headline(bytes, now);
             using var json = JsonDocument.Parse(bytes);
             if (recipe.Kind == "glucose") return Snapshot.Glucose(json.RootElement, now, recipe.Hours);
-            var result = Snapshot.Metric(json.RootElement, recipe.Field!, now, recipe.Format);
+            var result = recipe.Plan == null ? Snapshot.Metric(json.RootElement, recipe.Field!, now, recipe.Format)
+                : EverydayReport.Read(recipe, json.RootElement, DateTimeOffset.UtcNow);
             if (bearer != null && result.Value is "unknown" or "unavailable" &&
                 (recipe.Field == "state" || recipe.Field!.EndsWith(".state", StringComparison.Ordinal)))
                 return Snapshot.Failure("The sensor has no current reading.");

@@ -18,11 +18,15 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
       `Provide a plain ${key} (up to ${max} characters, no URLs).`);
   };
   if (!raw) {
-    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage','imageView','topic','location'];
+    const keys = ['version','id','title','kind','card','source','publicFeed','caption','seconds','hours','grid','latitude','longitude','field','format','chart','healthyValue','sampleImage','imageView','topic','location','plan'];
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
-    check(feed || ['timer','note','science'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss or science.');
+    check(feed || ['timer','note','science','everyday','system'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday, system or science.');
+    if (kind === 'system') check(['cpu-ram','cpu-gpu-ram'].includes(widget.chart) &&
+      !['source','field','latitude','longitude'].some(key => key in widget),
+      'System widgets use cpu-ram or cpu-gpu-ram without a source or location.');
+    if (kind === 'everyday' || 'plan' in widget) checkPlan(widget, check, timeZones);
     if (kind === 'science') {
       check(scienceCatalog.some(s => s.topic === widget.topic), 'Choose a topic from the science catalog.');
       check(!['source','field','longitude','latitude'].some(key => key in widget), 'Science uses a topic and optional location, not a source.');
@@ -64,7 +68,7 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
           'Zoom requires a PNG sample up to 4096 pixels on each side.');
       }
     }
-    if ('chart' in widget) check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
+    if ('chart' in widget && kind !== 'system') check((kind === 'json' && ['checks','sparkline','battery','aqi','storm'].includes(widget.chart)) ||
       (kind === 'status' && widget.chart === 'checks'), 'Choose a supported chart for this feed.');
     if (kind === 'json' && widget.chart === 'checks') label('healthyValue', 80);
     else check(!('healthyValue' in widget), 'Only JSON checks use healthyValue.');
@@ -89,8 +93,8 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
   if (widget.caption) fields.add('caption');
   if (kind === 'timer') { fields.add('remaining'); fields.add('startLabel'); }
   if (kind === 'glucose') { fields.add('trend'); fields.add('range'); }
-  if (feed && kind !== 'map' || kind === 'science') { fields.add('value'); fields.add('time'); }
-  if (kind === 'science') fields.add('detail');
+  if (feed && kind !== 'map' || kind === 'science' || kind === 'system' || widget.plan) { fields.add('value'); fields.add('time'); }
+  if (kind === 'science' || widget.plan) fields.add('detail');
   const visible = new Set();
   const styles = ['type','id','size','weight','color','fontType','spacing','style','width','height','minHeight',
     'horizontalAlignment','verticalContentAlignment','lang','fallbackText','backgroundColor'];
@@ -108,14 +112,14 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     if (parent === 'facts') check(!type && typeof node.title === 'string' && typeof node.value === 'string', 'A fact needs title and value.');
     if (type === 'TextBlock') check(typeof node.text === 'string', 'TextBlock needs text.');
     if (type === 'Image') {
-      const bound = node.url === '${image}' && (['glucose','map','science'].includes(kind) || widget.chart);
+      const bound = node.url === '${image}' && (['glucose','map','science'].includes(kind) || widget.chart || widget.plan);
       check(allowedImage(node.url) || bound, 'Use a gallery image, small inline PNG or the approved image binding.');
       if (bound && (!widget.imageView || canShowSnapshot)) visible.add('image');
     }
     if (parent === 'actions') {
       check(typeof node.title === 'string', 'Actions need a title.');
       if (type === 'Action.Execute')
-        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || ((feed || kind === 'science') && node.verb === 'refresh'),
+        check((kind === 'timer' && ['start','pause','reset'].includes(node.verb)) || ((feed || kind === 'science' || kind === 'system' || widget.plan) && node.verb === 'refresh'),
           `Unsupported ${kind} action.`);
       else if (type === 'Action.OpenUrl') {
         if (kind === 'map' && node.url === '${mapUrl}' && shown) visible.add('mapUrl');
@@ -149,10 +153,48 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     }
   }
   visit(card, 'root', raw ? 1 : 2, true);
-  const required = widget.chart ? ['value','time','image'] : widget.format ? ['value','time'] :
+  const required = widget.chart ? ['value','time','image'] : widget.format || widget.plan ? ['value','time'] :
     ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'], science:['value','detail','time'] }[kind] || []);
   if (widget.imageView) required.push('image');
+  if (widget.plan?.type === 'mouse') check(card.actions?.some(a => a.verb === 'refresh'), 'Keep the Locate action.');
   for (const key of required)
     check(visible.has(key), `Missing required visible binding: \${${key}}`);
   return widget;
+}
+
+function checkPlan(widget, check, timeZones) {
+  const p = widget.plan;
+  const shape = (o, keys) => o && typeof o === 'object' && !Array.isArray(o) &&
+    Object.keys(o).length === keys.length && keys.every(key => Object.hasOwn(o, key));
+  const plain = (s, n) => typeof s === 'string' && s.trim() && s.length <= n && !/:\/\/|\$\{|\]\(|<|[\u0000-\u001f]/.test(s);
+  const zone = s => plain(s, 80) && (timeZones ? timeZones.has(s) : new Intl.DateTimeFormat('en', { timeZone:s }));
+  const int = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+  const time = s => typeof s === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
+  const hours = h => shape(h, ['name','timeZone','start','end']) && plain(h.name, 12) && zone(h.timeZone) &&
+    time(h.start) && time(h.end) && h.start !== h.end;
+  const schedule = (a, max) => Array.isArray(a) && a.length <= 24 && a[0]?.at === '00:00' &&
+    a.every((v,i) => shape(v, ['at','value']) && time(v.at) && int(v.value, 0, max) && (!i || v.at > a[i - 1].at));
+  const report = ['print','build','flakes','docks'].includes(p?.type);
+  check(p && widget.kind === (report ? 'json' : 'everyday') && !['publicFeed','chart','latitude','longitude'].some(k => k in widget) &&
+    (report || !('source' in widget || 'field' in widget)) && (p.type === 'print' ? widget.format === 'arrivalTime' : !('format' in widget)),
+    'Choose an everyday plan or a matching JSON report. Only print uses arrivalTime.');
+  const plan = (...keys) => shape(p, ['type', ...keys]);
+  const tests = {
+    call: () => plan('first','second') && hours(p.first) && hours(p.second),
+    runway: () => plan('drive','mbps','reserveGB') && typeof p.drive === 'string' && /^[a-z]$/i.test(p.drive) &&
+      int(p.mbps, 1, 10000) && int(p.reserveGB, 0, 100000),
+    build: () => plan('budgetMB') && Number.isFinite(p.budgetMB) && p.budgetMB > 0 && p.budgetMB <= 1e6,
+    mouse: plan, sound: plan, print: plan,
+    sun: () => plan('site','bearing','halfAngle') && int(p.bearing, 0, 359) && int(p.halfAngle, 1, 90) &&
+      shape(p.site, ['name','latitude','longitude','timeZone']) && plain(p.site.name, 40) && zone(p.site.timeZone) &&
+      Number.isFinite(p.site.latitude) && Math.abs(p.site.latitude) <= 90 && Number.isFinite(p.site.longitude) && Math.abs(p.site.longitude) <= 180,
+    laundry: () => plan('minutes','centsPerKwh') && int(p.minutes, 1, 720) && schedule(p.centsPerKwh, 10000),
+    dinner: () => plan('serve','dishes') && time(p.serve) && Array.isArray(p.dishes) && int(p.dishes.length, 1, 5) &&
+      p.dishes.every(d => shape(d, ['name','minutes']) && plain(d.name, 16) && int(d.minutes, 1, 720)),
+    flakes: () => plan('test') && plain(p.test, 32),
+    docks: () => plan('stationId','name') && plain(p.stationId, 64) && plain(p.name, 20),
+    pool: () => plan('lanes','schedule') && int(p.lanes, 1, 16) && schedule(p.schedule, p.lanes)
+  };
+  check(typeof p.type === 'string' && Object.hasOwn(tests, p.type) && tests[p.type](),
+    'Check the plan fields, 24-hour HH:mm times and daily changes starting at 00:00.');
 }

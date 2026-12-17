@@ -8,9 +8,12 @@
 - [Widget configuration schema](https://widgetcanvas.net/schema.json): Version 2 runtime settings and Adaptive Card envelope.
 - [Designer](https://widgetcanvas.net/designer/): Browser-only validation and sample preview.
 - [Setup and downloads](https://widgetcanvas.net/#install): Signed Windows app and installation instructions.
-- [Gallery](https://widgetcanvas.net/examples/): Downloadable Adaptive Cards with charts, gauges, public camera and forecast snapshots. Connect addresses locally in Source.
-- [Science examples](https://widgetcanvas.net/designer/?example=science-moon): 19 topics in the Example dropdown, including the Moon, local sky and tides. Public providers are opt-in under Settings.
-- [Gallery PNGs](https://widgetcanvas.net/art/index.json): Use exact image URLs in Widget Canvas 0.3 and later. Preserve attribution and license information.
+- [Gallery](https://widgetcanvas.net/examples/): Search the same 63 templates as the Windows app and designer. Use 0.6.0 or newer for all designs. Bookmarks are browser-local.
+- [This PC](https://widgetcanvas.net/examples/#this-pc): [CPU + RAM](https://widgetcanvas.net/examples/cpu-ram.json) and [CPU + GPU + RAM](https://widgetcanvas.net/examples/cpu-gpu-ram.json). The web shows illustrations; Windows measures usage locally.
+- [Hello, INSAT!](https://widgetcanvas.net/examples/hello-insat.json): IMD Mausam satellite snapshot, simulated clouds until connected.
+- [Science examples](https://widgetcanvas.net/examples/#science): 19 topics including the Moon, local sky and tides. Public providers are opt-in under Settings.
+- [Everyday widgets](https://widgetcanvas.net/examples/#everyday): 12 plans for work, home and Windows. [Settings and report formats](https://widgetcanvas.net/everyday/guide.txt).
+- [Gallery PNGs](https://widgetcanvas.net/art/index.json): Use exact image URLs. INSAT and PC meter images require 0.6.0 or later. Preserve attribution and license information.
 
 ## Examples (JSON)
 

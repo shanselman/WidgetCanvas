@@ -18,7 +18,9 @@ The Earth widget starts with a sample image. **Latest image** opens NOAA’s cur
 
 [Download Widget Canvas](https://widgetcanvas.net/#install) for Windows 11 (x64 or ARM64). Double-click the signed `.msixbundle` and choose **Install**.
 
-Choose a card in **My widgets**. Preview it offline, then choose **Add to desktop** or **Library only**. Use **Saved** to see just your widgets. **Design your own** opens the web designer. Try [Hello, Luna!](examples/science.json), **What's overhead?** or **Day and night**. The [science guide](docs/science.md) covers all 19 topics, locations and optional data providers.
+Browse the same 63 widgets in **My widgets** or the [web gallery](https://widgetcanvas.net/examples/). Search by name or filter by category. In Windows, preview a card and choose **Add to desktop** or **Library only**. **Saved** in the app shows your own widgets; web bookmarks stay in that browser.
+
+Try [19 science widgets](docs/science.md), [12 Everyday tools](docs/everyday.md) or [This PC](https://widgetcanvas.net/examples/#this-pc) for CPU, GPU and memory usage. Use Widget Canvas 0.6.0 or newer for the complete collection.
 
 You can also download a widget, double-click the `.widgetcanvas` file and choose **Add to desktop**:
 

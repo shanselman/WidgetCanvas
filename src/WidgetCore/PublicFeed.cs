@@ -6,8 +6,7 @@ namespace WidgetCore;
 // An offer in a file, never a saved connection or permission.
 public sealed class PublicFeed
 {
-    private static readonly HashSet<(string Kind, string Address)> Approved =
-        LoadCatalog("PublicFeeds.json").Concat(LoadCatalog("WindowsGallery.json")).ToHashSet();
+    private static readonly HashSet<(string Kind, string Address)> Approved = LoadCatalog().ToHashSet();
     private readonly Recipe recipe;
     public Uri Address { get; }
 
@@ -17,9 +16,9 @@ public sealed class PublicFeed
         Address = Feeds.Address(address);
     }
 
-    private static IEnumerable<(string, string)> LoadCatalog(string resource)
+    private static IEnumerable<(string, string)> LoadCatalog()
     {
-        using var stream = typeof(PublicFeed).Assembly.GetManifestResourceStream(resource)
+        using var stream = typeof(PublicFeed).Assembly.GetManifestResourceStream("PublicFeeds.json")
             ?? throw new InvalidDataException("The packaged feed catalog is missing.");
         using var ideas = JsonDocument.Parse(stream);
         foreach (var idea in ideas.RootElement.EnumerateArray())
@@ -28,7 +27,7 @@ public sealed class PublicFeed
     }
 
     private static bool Supported(Recipe recipe) =>
-        recipe.Version == 2 && recipe.Kind is "json" or "map" or "rss" or "status";
+        recipe.Version == 2 && recipe.Plan == null && recipe.Kind is "json" or "map" or "rss" or "status";
 
     internal static PublicFeed? Match(Recipe recipe, string address) =>
         Supported(recipe) && Approved.Contains((recipe.Kind, address)) ? new(recipe, address) : null;

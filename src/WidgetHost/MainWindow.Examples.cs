@@ -190,7 +190,9 @@ public sealed partial class MainWindow
         Add(card.Shown ? "Hide" : "Float", "Float", () => Change(s => s.Arrange(id, card.Shown ? "hide" : "show")));
         if (card.Design.Kind == "science")
             Add("Settings", "Science", async () => await ConfigureScience(store.Read().Find(id)));
-        else if (card.Design.Kind is not ("timer" or "note" or "system"))
+        else if (card.Design.Plan?.Editable == true)
+            Add("Settings", "Plan", async () => await ConfigurePlan(store.Read().Find(id)));
+        if (card.Design.Kind is not ("timer" or "note" or "system" or "science" or "everyday"))
             Add("Source", "Source", async () => await Configure(store.Read().Find(id)));
         Add("Export", "Export", async () => await ExportWidget(id));
         if (card.Example is { } original)

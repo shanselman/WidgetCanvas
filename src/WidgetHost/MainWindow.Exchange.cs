@@ -148,6 +148,14 @@ public sealed partial class MainWindow
                 panel.Children.Add(Ui.Label($"{recipe.Site.Name} ({recipe.Site.TimeZone})\n" +
                     (sample.IsDemo ? "Sample only. Enable the provider in Settings after import." : "Calculated locally. Change location in Settings."), "Caption"));
             }
+            else if (recipe.Plan != null)
+            {
+                panel.MaxWidth = 360;
+                string note = sample.IsDemo ? (recipe.Plan.DesktopOnly ? "Desktop only. " : "") + "Sample only. Set up HTTPS in Source after adding." :
+                    recipe.Plan.DesktopOnly ? "Simulated preview. Windows device data stays on the desktop." :
+                    "Calculated locally from the plan. Edit defaults in Settings.";
+                panel.Children.Add(Ui.Label(note, "Caption"));
+            }
             else if (recipe.Kind == "system")
             {
                 panel.MaxWidth = 360;
@@ -189,7 +197,7 @@ public sealed partial class MainWindow
             var recipe = entry.Recipe;
             var feed = await WidgetData.ExportableFeed(entry);
             var panel = new StackPanel { Spacing = 12 };
-            panel.Children.Add(Ui.Label("Includes the design, text, public links, coordinates, source label and field selector. Excludes credentials, readings, timer state and desktop layout."));
+            panel.Children.Add(Ui.Label("Includes the design, plan settings, text, public links, coordinates, source label and field selector. Excludes credentials, readings, timer state and desktop layout."));
             CheckBox? include = null;
             if (feed != null)
             {

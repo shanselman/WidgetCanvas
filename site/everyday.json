@@ -1,0 +1,77 @@
+[
+  {
+    "icon": "exchange",
+    "note": "Compare daily hours in two time zones, including daylight saving. No calendar access."
+  },
+  {
+    "title": "Recording runway", "icon": "desktop",
+    "note": "Estimate time from fixed-drive free space, bitrate and reserve. Desktop only. Variable bitrate changes the result.",
+    "plan": { "type": "runway", "drive": "C", "mbps": 20, "reserveGB": 5 }
+  },
+  {
+    "title": "Did the build get heavier?", "icon": "terminal",
+    "note": "Connect a build report with marginMB (budget minus size). Desktop only. A snapshot, not build history.",
+    "kind": "json", "source": "Build report", "field": "marginMB",
+    "plan": { "type": "build", "budgetMB": 100 }
+  },
+  {
+    "title": "Where’s my mouse?", "icon": "desktop",
+    "note": "Choose Locate on the desktop. Windows checks once after two seconds, then clears the marker. No screenshots.",
+    "plan": { "type": "mouse" }
+  },
+  {
+    "title": "Soundcheck", "icon": "exchange",
+    "note": "See default Windows communications devices and mute state. Desktop only. Apps can override these defaults. Nothing is recorded.",
+    "plan": { "type": "sound" }
+  },
+  {
+    "title": "Sun on my desk", "icon": "sun",
+    "note": "Estimate sun through a window from its compass direction. No weather or building shadows.",
+    "plan": {
+      "type": "sun", "bearing": 245, "halfAngle": 20,
+      "site": { "name": "Redmond, WA", "latitude": 47.674, "longitude": -122.122, "timeZone": "America/Los_Angeles" }
+    }
+  },
+  {
+    "title": "Cheapest laundry", "icon": "house",
+    "note": "Fit a cycle to your daily tariff. The calculation assumes steady power use, not live prices.",
+    "plan": {
+      "type": "laundry", "minutes": 90,
+      "centsPerKwh": [{ "at": "00:00", "value": 9 }, { "at": "07:00", "value": 16 }, { "at": "16:00", "value": 32 }, { "at": "21:00", "value": 9 }]
+    }
+  },
+  {
+    "title": "Dinner conductor", "icon": "timer",
+    "note": "Work backward from serving time. Edit the dishes and total minutes in Settings. No alarms.",
+    "plan": {
+      "type": "dinner", "serve": "18:30",
+      "dishes": [{ "name": "Potatoes", "minutes": 55 }, { "name": "Salmon", "minutes": 22 }, { "name": "Peas", "minutes": 7 }]
+    }
+  },
+  {
+    "title": "How’s the print?", "icon": "timer",
+    "note": "Connect a printer estimate with a finishAt timestamp including a UTC offset. Desktop only. No printer controls.",
+    "kind": "json", "source": "Printer report", "field": "finishAt", "format": "arrivalTime",
+    "plan": { "type": "print" }
+  },
+  {
+    "title": "Flake finder", "icon": "terminal",
+    "note": "Connect distinct CI runs for one test, with retries and seconds lost. Desktop only. No source code.",
+    "kind": "json", "source": "Test report", "field": "runs",
+    "plan": { "type": "flakes", "test": "Checkout" }
+  },
+  {
+    "title": "Can I dock?", "icon": "map",
+    "note": "Connect a verified bike-share station report. Replace the sample ID and name. Reports older than ten minutes are stale.",
+    "kind": "json", "source": "Bike-share station", "field": "station",
+    "plan": { "type": "docks", "stationId": "sample-library", "name": "Library" }
+  },
+  {
+    "title": "Lane finder", "icon": "wind",
+    "note": "Enter your pool’s daily lap-lane schedule. Scheduled lanes are not current occupancy.",
+    "plan": {
+      "type": "pool", "lanes": 6,
+      "schedule": [{ "at": "00:00", "value": 0 }, { "at": "06:00", "value": 5 }, { "at": "12:00", "value": 3 }, { "at": "18:00", "value": 1 }, { "at": "21:00", "value": 0 }]
+    }
+  }
+]

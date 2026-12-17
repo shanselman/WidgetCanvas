@@ -46,7 +46,8 @@ public sealed class Shelf
             throw new InvalidDataException("Use a new ID to change the widget kind.");
         // A new binding must not inherit a previous permission or board disclosure.
         Widgets[index] = old.Recipe.Source != recipe.Source || old.Recipe.Field != recipe.Field ||
-            old.Recipe.Topic != recipe.Topic || old.Recipe.Location != recipe.Location
+            old.Recipe.Topic != recipe.Topic || old.Recipe.Location != recipe.Location ||
+            recipe.Kind == "json" && old.Recipe.Plan != recipe.Plan
             ? Entry.New(recipe) : old with { Recipe = recipe, Timer = old.Recipe.Seconds == recipe.Seconds
                 ? old.Timer : new Countdown(recipe.Seconds) };
     }

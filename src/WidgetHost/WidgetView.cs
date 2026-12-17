@@ -71,7 +71,7 @@ internal sealed class WidgetView : IDisposable
             ShowError("Action not enabled for this card.");
             return;
         }
-        if (verb == "refresh") _ = Refresh();
+        if (verb == "refresh") _ = Refresh(locate: entry.Recipe.Plan is EverydayPlan.Mouse);
         else library.Change(s => s.TimerAction(entry.Recipe.Id, verb));
     }
 
@@ -104,17 +104,25 @@ internal sealed class WidgetView : IDisposable
         }
     }
 
-    private async Task Refresh()
+    private async Task Refresh(bool locate = false)
     {
         if (loading) return;
         loading = true;
         try
         {
-            var result = await WidgetData.Load(entry, lifetime.Token, history);
+            if (locate)
+            {
+                status.Text = "Locating in two seconds…";
+                status.Visibility = Visibility.Visible;
+                await Task.Delay(2000, lifetime.Token);
+            }
+            var result = await WidgetData.Load(entry, lifetime.Token, history, preview: library == null, locate: locate);
             if (lifetime.IsCancellationRequested) return;
             snapshot = result;
             failures = result.Error != null ? failures + 1 : 0;
-            if (entry.ProtectedAddress != null || (library != null && (entry.IsDemo || entry.Recipe.Kind is "science" or "system")))
+            if (entry.Recipe.Plan is EverydayPlan.Mouse)
+                next = locate ? DateTimeOffset.UtcNow.AddSeconds(8) : DateTimeOffset.MaxValue;
+            else if (entry.ProtectedAddress != null || (library != null && (entry.IsDemo || entry.Recipe.Kind is "science" or "system" or "everyday")))
                 next = DateTimeOffset.UtcNow + WidgetData.RefreshAfter(entry.Recipe, failures);
             lastSecond = -1;
             Tick();

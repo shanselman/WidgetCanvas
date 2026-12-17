@@ -51,13 +51,27 @@ internal static class WidgetData
     }
 
     public static async Task<Snapshot> Load(Entry entry, CancellationToken token, ChartHistory? history = null, bool board = false,
-        bool small = false)
+        bool small = false, bool preview = true, bool locate = false)
     {
         var r = entry.Recipe;
         if (board && entry.IsPrivate) return Snapshot.Failure("Private source.");
         if (r.Kind == "system")
             return await PcMonitor.Read(r.Chart == "cpu-gpu-ram", !small && CardTemplate.ShowsImage(entry), token);
         var now = DateTimeOffset.UtcNow;
+        if (r.Kind == "everyday")
+        {
+            return await Task.Run(() =>
+            {
+                try
+                {
+                    var reading = EverydayDevices.Read(r.Plan!, DateTimeOffset.UtcNow, preview, locate);
+                    return EverydayImage.Render(reading, entry, small);
+                }
+                catch (InvalidDataException e) { return Snapshot.Failure(e.Message); }
+                catch (Exception e) when (e is ExternalException or ArgumentException or UnauthorizedAccessException or IOException or InvalidCastException)
+                { return Snapshot.Failure("Windows could not read this device. Check its settings."); }
+            }, token);
+        }
         if (r.Kind == "science")
         {
             try
@@ -104,6 +118,7 @@ internal static class WidgetData
             }
         }
         token.ThrowIfCancellationRequested();
+        if (r.Plan != null) return EverydayImage.Render(snap, entry, small);
         if (r.Chart != null)
         {
             try
@@ -152,6 +167,10 @@ internal static class WidgetData
 
     public static TimeSpan RefreshAfter(Recipe recipe, int failures, bool board = false)
     {
+        if (recipe.Kind == "everyday") return TimeSpan.FromSeconds(failures > 0 ? 60 : recipe.Plan switch
+        {
+            EverydayPlan.Sound => 5, EverydayPlan.Runway => 30, EverydayPlan.Sun => 300, _ => 60
+        });
         if (recipe.Kind == "system") return TimeSpan.FromSeconds(failures > 0 ? 30 : board ? 14 : 2);
         if (recipe.Kind == "science")
         {

@@ -2,7 +2,7 @@
 
 In Windows, select a new card in **My widgets** to preview it, then choose **Add to desktop** or **Library only**. Use **Settings** on a saved science widget to change its location or data connection. No account, API key or device location permission is needed. The feature requires a build newer than 0.5.0.
 
-The Windows gallery and the [web designer](https://widgetcanvas.net/designer/?example=science-moon) group science cards under **Astronomy**, **Earth sciences** and **Almanac**. **Design your own** opens the designer, where all 19 are in the **Example** dropdown. The Overview page features **Hello, Luna!**, **What's overhead?** and **Day and night**. Gallery pictures are samples. Selecting an offline astronomy card in Windows calculates the current view before you add it.
+The Windows gallery, [web gallery](https://widgetcanvas.net/examples/#science) and [designer](https://widgetcanvas.net/designer/?example=science-moon) group science cards under **Astronomy**, **Earth sciences** and **Almanac**. **Design your own** opens the designer, where all 19 are in the **Example** dropdown. The Overview page features **Hello, Luna!**, **What's overhead?** and **Day and night**. Gallery pictures are samples. Selecting an offline astronomy card in Windows calculates the current view before you add it.
 
 The [Moon example](../examples/science.json) is the template for the entire collection. Use `kind: "science"` and change `topic` to any name below. Keep `${value}`, `${detail}` and `${time}` visible even at Small. The host draws `${image}` for larger sizes. Files contain neither a provider URL nor permission to connect.
 

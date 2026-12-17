@@ -10,7 +10,30 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
     "title": { "$ref": "#/$defs/label", "maxLength": 64 },
     "caption": { "$ref": "#/$defs/label", "maxLength": 160 },
-    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system"] },
+    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system", "everyday"] },
+    "plan": {
+      "type": "object", "required": ["type"], "unevaluatedProperties": false,
+      "description": "Everyday settings are public recipe data. Schedules repeat daily; use local HH:mm times.",
+      "oneOf": [
+        { "properties": { "type": { "const": "call" }, "first": { "$ref": "#/$defs/workHours" }, "second": { "$ref": "#/$defs/workHours" } }, "required": ["first", "second"] },
+        { "properties": { "type": { "const": "runway" }, "drive": { "type": "string", "pattern": "^[a-zA-Z]$" },
+          "mbps": { "type": "integer", "minimum": 1, "maximum": 10000 }, "reserveGB": { "type": "integer", "minimum": 0, "maximum": 100000 } },
+          "required": ["drive", "mbps", "reserveGB"] },
+        { "properties": { "type": { "const": "build" }, "budgetMB": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 } }, "required": ["budgetMB"] },
+        { "properties": { "type": { "enum": ["mouse", "sound", "print"] } } },
+        { "properties": { "type": { "const": "sun" }, "bearing": { "type": "integer", "minimum": 0, "maximum": 359 },
+          "halfAngle": { "type": "integer", "minimum": 1, "maximum": 90 }, "site": { "$ref": "#/properties/location", "properties": { "station": false } } },
+          "required": ["bearing", "halfAngle", "site"] },
+        { "properties": { "type": { "const": "laundry" }, "minutes": { "$ref": "#/$defs/duration" }, "centsPerKwh": { "$ref": "#/$defs/schedule" } }, "required": ["minutes", "centsPerKwh"] },
+        { "properties": { "type": { "const": "dinner" }, "serve": { "$ref": "#/$defs/clock" },
+          "dishes": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "object", "additionalProperties": false,
+            "required": ["name", "minutes"], "properties": { "name": { "$ref": "#/$defs/label", "maxLength": 16 }, "minutes": { "$ref": "#/$defs/duration" } } } } },
+          "required": ["serve", "dishes"] },
+        { "properties": { "type": { "const": "flakes" }, "test": { "$ref": "#/$defs/label", "maxLength": 32 } }, "required": ["test"] },
+        { "properties": { "type": { "const": "docks" }, "stationId": { "$ref": "#/$defs/label", "maxLength": 64 }, "name": { "$ref": "#/$defs/label", "maxLength": 20 } }, "required": ["stationId", "name"] },
+        { "properties": { "type": { "const": "pool" }, "lanes": { "type": "integer", "minimum": 1, "maximum": 16 }, "schedule": { "$ref": "#/$defs/schedule" } }, "required": ["lanes", "schedule"] }
+      ]
+    },
     "topic": { "enum": [
       "moon", "sky", "jupiter", "planets", "voyager", "mars", "iss", "meteors",
       "tides", "terminator", "sun-path", "earthquakes", "solar", "currents", "rainfall",
@@ -64,8 +87,33 @@
       }
     }
   },
-  "$defs": { "label": { "type": "string", "minLength": 1, "pattern": "^(?!.*://)(?=.*\\S)[^\\u0000-\\u001f]+$" } },
+  "$defs": {
+    "label": { "type": "string", "minLength": 1, "pattern": "^(?!.*://)(?=.*\\S)[^\\u0000-\\u001f]+$" },
+    "clock": { "type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$" },
+    "duration": { "type": "integer", "minimum": 1, "maximum": 720 },
+    "workHours": {
+      "type": "object", "additionalProperties": false, "required": ["name", "timeZone", "start", "end"],
+      "properties": { "name": { "$ref": "#/$defs/label", "maxLength": 12 }, "timeZone": { "$ref": "#/properties/location/properties/timeZone" },
+        "start": { "$ref": "#/$defs/clock" }, "end": { "$ref": "#/$defs/clock" } }
+    },
+    "schedule": {
+      "type": "array", "minItems": 1, "maxItems": 24, "description": "In increasing time order from midnight.",
+      "prefixItems": [{ "properties": { "at": { "const": "00:00" } }, "$ref": "#/$defs/change" }],
+      "items": { "$ref": "#/$defs/change" }
+    },
+    "change": { "type": "object", "additionalProperties": false, "required": ["at", "value"],
+      "properties": { "at": { "$ref": "#/$defs/clock" }, "value": { "type": "integer", "minimum": 0, "maximum": 10000 } } }
+  },
   "allOf": [
+    { "if": { "properties": { "kind": { "const": "everyday" } } },
+      "then": { "required": ["plan"], "properties": { "source": false, "field": false,
+        "plan": { "properties": { "type": { "enum": ["call", "runway", "mouse", "sound", "sun", "laundry", "dinner", "pool"] } } } } },
+      "else": { "properties": { "plan": { "properties": { "type": { "enum": ["build", "print", "flakes", "docks"] } } } } } },
+    { "if": { "required": ["plan"] }, "then": {
+      "properties": { "kind": { "enum": ["everyday", "json"] }, "chart": false, "publicFeed": false, "latitude": false, "longitude": false },
+      "if": { "properties": { "plan": { "properties": { "type": { "const": "print" } } } } },
+      "then": { "required": ["format"], "properties": { "format": { "const": "arrivalTime" } } }, "else": { "properties": { "format": false } }
+    } },
     {
       "if": { "properties": { "kind": { "const": "science" } } },
       "then": {

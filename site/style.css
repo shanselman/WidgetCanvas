@@ -133,7 +133,7 @@ nav a, footer a { text-decoration: none; color: inherit; font-size: .9375rem }
 footer { margin-top: 4rem; border-top: 1px solid var(--cp-edge); padding-block: 1.75rem; gap: .5rem 1.5rem }
 footer .brand { font-size: 1rem; margin-inline-end: auto }
 footer a { font-size: .875rem; padding-block: .375rem }
-button, .button, select, textarea {
+button, .button, select, textarea, input[type=search] {
   font: inherit; font-size: .9375rem; color: inherit; background: var(--cp-panel-strong);
   border: 1px solid var(--cp-edge); border-bottom-color: color-mix(in srgb, var(--cp-ink) 24%, transparent);
   border-radius: .375rem; max-inline-size: 100%; box-shadow: var(--cp-raised);
@@ -208,7 +208,22 @@ textarea:focus, select:focus { outline: none; box-shadow: inset 0 -2px var(--cp-
 .location-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .75rem }
 .location-fields input { display: block; width: 100%; font: inherit; font-weight: 400; padding: .5rem; margin-top: .25rem; color: var(--cp-text); background: var(--cp-surface); border: 1px solid var(--cp-border-strong); border-radius: .375rem }
 .science-location #location-status { margin-left: .5rem; color: var(--cp-secondary) }
-#ideas { scroll-margin-top: 1rem }
+.gallery-filters { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem }
+.gallery-filters > div { flex: 1 1 13rem; min-inline-size: 0 }
+.gallery-filters > div:first-child { flex: 3 1 20rem }
+.gallery-filters label { display: block; margin-block-end: .375rem; font-size: .875rem }
+.gallery-filters :is(input,select,button) { min-block-size: 2.625rem; font-size: 1rem }
+.gallery-filters :is(input,select) { inline-size: 100%; padding-inline: .875rem }
+.gallery-filters :focus-visible { outline: 2px solid var(--cp-action); outline-offset: 2px }
+#saved-only[aria-pressed=true] { color: var(--cp-accent-fg); background: var(--cp-action) }
+.gallery-status { margin-block-start: 1rem; color: var(--cp-secondary); font-size: .875rem }
+#result-count { color: var(--cp-ink); font-weight: 600 }
+#ideas { scroll-margin-top: 1rem; margin-top: .875rem }
+#ideas .row h2 { flex: 1; min-inline-size: 0 }
+.sample .bookmark { background: transparent; border: 0; box-shadow: none; min-inline-size: 2.375rem; padding: .5rem; margin-inline-end: -.5rem }
+.sample .bookmark[aria-pressed=true] { color: var(--cp-action) }
+button[aria-pressed=true] .icon { fill: currentColor }
+.sample .category { color: var(--cp-secondary); font-size: .8125rem; margin-block-start: -.75rem }
 .sample button.text-link { padding: .375rem .5rem; background: transparent; box-shadow: none; border-color: transparent }
 .sample button.text-link:hover { background: var(--cp-edge) }
 .sample .feed-info { color: var(--cp-secondary); font-size: .875rem; margin-block-start: auto; gap: .25rem }
@@ -233,7 +248,7 @@ textarea:focus, select:focus { outline: none; box-shadow: inset 0 -2px var(--cp-
 .columns > * { flex: 1; min-width: 0; align-content: start }
 .column-divider { border-inline-start: 1px solid var(--cp-edge); padding-inline-start: .875rem }
 .card-body [role=timer] { font-variant-numeric: tabular-nums }
-.card-body img, .card-body svg { width: 100%; border-radius: .5rem; display: block }
+.card-body img, .card-body svg { width: 100%; height: auto; border-radius: .5rem; display: block }
 .card-body .image-view { overflow: hidden; border-radius: .5rem; align-self: start }
 .card-body .image-view img { transform-origin: top left; border-radius: 0 }
 .card-body .actions button { font-size: .875rem; min-height: 2rem; padding-block: .3125rem }
@@ -367,6 +382,8 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
 }
 @media (max-width: 41rem) {
   .gallery { grid-template-columns: minmax(0,1fr) }
+  .gallery-filters > div { flex-basis: 100% }
+  .gallery-filters button { flex: 1 1 auto }
 }
 @media (max-width: 30rem) {
   #download span { display: inline }
@@ -388,6 +405,7 @@ kbd { padding: 0 .375rem; background: var(--cp-surface); border: 1px solid var(-
 }
 @media (pointer: coarse) {
   button, .button, select, .text-link, .modes label, .grip { min-height: 2.75rem }
+  .gallery-filters :is(input,select,button), .sample .bookmark { min-block-size: 3rem }
   .grip { min-width: 2.75rem }
 }
 @media (pointer: coarse) and (max-width: 46rem) {
