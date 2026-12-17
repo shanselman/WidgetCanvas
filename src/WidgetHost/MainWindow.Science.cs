@@ -34,20 +34,28 @@ public sealed partial class MainWindow
         panel.Children.Add(Ui.Label(topic.Disclosure ?? "Calculated on this device. No location is sent.", "Caption"));
         if (topic.Provider != null)
         {
-            string label = $"Use {topic.Provider} instead of sample data";
-            connect.Content = Ui.Label(label);
             AutomationProperties.SetAutomationId(connect, "ScienceOnline");
-            AutomationProperties.SetName(connect, label);
+            void UpdateProvider()
+            {
+                string provider = topic.Topic != "tides" ? topic.Provider :
+                    string.IsNullOrWhiteSpace(station.Text) ? "Open-Meteo (coordinates)" : "NOAA CO-OPS (station ID)";
+                string label = $"Use {provider} instead of sample data";
+                connect.Content = Ui.Label(label);
+                AutomationProperties.SetName(connect, label);
+            }
+            UpdateProvider();
             panel.Children.Add(connect);
-        }
-        panel.Children.Add(error);
-        if (existing.ScienceOnline)
-        {
+            // A user can opt in and then change the destination before the first save.
             latitude.ValueChanged += (_, _) => connect.IsChecked = false;
             longitude.ValueChanged += (_, _) => connect.IsChecked = false;
             zone.TextChanged += (_, _) => connect.IsChecked = false;
-            station.TextChanged += (_, _) => connect.IsChecked = false;
+            station.TextChanged += (_, _) =>
+            {
+                connect.IsChecked = false;
+                UpdateProvider();
+            };
         }
+        panel.Children.Add(error);
         var dialog = new ContentDialog
         {
             XamlRoot = Content.XamlRoot, Title = existing.Recipe.Title,

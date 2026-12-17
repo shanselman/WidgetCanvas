@@ -11,6 +11,7 @@ public sealed partial class MainWindow
 {
     private WidgetExample[] examples = [];
     private GalleryCard[] gallery = [];
+    private readonly DispatcherTimer searchDelay = new() { Interval = TimeSpan.FromMilliseconds(200) };
 
     private void LoadExamples()
     {
@@ -27,7 +28,13 @@ public sealed partial class MainWindow
             ExampleCategory.Items.Add(category);
         ExampleCategory.SelectedIndex = 0;
         ExampleCategory.SelectionChanged += (_, _) => FilterGallery();
-        ExampleSearch.TextChanged += (_, _) => FilterGallery();
+        searchDelay.Tick += (_, _) => FilterGallery();
+        ExampleSearch.TextChanged += (_, _) =>
+        {
+            searchDelay.Stop();
+            searchDelay.Start();
+        };
+        Closed += (_, _) => searchDelay.Stop();
         SavedOnly.Click += (_, _) => FilterGallery();
     }
 
@@ -42,13 +49,15 @@ public sealed partial class MainWindow
 
     private void FilterGallery(bool resetScroll = true)
     {
+        searchDelay.Stop();
         string? category = ExampleCategory.SelectedIndex > 0 ? (string)ExampleCategory.SelectedItem : null;
         string query = ExampleSearch.Text;
         bool saved = SavedOnly.IsChecked == true;
         var matches = gallery.Where(c => c.Matches(query, category, saved)).ToArray();
         ExampleCount.Text = matches.Length == 0 ? "No matching widgets. Try a different search or filter." :
             $"{matches.Length} {(matches.Length == 1 ? "widget" : "widgets")} · Sample previews. Select a card to add or manage it.";
-        ExampleCards.ItemsSource = matches;
+        if (ExampleCards.ItemsSource is not GalleryCard[] current || !current.SequenceEqual(matches))
+            ExampleCards.ItemsSource = matches;
         if (resetScroll) ExampleScroll.ChangeView(null, 0, null, disableAnimation: true);
     }
 
@@ -96,6 +105,8 @@ public sealed partial class MainWindow
         panel.RowDefinitions.Add(new() { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new());
         button.Content = panel;
+        using var loading = new CancellationTokenSource();
+        tile.Tag = loading;
         try
         {
             // Render only the design, never a saved connection, even for private cards.
@@ -105,7 +116,7 @@ public sealed partial class MainWindow
                 sample = PcMonitor.Sample(recipe.Chart == "cpu-gpu-ram");
             else if (recipe.Kind == "science" && item != null && !card.Saved)
             {
-                var image = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "Science", $"{recipe.Topic}.png"));
+                var image = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "Science", $"{recipe.Topic}.png"), loading.Token);
                 string footer = item.Credit == null ? recipe.Site.Name : $"{item.Credit} · {recipe.Site.Name}";
                 if (string.IsNullOrWhiteSpace(item.Value) || string.IsNullOrWhiteSpace(item.Detail))
                     throw new InvalidDataException("Missing science sample.");
@@ -113,7 +124,7 @@ public sealed partial class MainWindow
             }
             else
             {
-                sample = await WidgetData.Load(entry, CancellationToken.None);
+                sample = await WidgetData.Load(entry, loading.Token);
                 if (item?.Value != null && recipe.Kind != "science") sample = sample with { Value = item.Value };
             }
             // A recycled tile may already represent a different design after a search or scroll.
@@ -127,17 +138,24 @@ public sealed partial class MainWindow
             Grid.SetRow(body, 1);
             panel.Children.Add(body);
         }
+        catch (OperationCanceledException) when (loading.IsCancellationRequested) { }
         catch (Exception e) when (ExchangeError(e))
         {
             var error = Ui.Label($"Could not preview this card. {e.Message}", "Caption");
             Grid.SetRow(error, 1);
             panel.Children.Add(error);
         }
+        finally
+        {
+            if (ReferenceEquals(tile.Tag, loading)) tile.Tag = null;
+        }
     }
 
     private void ReleaseExample(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
     {
         var tile = (Grid)args.Element;
+        (tile.Tag as CancellationTokenSource)?.Cancel();
+        tile.Tag = null;
         var button = (Button)tile.FindName("CardButton");
         ((Button)tile.FindName("CardOptions")).CommandParameter = null;
         (button.Tag as AdaptiveCardView)?.Dispose();

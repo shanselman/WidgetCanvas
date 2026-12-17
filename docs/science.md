@@ -47,7 +47,7 @@ The clock and [Astronomy Engine](https://github.com/cosinekitty/astronomy) drive
 
 ## Optional public data
 
-These seven topics start with labeled samples. Check the provider in **Settings** to connect. Unchecking it restores the sample. Failed requests show an error, not a simulated measurement. Editing the topic or location by script, duplicating or importing a file does not carry over consent. Provider choices are local to the saved entry. Responses are cached in memory per process. Downloads use HTTPS with no cookies, redirects or credentials and a 1 MiB limit per request.
+These seven topics start with labeled samples. Set the location first, then check the provider in **Settings** to connect. Editing coordinates, time zone or station clears that check, even before the first save. Unchecking it restores the sample. Failed requests show an error, not a simulated measurement. Editing the topic or location by script, duplicating or importing a file does not carry over consent. Provider choices are local to the saved entry. Responses are cached in memory per process. Downloads use HTTPS with no cookies, redirects or credentials and a 1 MiB limit per request.
 
 | Topic | Source and interpretation | Update |
 | --- | --- | --- |

@@ -251,6 +251,43 @@ public class ScienceTests
     }
 
     [Fact]
+    public async Task RainfallValidatesRecentDaysFirstAndReusesOnlyCompleteNormalsForThatLocation()
+    {
+        int forecasts = 0, archives = 0;
+        static object Series(DateOnly first, int count) => new
+        {
+            daily = new
+            {
+                time = Enumerable.Range(0, count).Select(first.AddDays),
+                rain_sum = Enumerable.Repeat(1d, count)
+            }
+        };
+        using var client = new HttpClient(new Fixture(request =>
+        {
+            var uri = request.RequestUri!;
+            if (uri.Host == "archive-api.open-meteo.com")
+            {
+                var start = new DateOnly(1991, 1, 1);
+                return Series(start, ++archives == 1 ? 1 : new DateOnly(2021, 1, 1).DayNumber - start.DayNumber);
+            }
+            var first = DateOnly.ParseExact(uri.Query.Split("start_date=")[1][..10], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            return Series(first, ++forecasts is 1 or 4 ? 29 : 30);
+        }));
+        var service = new ScienceData(client);
+        var entry = Entry.New(ScienceTopic.Find("rainfall").Create()) with { ScienceOnline = true };
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.Read(entry, Now, default));
+        Assert.Equal(0, archives);
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.Read(entry, Now, default));
+        var reading = await service.Read(entry, Now, default);
+        Assert.Equal(30d, Assert.IsType<SciencePlot.Curve>(reading.Plot).Reference![^1]);
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.Read(entry, Now.AddDays(1), default));
+        await service.Read(entry, Now.AddDays(1), default);
+        Assert.Equal(2, archives);
+        await service.Read(entry with { Recipe = entry.Recipe with { Location = Sydney } }, Now, default);
+        Assert.Equal(3, archives);
+    }
+
+    [Fact]
     public async Task SmallOrTextOnlySolarCardsDoNotFetchAnImage()
     {
         using var client = new HttpClient(new Fixture(req => req.RequestUri!.Segments.Last() switch

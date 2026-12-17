@@ -14,6 +14,7 @@ public sealed class ScienceData
 
     private readonly HttpClient client;
     private readonly Dictionary<string, (DateTimeOffset Until, byte[] Bytes)> cache = [];
+    private readonly Dictionary<string, Dictionary<(int Month, int Day), double>> rainfallNormals = [];
     private readonly SemaphoreSlim requests = new(1);
     private readonly List<string> pending = [];
 
@@ -82,14 +83,20 @@ public sealed class ScienceData
     {
         pending.Add(address);
         if (cache.TryGetValue(address, out var hit) && hit.Until > DateTimeOffset.UtcNow) return hit.Bytes;
+        var bytes = await Download(address, token);
+        if (cache.Count >= 32) cache.Remove(cache.MinBy(item => item.Value.Until).Key);
+        cache[address] = (DateTimeOffset.UtcNow.AddMinutes(minutes), bytes);
+        return bytes;
+    }
+
+    private async Task<byte[]> Download(string address, CancellationToken token)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Get, address);
         request.Headers.UserAgent.ParseAdd($"WidgetCanvas/{typeof(ScienceData).Assembly.GetName().Version} (+https://github.com/shanselman/WidgetCanvas/issues)");
         using var response = await client.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync(token);
         if (bytes.Length == 0) throw new InvalidDataException("The science provider returned no data.");
-        if (cache.Count >= 32) cache.Remove(cache.MinBy(item => item.Value.Until).Key);
-        cache[address] = (DateTimeOffset.UtcNow.AddMinutes(minutes), bytes);
         return bytes;
     }
 
@@ -292,7 +299,6 @@ public sealed class ScienceData
         var last = DateOnly.FromDateTime(site.Local(now).Date).AddDays(-1);
         string dates = FormattableString.Invariant($"start_date={last.AddDays(-29):yyyy-MM-dd}&end_date={last:yyyy-MM-dd}");
         var recent = await Json($"https://api.open-meteo.com/v1/forecast?{args}&{dates}", 180, token);
-        var normal = await Json($"https://archive-api.open-meteo.com/v1/archive?{args}&start_date=1991-01-01&end_date=2020-12-31&models=era5", 1440, token);
         static (DateOnly Day, double Rain)[] Values(JsonElement body)
         {
             var daily = body.GetProperty("daily");
@@ -305,12 +311,19 @@ public sealed class ScienceData
         var days = Values(recent);
         if (days.Length != 30 || days.Where((d, i) => d.Day != last.AddDays(i - 29) || d.Rain < 0).Any())
             throw new InvalidDataException("No up-to-date 30-day rain series.");
-        var normalDays = Values(normal);
-        var first = new DateOnly(1991, 1, 1);
-        if (normalDays.Length != new DateOnly(2021, 1, 1).DayNumber - first.DayNumber ||
-            normalDays.Where((d, i) => d.Day != first.AddDays(i) || d.Rain < 0).Any())
-            throw new InvalidDataException("Incomplete 1991-2020 rainfall baseline.");
-        var means = normalDays.GroupBy(d => (d.Day.Month, d.Day.Day)).ToDictionary(g => g.Key, g => g.Average(d => d.Rain));
+        // Keep only the validated daily means, independent of the changing forecast cache.
+        if (!rainfallNormals.TryGetValue(args, out var means))
+        {
+            var url = $"https://archive-api.open-meteo.com/v1/archive?{args}&start_date=1991-01-01&end_date=2020-12-31&models=era5";
+            var normalDays = Values(JsonSerializer.Deserialize<JsonElement>(await Download(url, token)));
+            var first = new DateOnly(1991, 1, 1);
+            if (normalDays.Length != new DateOnly(2021, 1, 1).DayNumber - first.DayNumber ||
+                normalDays.Where((d, i) => d.Day != first.AddDays(i) || d.Rain < 0).Any())
+                throw new InvalidDataException("Incomplete 1991-2020 rainfall baseline.");
+            means = normalDays.GroupBy(d => (d.Day.Month, d.Day.Day)).ToDictionary(g => g.Key, g => g.Average(d => d.Rain));
+            if (rainfallNormals.Count >= 32) rainfallNormals.Remove(rainfallNormals.Keys.First());
+            rainfallNormals.Add(args, means);
+        }
         double rain = 0, baseline = 0;
         var cumulative = days.Select(d => rain += d.Rain).ToArray();
         var reference = days.Select(d => baseline += means[(d.Day.Month, d.Day.Day)]).ToArray();
