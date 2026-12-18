@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -8,6 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using WidgetCore;
 using Windows.Graphics;
+using WinRT;
 
 namespace WidgetHost;
 
@@ -31,12 +34,12 @@ internal sealed class DesktopWindow : Window
     {
         this.library = library;
         this.group = group;
-        SystemBackdrop = new MicaBackdrop();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         presenter = (OverlappedPresenter)AppWindow.Presenter;
         presenter.IsMaximizable = false;
         presenter.SetBorderAndTitleBar(true, false);
         Content = new ScrollViewer { Content = stack };
+        ApplyGlass();
         stack.SizeChanged += (_, _) => DragRegion();
         AppWindow.Changed += (_, e) =>
         {
@@ -58,6 +61,46 @@ internal sealed class DesktopWindow : Window
         };
         Closed += (_, _) => Clear();
         Apply(group, shelf);
+    }
+
+    private void ApplyGlass()
+    {
+        if (!DesktopAcrylicController.IsSupported())
+        {
+            SystemBackdrop = new MicaBackdrop();
+            return;
+        }
+
+        // Floating widgets spend most of their time unfocused, especially behind apps.
+        var configuration = new SystemBackdropConfiguration { IsInputActive = true };
+        var glass = new DesktopAcrylicController();
+        if (!glass.AddSystemBackdropTarget(this.As<ICompositionSupportsSystemBackdrop>()))
+        {
+            glass.Dispose();
+            SystemBackdrop = new MicaBackdrop();
+            return;
+        }
+
+        void UpdateTint()
+        {
+            bool dark = stack.ActualTheme == ElementTheme.Dark;
+            configuration.Theme = dark ? SystemBackdropTheme.Dark : SystemBackdropTheme.Light;
+            var tint = dark ? Microsoft.UI.ColorHelper.FromArgb(255, 30, 33, 39)
+                            : Microsoft.UI.ColorHelper.FromArgb(255, 246, 248, 252);
+            glass.TintColor = glass.FallbackColor = tint;
+            glass.TintOpacity = dark ? 0.68f : 0.74f;
+            glass.LuminosityOpacity = 0.80f;
+        }
+
+        UpdateTint();
+        glass.SetSystemBackdropConfiguration(configuration);
+        stack.ActualThemeChanged += ThemeChanged;
+        void ThemeChanged(FrameworkElement sender, object args) => UpdateTint();
+        Closed += (_, _) =>
+        {
+            stack.ActualThemeChanged -= ThemeChanged;
+            glass.Dispose();
+        };
     }
 
     private bool AtExpectedBounds() => AppWindow.Position.X == expected.X && AppWindow.Position.Y == expected.Y &&

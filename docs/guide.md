@@ -156,7 +156,9 @@ In **Source**, check **Use a bearer token (desktop only)** before saving a priva
 
 ## Arrange and pin
 
-Select **+** on a saved card or choose **… → Float**. Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
+Select **+** on a saved card or choose **… → Float**. All floating widgets use frosted glass by default, including imported widgets and groups. The glass follows your Windows theme and stays visible when you switch to another app. For a solid background, turn off **Settings → Accessibility → Visual effects → Transparency effects** in Windows.
+
+Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
 
 Use **Group with** to combine widgets, **Move up** or **Move down** to reorder them, or **Ungroup this widget** to give just that card its own window. Ungrouping restores each widget's previous height. Groups saved before individual heights were recorded use the default height for each widget. **Hide widget** keeps the card in the library. Closing the library keeps visible cards running; **Quit Canvas** closes the desktop windows and saves their layout. Windows can independently activate the Board provider.
 
