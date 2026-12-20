@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "id": "classic-clock",
+  "title": "Clock",
+  "kind": "classic",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "Image", "url": "https://widgetcanvas.net/art/classic-clock.png", "size": "Stretch", "altText": "Porcelain analog clock with a silver bezel and a red second hand" }
+    ]
+  }
+}

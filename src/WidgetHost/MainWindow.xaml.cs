@@ -40,6 +40,7 @@ public sealed partial class MainWindow : Window
         {
             if (quitting || (windows.Count == 0 && tray == null)) return;
             e.Cancel = true;
+            SetPreviewsVisible(false);
             AppWindow.Hide();
         };
         if (settings.Values["TrayOnly"] is true) SetTrayOnly(true);
@@ -48,6 +49,7 @@ public sealed partial class MainWindow : Window
             if (openRequested.WaitOne(0)) Open();
             if (previewRequested.WaitOne(0)) Preview();
             if (File.GetLastWriteTimeUtc(store.FileName) != changed) Sync();
+            classicPreview?.Tick(DateTimeOffset.UtcNow);
             foreach (var window in windows.Values.ToArray()) window.Tick();
         };
         LoadExamples();
@@ -87,6 +89,7 @@ public sealed partial class MainWindow : Window
     internal void Open()
     {
         AppWindow.Show();
+        SetPreviewsVisible(true);
         Activate();
     }
 
@@ -177,13 +180,18 @@ public sealed partial class MainWindow : Window
         }
         foreach (var group in shelf.Groups)
         {
-            if (windows.TryGetValue(group.Key, out var window)) window.Apply(group, shelf);
-            else
+            if (windows.TryGetValue(group.Key, out var window))
             {
-                windows[group.Key] = window = new DesktopWindow(this, group, shelf);
-                window.AppWindow.IsShownInSwitchers = tray == null;
-                window.Reveal();
+                if (window.Frameless == DesktopWindow.IsStandaloneClassic(group, shelf))
+                {
+                    window.Apply(group, shelf);
+                    continue;
+                }
+                window.Dismiss();
             }
+            windows[group.Key] = window = new DesktopWindow(this, group, shelf);
+            window.AppWindow.IsShownInSwitchers = tray == null;
+            window.Reveal();
         }
         if (windows.Count == 0 && tray == null && !AppWindow.IsVisible) Open();
 

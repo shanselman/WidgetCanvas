@@ -88,27 +88,14 @@ internal static class EverydayDevices
     private static (string, bool?) Endpoint(IEnumDevices devices, int flow, string fallback)
     {
         IDevice? device = null;
-        IProperties? properties = null;
         IVolume? volume = null;
         string name = fallback;
         try
         {
             devices.GetDefaultAudioEndpoint(flow, 2 /* eCommunications */, out device);
             name = flow == 1 ? "Microphone" : "Output";
-            device.OpenPropertyStore(0, out properties);
-            var key = new PropertyKey { Format = new("a45c254e-df1c-4efd-8020-67d146a850e0"), Id = 14 };
-            properties.GetValue(ref key, out var value);
-            try
-            {
-                if (value.Type == 31 && Marshal.PtrToStringUni(value.Text) is { Length: > 0 } text)
-                {
-                    string clean = new(text.Where(c => char.IsLetterOrDigit(c) || " ()-_.".Contains(c)).Take(36).ToArray());
-                    if (!string.IsNullOrWhiteSpace(clean)) name = clean;
-                }
-            }
-            finally { PropVariantClear(ref value); }
-            var iid = typeof(IVolume).GUID;
-            device.Activate(ref iid, 23, 0, out volume);
+            name = FriendlyName(device, name);
+            volume = Activate<IVolume>(device);
             volume.GetMute(out bool muted);
             return (name, muted);
         }
@@ -117,9 +104,63 @@ internal static class EverydayDevices
         finally
         {
             if (volume != null) Marshal.ReleaseComObject(volume);
-            if (properties != null) Marshal.ReleaseComObject(properties);
             if (device != null) Marshal.ReleaseComObject(device);
         }
+    }
+
+    private static string FriendlyName(IDevice device, string fallback)
+    {
+        device.OpenPropertyStore(0, out var properties);
+        try
+        {
+            var key = new PropertyKey { Format = new("a45c254e-df1c-4efd-8020-67d146a850e0"), Id = 14 };
+            properties.GetValue(ref key, out var value);
+            try
+            {
+                if (value.Type == 31 && Marshal.PtrToStringUni(value.Text) is { Length: > 0 } text)
+                {
+                    string clean = new(text.Where(c => char.IsLetterOrDigit(c) || " ()-_.".Contains(c)).Take(36).ToArray());
+                    if (!string.IsNullOrWhiteSpace(clean)) return clean;
+                }
+                return fallback;
+            }
+            finally { PropVariantClear(ref value); }
+        }
+        finally { Marshal.ReleaseComObject(properties); }
+    }
+
+    internal static IEnumerable<(T Service, string Name)> PlaybackServices<T>() where T : class
+    {
+        var devices = (IEnumDevices)new DeviceEnumerator();
+        IDeviceCollection? outputs = null;
+        try
+        {
+            devices.EnumAudioEndpoints(0 /* eRender */, 1 /* DEVICE_STATE_ACTIVE */, out outputs);
+            outputs.GetCount(out uint count);
+            for (uint i = 0; i < count; i++)
+            {
+                outputs.Item(i, out var output);
+                try
+                {
+                    var service = Activate<T>(output);
+                    try { yield return (service, FriendlyName(output, $"Output {i + 1}")); }
+                    finally { Marshal.ReleaseComObject(service); }
+                }
+                finally { Marshal.ReleaseComObject(output); }
+            }
+        }
+        finally
+        {
+            if (outputs != null) Marshal.ReleaseComObject(outputs);
+            Marshal.ReleaseComObject(devices);
+        }
+    }
+
+    private static T Activate<T>(IDevice device) where T : class
+    {
+        var iid = typeof(T).GUID;
+        device.Activate(ref iid, 23, 0, out var service);
+        return (T)service;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -135,14 +176,21 @@ internal static class EverydayDevices
     [ComImport, Guid("a95664d2-9614-4f35-a746-de8db63617e6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IEnumDevices
     {
-        void EnumAudioEndpoints();
+        void EnumAudioEndpoints(int flow, uint mask, out IDeviceCollection outputs);
         void GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
+    }
+
+    [ComImport, Guid("0bd7a1be-7a1a-44db-8397-cc5392387b5e"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDeviceCollection
+    {
+        void GetCount(out uint count);
+        void Item(uint index, out IDevice device);
     }
 
     [ComImport, Guid("d666063f-1587-4e43-81f1-b948e807363f"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDevice
     {
-        void Activate(ref Guid iid, int context, nint parameters, out IVolume volume);
+        void Activate(ref Guid iid, int context, nint parameters, [MarshalAs(UnmanagedType.IUnknown)] out object service);
         void OpenPropertyStore(int access, out IProperties store);
     }
 

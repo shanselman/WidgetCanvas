@@ -16,6 +16,7 @@
     <EmbeddedResource Include="..\..\examples\*.json" LogicalName="Examples.%(Filename).json" />
     <EmbeddedResource Include="..\..\site\art\*.png" LogicalName="Gallery.%(Filename).png" />
     <EmbeddedResource Include="..\..\site\ideas.json" LogicalName="PublicFeeds.json" />
+    <EmbeddedResource Include="..\..\site\classics.json" LogicalName="Classics.json" />
     <EmbeddedResource Include="..\..\site\science.json" LogicalName="Science.json" />
     <EmbeddedResource Include="Science\sky.json" LogicalName="Sky.json" />
   </ItemGroup>

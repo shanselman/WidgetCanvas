@@ -11,6 +11,11 @@ public sealed partial class MainWindow
 {
     private WidgetExample[] examples = [];
     private GalleryCard[] gallery = [];
+    private sealed record Section(string Category, FrameworkElement Root, MenuFlyoutItem Jump, TextBlock Count, ItemsRepeater Cards);
+    private readonly List<Section> sections = [];
+    private readonly Dictionary<GalleryCard, (AdaptiveCardView View, long Minute)> previews = [];
+    private readonly Dictionary<Button, Viewbox> realizedCards = [];
+    private bool galleryClosed;
     private readonly DispatcherTimer searchDelay = new() { Interval = TimeSpan.FromMilliseconds(200) };
 
     private void LoadExamples()
@@ -23,41 +28,95 @@ public sealed partial class MainWindow
             examples = items;
         }
         catch (Exception e) when (ExchangeError(e)) { Report("Cannot open the widget gallery. " + e.Message); }
-        ExampleCategory.Items.Add("All categories");
-        foreach (var category in examples.Select(e => e.Category).Distinct().Order())
-            ExampleCategory.Items.Add(category);
-        ExampleCategory.SelectedIndex = 0;
-        ExampleCategory.SelectionChanged += (_, _) => FilterGallery();
+        var template = (DataTemplate)ExampleScroll.Resources["GallerySection"];
+        // Lead with the most visual collections, but keep the jump menu alphabetical.
+        var categories = examples.Select(e => e.Category).Append("Personal").Distinct().OrderBy(c => c switch
+        {
+            "Astronomy" or "Maps and cameras" => 0,
+            "Desktop Classics" => 1,
+            "Earth sciences" => 2,
+            "Gallery" or "Starter templates" => 4,
+            "Personal" => 5,
+            _ => 3
+        }).ThenBy(c => c);
+        foreach (var category in categories)
+        {
+            var root = (FrameworkElement)template.LoadContent();
+            var title = (TextBlock)root.FindName("CategoryTitle");
+            title.Text = category == "Gallery" ? "Feeds & more" : category;
+            var jump = new MenuFlyoutItem { Text = title.Text };
+            jump.Click += (_, _) =>
+            {
+                var top = root.TransformToVisual(ExampleSections).TransformPoint(default).Y;
+                ExampleScroll.ChangeView(null, Math.Min(top, ExampleScroll.ScrollableHeight), null, disableAnimation: true);
+            };
+            sections.Add(new(category, root, jump, (TextBlock)root.FindName("CategoryCount"), (ItemsRepeater)root.FindName("ExampleCards")));
+            ExampleSections.Children.Add(root);
+        }
+        var menu = new MenuFlyout();
+        foreach (var section in sections.OrderBy(s => s.Jump.Text)) menu.Items.Add(section.Jump);
+        JumpToCategory.Flyout = menu;
         searchDelay.Tick += (_, _) => FilterGallery();
         ExampleSearch.TextChanged += (_, _) =>
         {
             searchDelay.Stop();
             searchDelay.Start();
         };
-        Closed += (_, _) => searchDelay.Stop();
+        Closed += (_, _) =>
+        {
+            galleryClosed = true;
+            searchDelay.Stop();
+            SetPreviewsVisible(false);
+            realizedCards.Clear();
+            foreach (var preview in previews.Values) preview.View.Dispose();
+            previews.Clear();
+        };
         SavedOnly.Click += (_, _) => FilterGallery();
+    }
+
+    private void SetPreviewsVisible(bool visible)
+    {
+        foreach (var (button, body) in realizedCards)
+        {
+            if (visible) LoadPreview(button, body);
+            else (button.Tag as CancellationTokenSource)?.Cancel();
+        }
     }
 
     private void UpdateGallery(Shelf shelf)
     {
         gallery = GalleryCard.Combine(examples, shelf);
+        foreach (var removed in previews.Keys.Except(gallery).ToArray())
+            if (previews.Remove(removed, out var preview)) preview.View.Dispose();
         SavedOnly.Content = $"Saved ({shelf.Widgets.Count})";
-        if (gallery.Any(c => c.Example == null) && !ExampleCategory.Items.Contains("Personal"))
-            ExampleCategory.Items.Add("Personal");
         FilterGallery(resetScroll: false);
     }
 
     private void FilterGallery(bool resetScroll = true)
     {
         searchDelay.Stop();
-        string? category = ExampleCategory.SelectedIndex > 0 ? (string)ExampleCategory.SelectedItem : null;
-        string query = ExampleSearch.Text;
+        string query = ExampleSearch.Text.Trim();
         bool saved = SavedOnly.IsChecked == true;
-        var matches = gallery.Where(c => c.Matches(query, category, saved)).ToArray();
-        ExampleCount.Text = matches.Length == 0 ? "No matching widgets. Try a different search or filter." :
-            $"{matches.Length} {(matches.Length == 1 ? "widget" : "widgets")} · Sample previews. Select a card to add or manage it.";
-        if (ExampleCards.ItemsSource is not GalleryCard[] current || !current.SequenceEqual(matches))
-            ExampleCards.ItemsSource = matches;
+        int total = 0, visibleSections = 0;
+        bool desktopOnly = true;
+        foreach (var section in sections)
+        {
+            string text = section.Jump.Text.Contains(query, StringComparison.OrdinalIgnoreCase) ? "" : query;
+            var matches = gallery.Where(c => c.Matches(text, section.Category, saved)).ToArray();
+            if (section.Cards.ItemsSource is not GalleryCard[] current || !current.SequenceEqual(matches))
+                section.Cards.ItemsSource = matches;
+            section.Jump.Visibility = section.Root.Visibility = matches.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (matches.Length == 0) continue;
+            visibleSections++;
+            bool desktop = matches.All(c => c.Design.DesktopOnly);
+            section.Count.Text = desktop ? $"{matches.Length} · Desktop only" : matches.Length.ToString();
+            desktopOnly &= desktop;
+            total += matches.Length;
+        }
+        JumpToCategory.IsEnabled = visibleSections > 1;
+        BoardHint.Visibility = total > 0 && desktopOnly ? Visibility.Collapsed : Visibility.Visible;
+        ExampleCount.Text = total == 0 ? "No matching widgets. Try a different search or filter." :
+            $"{total} {(total == 1 ? "widget" : "widgets")} · Select a card to preview or manage it.";
         if (resetScroll) ExampleScroll.ChangeView(null, 0, null, disableAnimation: true);
     }
 
@@ -65,11 +124,16 @@ public sealed partial class MainWindow
     {
         var tile = (Grid)args.Element;
         var button = (Button)tile.FindName("CardButton");
-        var options = (Button)tile.FindName("CardOptions");
         var card = (GalleryCard)sender.ItemsSourceView.GetAt(args.Index);
+        button.CommandParameter = card;
+        // UniformGridLayout borrows and immediately recycles the first tile of
+        // offscreen sections during measure. Only build cards that survived layout.
+        await Task.Yield();
+        if (galleryClosed || !ReferenceEquals(button.CommandParameter, card) || button.Content != null) return;
+
+        var options = (Button)tile.FindName("CardOptions");
         var recipe = card.Design;
         var item = card.Example;
-        button.CommandParameter = card;
         AutomationProperties.SetAutomationId(button, card.Saved ? $"Saved-{recipe.Id}" : $"Example-{item!.Key}");
         AutomationProperties.SetName(button, card.CanShowDirectly ? $"Add {card.Title} to desktop" :
             $"{(card.Shown ? "Manage" : "Preview")} {card.Title}");
@@ -96,75 +160,110 @@ public sealed partial class MainWindow
             status.Foreground = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"];
             actions.Children.Add(status);
             string source = recipe.Kind == "science" ? recipe.Site.Name : recipe.Source ?? recipe.Kind;
-            string detail = card.Private ? " · Private" : card.Demo ? " · Sample data" : "";
+            string detail = recipe.Kind == "classic" ? " · Desktop only" : card.Private ? " · Private" : card.Demo ? " · Sample data" : "";
             string actionHint = card.CanShowDirectly ? "Add to desktop" : "Manage widget";
             ToolTipService.SetToolTip(button, $"{actionHint}\n{source}{detail} · {recipe.Id}");
         }
         actions.Children.Add(new FontIcon { Glyph = card.Shown ? "\uE712" : "\uE710", FontSize = 14 });
-        var panel = new Grid { RowSpacing = 8, Children = { header } };
+        var body = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, IsHitTestVisible = false };
+        Grid.SetRow(body, 1);
+        var panel = new Grid { RowSpacing = 8, Children = { header, body } };
         panel.RowDefinitions.Add(new() { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new());
         button.Content = panel;
+        realizedCards.Add(button, body);
+        if (AppWindow.IsVisible) LoadPreview(button, body);
+    }
+
+    private async void LoadPreview(Button button, Viewbox body)
+    {
+        if (button.Tag is CancellationTokenSource { IsCancellationRequested: false }) return;
+        var card = (GalleryCard)button.CommandParameter;
+        // Schedules, sample timestamps and saved observing sites depend on the current minute.
+        long minute = card.Design.Kind is "everyday" or "json" or "rss" or "status" or "glucose" ||
+            (card.Saved && card.Design.Kind == "science") ? DateTimeOffset.UtcNow.Ticks / TimeSpan.TicksPerMinute : 0;
+        if (previews.TryGetValue(card, out var cached) && cached.Minute == minute)
+        {
+            if (body.Child != cached.View.Root) body.Child = cached.View.Root;
+            return;
+        }
+
         using var loading = new CancellationTokenSource();
-        tile.Tag = loading;
+        button.Tag = loading;
+        AdaptiveCardView? pending = null;
         try
         {
-            // Render only the design, never a saved connection, even for private cards.
-            var entry = Entry.New(recipe);
-            Snapshot sample;
-            if (recipe.Kind == "system")
-                sample = PcMonitor.Sample(recipe.Chart == "cpu-gpu-ram");
-            else if (recipe.Kind == "science" && item != null && !card.Saved)
-            {
-                var image = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "Science", $"{recipe.Topic}.png"), loading.Token);
-                string footer = item.Credit == null ? recipe.Site.Name : $"{item.Credit} · {recipe.Site.Name}";
-                if (string.IsNullOrWhiteSpace(item.Value) || string.IsNullOrWhiteSpace(item.Detail))
-                    throw new InvalidDataException("Missing science sample.");
-                sample = new Snapshot(item.Value, Image: image, Detail: item.Detail, Footer: footer);
-            }
-            else
-            {
-                sample = await WidgetData.Load(entry, loading.Token);
-                if (item?.Value != null && recipe.Kind != "science") sample = sample with { Value = item.Value };
-            }
-            // A recycled tile may already represent a different design after a search or scroll.
-            if (!ReferenceEquals(button.Content, panel)) return;
-            var view = new AdaptiveCardView(true);
-            button.Tag = view;
-            view.Root.Width = 284;
-            view.Render(Cards.Render(entry, sample, "medium", DateTimeOffset.UtcNow, desktop: true).Template);
-            var body = new Viewbox { Child = view.Root, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly,
-                IsHitTestVisible = false };
-            Grid.SetRow(body, 1);
-            panel.Children.Add(body);
+            var payload = await Task.Run(() => PreviewPayload(card, loading.Token), loading.Token);
+            if (loading.IsCancellationRequested || !ReferenceEquals(button.Tag, loading)) return;
+            pending = new AdaptiveCardView(true);
+            pending.Root.Width = 284;
+            pending.Render(payload);
+            body.Child = pending.Root;
+            if (previews.Remove(card, out var expired)) expired.View.Dispose();
+            previews.Add(card, (pending, minute));
+            pending = null;
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested) { }
         catch (Exception e) when (ExchangeError(e))
         {
+            if (loading.IsCancellationRequested) return;
             var error = Ui.Label($"Could not preview this card. {e.Message}", "Caption");
-            Grid.SetRow(error, 1);
-            panel.Children.Add(error);
+            error.MaxWidth = 284;
+            body.Child = error;
         }
         finally
         {
-            if (ReferenceEquals(tile.Tag, loading)) tile.Tag = null;
+            pending?.Dispose();
+            if (ReferenceEquals(button.Tag, loading)) button.Tag = null;
         }
+    }
+
+    private static async Task<string> PreviewPayload(GalleryCard card, CancellationToken token)
+    {
+        // Prepare images and bind JSON off the UI thread, never using a saved connection.
+        var recipe = card.Design;
+        var item = card.Example;
+        var entry = Entry.New(recipe);
+        Snapshot sample;
+        if (recipe.Kind == "system")
+            sample = PcMonitor.Sample(recipe.Chart == "cpu-gpu-ram");
+        else if (recipe.Kind == "science" && item != null && !card.Saved)
+        {
+            var image = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "Science", $"{recipe.Topic}.png"), token);
+            string footer = item.Credit == null ? recipe.Site.Name : $"{item.Credit} · {recipe.Site.Name}";
+            if (string.IsNullOrWhiteSpace(item.Value) || string.IsNullOrWhiteSpace(item.Detail))
+                throw new InvalidDataException("Missing science sample.");
+            sample = new Snapshot(item.Value, Image: image, Detail: item.Detail, Footer: footer);
+        }
+        else
+        {
+            sample = await WidgetData.Load(entry, token);
+            if (item?.Value != null && recipe.Kind != "science") sample = sample with { Value = item.Value };
+        }
+        token.ThrowIfCancellationRequested();
+        return Cards.Render(entry, sample, "medium", DateTimeOffset.UtcNow, desktop: true).Template;
     }
 
     private void ReleaseExample(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
     {
         var tile = (Grid)args.Element;
-        (tile.Tag as CancellationTokenSource)?.Cancel();
-        tile.Tag = null;
         var button = (Button)tile.FindName("CardButton");
-        ((Button)tile.FindName("CardOptions")).CommandParameter = null;
-        (button.Tag as AdaptiveCardView)?.Dispose();
+        var card = (GalleryCard)button.CommandParameter;
+        button.CommandParameter = null;
+        if (!realizedCards.Remove(button, out var body)) return;
+        (button.Tag as CancellationTokenSource)?.Cancel();
+        var options = (Button)tile.FindName("CardOptions");
+        options.CommandParameter = null;
+        options.Visibility = Visibility.Collapsed;
+        body.Child = null;
+        // Only retain the finite built-in catalog, not an unbounded personal library.
+        if (card.Example == null && previews.Remove(card, out var preview)) preview.View.Dispose();
         ToolTipService.SetToolTip(button, null);
-        button.Tag = button.CommandParameter = button.Content = null;
+        button.Tag = button.Content = null;
     }
 
     private Task AddExample(WidgetExample example) =>
-        Import(() => Task.FromResult<(string, string)?>((example.Design.GetRawText(), example.Title)));
+        Import(() => Task.FromResult<(string, string)?>((example.Design.GetRawText(), example.Title)), fromGallery: true);
 
     private async void ChooseCard(object sender, RoutedEventArgs args)
     {
@@ -192,7 +291,7 @@ public sealed partial class MainWindow
             Add("Settings", "Science", async () => await ConfigureScience(store.Read().Find(id)));
         else if (card.Design.Plan?.Editable == true)
             Add("Settings", "Plan", async () => await ConfigurePlan(store.Read().Find(id)));
-        if (card.Design.Kind is not ("timer" or "note" or "system" or "science" or "everyday"))
+        if (card.Design.Kind is not ("timer" or "note" or "system" or "science" or "everyday" or "classic"))
             Add("Source", "Source", async () => await Configure(store.Read().Find(id)));
         Add("Export", "Export", async () => await ExportWidget(id));
         if (card.Example is { } original)

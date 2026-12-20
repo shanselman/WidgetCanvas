@@ -170,8 +170,13 @@ function draw(host, widget, size = 'desktop', galleryHeading = null) {
   }
   host.replaceChildren();
   host.dataset.size = size;
+  if (kind === 'classic' && !galleryHeading && size !== 'desktop') {
+    host.textContent = 'Desktop Classics are not available on Win+W. Select Desktop to preview this gadget.';
+    return;
+  }
   const head = galleryHeading ?? element('div', undefined, 'widget-head');
   if (!galleryHeading) head.append(element('strong', title));
+  if (kind === 'classic') head.append(element('small','Desktop only'));
   if (widget.plan || ['map','glucose','status','json','rss','science','system'].includes(kind)) head.append(element('small','Sample data'));
   const body = element('div', undefined, 'card-body');
   for (const item of card.body.filter(show)) body.append(render(item));
@@ -281,7 +286,7 @@ function gallery(host, keys) {
       note:topic.provider ? `Enable ${topic.provider} in Settings. ${topic.description}` : topic.description }
       : item.kind === 'system' ? { id:key, title, icon:'desktop', prompt:`Show ${title} usage on this PC.`,
         note:'Windows measures this PC locally. The browser shows an illustration.' }
-      : recipes.get(key) ?? everyday.find(e => e.id === key);
+      : recipes.get(key) ?? everyday.find(e => e.id === key) ?? classics.find(e => e.id === key);
     const sample = element('article', undefined, 'sample');
     sample.dataset.kind = key;
     const heading = element(page === 'examples' ? 'h2' : 'h3', title);
@@ -482,6 +487,7 @@ if (page === 'designer') {
       if (widget.kind === 'science') $('validation').textContent += ' · Sample only. Location applies in Windows.';
       if (widget.plan) $('validation').textContent += ' · Illustration only. Plan changes apply in Windows.';
       if (widget.kind === 'system') $('validation').textContent += ' · Sample only. Windows measures usage locally.';
+      if (widget.kind === 'classic') $('validation').textContent += ' · Sample image. Try the controls in Desktop Classics on Windows.';
       $('download').disabled = $('copy-json').disabled = $('format').disabled = false;
       return widget;
     } catch (e) { error(e.message); }

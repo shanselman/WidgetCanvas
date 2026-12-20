@@ -164,8 +164,23 @@ for (const meter of meters) {
   downloads.set(meter.id, raw);
   charts[meter.chart] = artwork(meter.chart);
 }
+const classicTemplate = JSON.parse(read('examples/classic.json'));
+const classics = JSON.parse(read('site/classics.json')).map(({key, title, icon, alt, note}) => {
+  const id = `classic-${key}`;
+  if (examples[id] || !icon || !note || !alt) throw new Error(`Invalid or duplicate classic: ${id}`);
+  const widget = { ...structuredClone(classicTemplate), id, title };
+  Object.assign(widget.card.body[0], {url:artwork(id), altText:alt});
+  const raw = JSON.stringify(widget, null, 2);
+  examples[id] = validate(raw, galleryArt);
+  downloads.set(id, raw);
+  return {id, title, icon, note, prompt:`Show the ${title} gadget from Desktop Classics. ${note}`};
+});
+for (const path of Object.values(galleryArt))
+  if (path.startsWith('art/classic-') && !classics.some(c => path === `art/${c.id}.png`))
+    throw new Error(`Unregistered Desktop Classic: ${path}`);
 const exampleGroups = {
   'Starter templates': Object.keys(starters),
+  'Desktop Classics': classics.map(item => item.id),
   'Everyday': everyday.map(item => item.id),
   'Gallery': ideas.filter(item => item.kind !== 'map').map(item => item.id),
   'Maps and cameras': ideas.filter(item => item.kind === 'map').map(item => item.id),
@@ -177,11 +192,12 @@ for (const [group, label] of [['Sky','Astronomy'], ['Earth','Earth sciences'], [
 const catalog = Object.entries(exampleGroups).flatMap(([category, keys]) => keys.map(key => {
   const widget = examples[key];
   const title = starters[key] ?? widget.title;
-  const idea = ideas.find(i => i.id === key) ?? everyday.find(i => i.id === key);
+  const idea = ideas.find(i => i.id === key) ?? everyday.find(i => i.id === key) ?? classics.find(i => i.id === key);
   const topic = science.find(s => s.topic === widget.topic);
   const sample = samples[widget.topic];
   const keywords = [widget.title, widget.source, widget.caption, idea?.prompt, topic?.description, topic?.provider,
-    widget.kind === 'system' && 'System performance processor memory usage', key === 'cpu-gpu-ram' && 'graphics'];
+    widget.kind === 'system' && 'System performance processor memory usage', key === 'cpu-gpu-ram' && 'graphics',
+    widget.kind === 'classic' && `${key === 'classic-modern-player' ? 'Fluent' : 'Windows 7 gadgets'} ${widget.card.body[0].altText}`];
   // Give standalone cards a stable gallery ID. Only Windows offers opt-in connection on import.
   const design = widget.type === 'AdaptiveCard' ? {version:2, id:key, title, kind:'note', card:widget}
     : idea?.portable ? {...widget, publicFeed:idea.feed} : widget;
@@ -192,7 +208,7 @@ if (new Set(catalog.map(item => item.key)).size !== catalog.length || catalog.le
   throw new Error('Every example needs exactly one category.');
 const first = [...science.filter(s => s.featured).map(s => `science-${s.topic}`),
   agentPrompt.exampleId, 'hello-insat', ...exampleGroups['This PC'], 'aurora-map', 'seattle-traffic', 'rivian-charge',
-  ...exampleGroups.Everyday];
+  ...exampleGroups['Desktop Classics'], ...exampleGroups.Everyday];
 const priority = new Map(first.map((key, i) => [key, i]));
 const hasImage = node => node.type === 'Image' || (node.body ?? node.items ?? node.columns ?? []).some(hasImage);
 const rank = item => priority.get(item.key) ?? (item.design.kind === 'science' ? first.length :
@@ -252,6 +268,7 @@ const agentPrompt = ${safeJSON(agentPrompt)};
 const ideas = ${safeJSON(ideas)};
 const catalog = ${safeJSON(catalog.map(({key,title,category,keywords}) => ({key,title,category,keywords})))};
 const everyday = ${safeJSON(everyday)};
+const classics = ${safeJSON(classics)};
 const dailySamples = ${safeJSON(dailySamples)};
 const science = ${safeJSON(science)};
 const scienceSamples = ${safeJSON(samples)};

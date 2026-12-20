@@ -55,9 +55,11 @@ foreach ($package in $noticeRoots.GetEnumerator()) {
 }
 $illustrations = Get-Content -LiteralPath "$root\site\science.json" -Raw | ConvertFrom-Json |
     ForEach-Object { "Assets/Science/$($_.topic).png" }
+$classics = Get-Content -LiteralPath "$root\site\classics.json" -Raw | ConvertFrom-Json |
+    ForEach-Object { "Assets/Classics/$($_.key).png" }
 foreach ($name in @('WidgetHost.exe','WidgetHost.dll','WidgetCore.dll','AppxManifest.xml','resources.pri','coreclr.dll',
     'AdaptiveCards.Rendering.WinUI3.dll','AdaptiveCards.ObjectModel.WinUI3.dll','Assets/Map.png',
-    'Assets/Examples.json','THIRD-PARTY-NOTICES.txt') + $illustrations) {
+    'Assets/Examples.json','THIRD-PARTY-NOTICES.txt') + $illustrations + $classics) {
     if (!$files.ContainsKey($name)) { throw "Missing required file: $name" }
 }
 if ($BundleArchitecture) {
