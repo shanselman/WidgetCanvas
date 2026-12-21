@@ -19,6 +19,16 @@ public sealed partial class MainWindow
     private readonly AgentPrompt prompt = JsonSerializer.Deserialize<AgentPrompt>(ReadSkill("prompt"), JsonSerializerOptions.Web)
         ?? throw new InvalidDataException("The packaged agent prompt is missing.");
     private bool importing;
+    private ClassicView? classicPreview;
+    private string? addingClassic;
+
+    internal ClassicView OpenClassic(string id, DesktopClassic design)
+    {
+        if (addingClassic != id || classicPreview == null) return new ClassicView(design, preview: false);
+        var view = classicPreview;
+        classicPreview = null;
+        return view;
+    }
 
     private static string ReadSkill(string name)
     {
@@ -116,7 +126,7 @@ public sealed partial class MainWindow
         return choice;
     }
 
-    private async Task Import(Func<Task<(string Text, string Title)?>> read)
+    private async Task Import(Func<Task<(string Text, string Title)?>> read, bool fromGallery = false)
     {
         if (importing) { Report("Finish the current import first."); return; }
         importing = true;
@@ -130,14 +140,26 @@ public sealed partial class MainWindow
             var title = new TextBox { Header = "Widget name", Text = recipe.Title, MaxLength = 64 };
             AutomationProperties.SetAutomationId(title, "ImportTitle");
             var sample = Entry.New(recipe);
-            using var previewCard = new AdaptiveCardView(true);
-            var snapshot = await WidgetData.Load(sample, CancellationToken.None);
-            previewCard.Render(Cards.Render(sample, snapshot, "large", DateTimeOffset.UtcNow, desktop: true).Template);
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(title);
             if (copy) panel.Children.Add(Ui.Label("This widget already exists. A separate copy will be added."));
+            using var previewCard = recipe.Kind == "classic" ? null : new AdaptiveCardView(true);
+            if (previewCard != null)
+            {
+                var snapshot = await WidgetData.Load(sample, CancellationToken.None);
+                previewCard.Render(Cards.Render(sample, snapshot, "large", DateTimeOffset.UtcNow, desktop: true).Template);
+            }
             CheckBox? connect = null;
-            if (feed != null)
+            if (recipe.Classic is { } classic)
+            {
+                panel.MaxWidth = 360;
+                panel.Children.Add(Ui.Label($"Desktop only. {classic.Note}", "Caption"));
+                classicPreview = new ClassicView(classic, preview: true);
+                if (fromGallery) classicPreview.FollowWindowsMedia();
+                classicPreview.Root.MaxHeight = 280;
+                panel.Children.Add(classicPreview.Root);
+            }
+            else if (feed != null)
             {
                 connect = FeedChoice(panel, feed, exporting: false);
                 panel.Children.Add(Ui.Label("Preview uses sample data. Leave unchecked to stay offline.", "Caption"));
@@ -162,11 +184,20 @@ public sealed partial class MainWindow
                 panel.Children.Add(Ui.Label("Measured locally on this PC. No data is sent.", "Caption"));
             }
             else if (sample.IsDemo) panel.Children.Add(Ui.Label("Sample data only. Connect your own source after import.", "Caption"));
-            panel.Children.Add(recipe.Kind == "science" ? previewCard.Root : new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
+            if (previewCard != null)
+                panel.Children.Add(recipe.Kind == "science" ? previewCard.Root : new ScrollViewer { Content = previewCard.Root, MaxHeight = 300 });
             var dialog = new ContentDialog { XamlRoot = Content.XamlRoot, Title = "Preview widget",
                 Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Add to desktop", SecondaryButtonText = "Library only", CloseButtonText = "Cancel" };
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.None) return;
+            // Carry the selected face, page or puzzle into the new window. The meter
+            // always gets a fresh live view, never the simulated preview readings.
+            if (result == ContentDialogResult.Primary && classicPreview != null && recipe.Classic?.Key != "meter")
+            {
+                panel.Children.Remove(classicPreview.Root);
+                classicPreview.Root.ClearValue(FrameworkElement.MaxHeightProperty);
+                addingClassic = recipe.Id;
+            }
             var protectedAddress = feed != null && connect?.IsChecked == true
                 ? await WidgetData.Protect(feed.Address.AbsoluteUri) : null;
             Change(s =>
@@ -186,7 +217,13 @@ public sealed partial class MainWindow
             Report($"Invalid widget JSON at line {(e.LineNumber ?? 0) + 1}. Copy only the JSON object, not surrounding prose.");
         }
         catch (Exception e) when (ExchangeError(e)) { Report("Could not import widget. " + e.Message); }
-        finally { importing = false; }
+        finally
+        {
+            classicPreview?.Dispose();
+            classicPreview = null;
+            addingClassic = null;
+            importing = false;
+        }
     }
 
     private async Task ExportWidget(string id)

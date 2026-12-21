@@ -107,6 +107,130 @@ public class WidgetTests
         Assert.Throws<InvalidDataException>(() => Recipe.Parse(recipe.Export().Replace("widgetcanvas.net","widgetcanvas.net.example.org")));
     }
 
+    [Fact]
+    public void DesktopClassicsKeepTheirNativeDesignWhenCopiedButPreviewAsOfflineImages()
+    {
+        var clock = Recipe.Example("classic");
+        var shelf = new Shelf();
+        foreach (var gadget in DesktopClassic.All)
+        {
+            var design = Recipe.FromExchange(clock.Export().Replace(clock.Classic!.Image, gadget.Image), "Ignored", out var feed);
+            Assert.Null(feed);
+            var copy = design with { Id = $"copy-{gadget.Key}", Title = $"My {gadget.Title}" };
+            shelf.Import(copy);
+            var entry = shelf.Find(copy.Id);
+            Assert.Equal(gadget, entry.Recipe.Classic);
+            Assert.Equal(gadget.Sample, entry.IsDemo);
+            Assert.Contains("data:image/png;base64,", Cards.Render(entry, new(""), "medium", Now, desktop: true).Template);
+            Assert.True(Cards.Render(entry, new(""), "medium", Now).Placeholder);
+            Assert.DoesNotContain(copy.Id, Cards.Pick(shelf, "").Template);
+            Assert.Null((copy with { Kind = "note" }).Current().Classic);
+        }
+    }
+
+    [Fact]
+    public void DesktopClassicsRejectSourcesHiddenArtAndOtherLayouts()
+    {
+        var clock = Recipe.Example("classic");
+        Assert.Throws<InvalidDataException>(() => (clock with { Source = "Sensor" }).Validate());
+        Assert.Throws<InvalidDataException>(() => Recipe.Parse(clock.Export().Replace("classic-clock.png", "earth.png")));
+        var card = JsonNode.Parse(clock.Card!.Value.GetRawText())!;
+        var body = card["body"]!.AsArray();
+        void Check() => (clock with { Card = JsonSerializer.SerializeToElement(card) }).Validate();
+        body[0]!["isVisible"] = false;
+        Assert.Throws<InvalidDataException>(Check);
+        body[0]!["isVisible"] = true;
+        body.Add(body[0]!.DeepClone());
+        Assert.Throws<InvalidDataException>(Check);
+        body.RemoveAt(1);
+        card["actions"] = JsonNode.Parse("""[{"type":"Action.OpenUrl","title":"Open","url":"https://example.org/"}]""");
+        Assert.Throws<InvalidDataException>(Check);
+    }
+
+    [Fact]
+    public void PicturePuzzleOnlySlidesAdjacentTilesAndCanBeSolvedAndReplayed()
+    {
+        var puzzle = new PicturePuzzle();
+        Assert.False(puzzle.Move(puzzle.Gap));
+        Assert.False(puzzle.Move(12)); // Across a row boundary.
+        Assert.False(puzzle.Move(-1));
+        Assert.False(puzzle.Move(16));
+        foreach (int position in new[] { 15, 14, 10, 6, 7, 11, 10, 14, 15 }) Assert.True(puzzle.Move(position));
+        Assert.True(puzzle.Solved);
+        Assert.Equal(9, puzzle.Moves);
+        Assert.False(puzzle.Move(14));
+        puzzle.Reset();
+        Assert.False(puzzle.Solved);
+        Assert.Equal(0, puzzle.Moves);
+        Assert.True(puzzle.Move(15));
+    }
+
+    [Theory]
+    [InlineData("player")]
+    [InlineData("modern-player")]
+    public void PlayerWindowsFitTheArtworkEvenWithOlderSavedBounds(string key)
+    {
+        var template = Recipe.Example("classic");
+        var design = DesktopClassic.All.Single(c => c.Key == key);
+        var player = Recipe.Parse(template.Export().Replace(template.Classic!.Image, design.Image));
+        var shelf = new Shelf();
+        shelf.Import(player);
+        var window = shelf.Show(player.Id);
+        Assert.Equal((design.Width, design.Height), (window.Width, window.Height));
+        Assert.Equal((design.Width, design.Height), design.Fit(window.Width + 32, window.Height));
+        Assert.Equal((design.Width, design.Height), design.Fit(window.Width, window.Height + 76));
+        Assert.False(shelf.Find(player.Id).IsDemo);
+    }
+
+    [Fact]
+    public void RepeatFollowsTheReportedPlaybackRateAndNeverRestartsPausedOrFinishedTracks()
+    {
+        MediaProgress Reading(double rate, double age) => MediaProgress.At(TimeSpan.FromSeconds(10),
+            TimeSpan.FromSeconds(70), TimeSpan.FromSeconds(66), Now.AddSeconds(-age), Now, rate);
+        var nearEnd = Reading(2, 1);
+        Assert.Equal(58, nearEnd.Elapsed);
+        Assert.Equal(TimeSpan.FromMilliseconds(850), nearEnd.RestartDelay);
+        Assert.Null(Reading(1, 1).RestartDelay);
+        Assert.Null(Reading(2, 2).RestartDelay);
+        Assert.Null(Reading(1, 90).RestartDelay);
+        Assert.Null(Reading(0, 30).RestartDelay);
+        Assert.Equal(56, Reading(0, 30).Elapsed);
+    }
+
+    [Fact]
+    public void UnknownDurationOrMissingTimestampCannotTriggerASeek()
+    {
+        var last = TimeSpan.FromSeconds(59);
+        var unknown = MediaProgress.At(TimeSpan.Zero, TimeSpan.Zero, last, Now, Now, 1);
+        Assert.Equal(59, unknown.Elapsed);
+        Assert.Null(unknown.RestartDelay);
+        var stale = MediaProgress.At(TimeSpan.Zero, TimeSpan.FromMinutes(1), last, DateTimeOffset.MinValue, Now, 1);
+        Assert.Null(stale.RestartDelay);
+    }
+
+    [Fact]
+    public void SeparatingAClassicRestoresItsOwnWidthAndHeightInsteadOfTheGroupBounds()
+    {
+        var shelf = new Shelf();
+        var clock = Recipe.Example("classic");
+        shelf.Apply(clock);
+        shelf.Apply(Tea);
+        var original = shelf.Show(clock.Id);
+        var size = (original.Width, original.Height);
+        shelf.Arrange(clock.Id, "group", "tea");
+        shelf.Hide("tea");
+        var remaining = Assert.Single(shelf.Groups);
+        Assert.Equal(size, (remaining.Width, remaining.Height));
+        remaining.Width = 452;
+        remaining.Height = 420;
+        shelf.Arrange(clock.Id, "group", "tea");
+        var restored = JsonSerializer.Deserialize<Shelf>(JsonSerializer.Serialize(shelf, Recipe.Json), Recipe.Json)!;
+        restored.Arrange(clock.Id, "detach");
+        var detached = restored.Show(clock.Id);
+        Assert.Equal((452, 420), (detached.Width, detached.Height));
+        Assert.All(restored.Groups, group => Assert.Null(group.CustomWidths));
+    }
+
     [Theory]
     [InlineData(1, 0, 1, 800, 400, 0, 0, 800, 400)]
     [InlineData(2, 0.75, 0.25, 800, 400, 400, 0, 400, 200)]

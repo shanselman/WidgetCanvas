@@ -18,9 +18,9 @@ The Earth widget starts with a sample image. **Latest image** opens NOAA’s cur
 
 [Download Widget Canvas](https://widgetcanvas.net/#install) for Windows 11 (x64 or ARM64). Double-click the signed `.msixbundle` and choose **Install**.
 
-Browse the same 63 widgets in **My widgets** or the [web gallery](https://widgetcanvas.net/examples/). Search by name or filter by category. In Windows, preview a card and choose **Add to desktop** or **Library only**. **Saved** in the app shows your own widgets; web bookmarks stay in that browser.
+Browse the same 73 widgets in **My widgets** or the [web gallery](https://widgetcanvas.net/examples/). In Windows, scroll through categories, use **Jump to** or search, then preview a card and choose **Add to desktop** or **Library only**. **Saved** in the app shows your own widgets; web bookmarks stay in that browser.
 
-Try [19 science widgets](docs/science.md), [12 Everyday tools](docs/everyday.md) or [This PC](https://widgetcanvas.net/examples/#this-pc) for CPU, GPU and memory usage. Use Widget Canvas 0.6.0 or newer for the complete collection.
+Try [19 science widgets](docs/science.md), [12 Everyday tools](docs/everyday.md) or [This PC](https://widgetcanvas.net/examples/#this-pc) for CPU, GPU and memory usage. [Desktop Classics](docs/guide.md#desktop-classics) includes nine retro gadgets and a modern WinUI player. Both music players follow your active Windows media app.
 
 You can also download a widget, double-click the `.widgetcanvas` file and choose **Add to desktop**:
 

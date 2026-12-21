@@ -14,6 +14,9 @@ public sealed record Snapshot(string Value, DateTimeOffset? At = null, string? T
     [System.Text.Json.Serialization.JsonIgnore]
     public EverydayPlot? Diagram { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PcUsage? Usage { get; init; }
+
     public static Snapshot Failure(string error) => new("Unavailable", Error: error);
 
     public string TimeLabel(DateTimeOffset now)

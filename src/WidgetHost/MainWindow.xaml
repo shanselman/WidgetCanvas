@@ -71,8 +71,9 @@
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="ExampleSearch" PlaceholderText="Search widgets" AutomationProperties.Name="Search widgets"
                          AutomationProperties.AutomationId="ExampleSearch" />
-                <ComboBox Grid.Column="1" x:Name="ExampleCategory" Width="168" AutomationProperties.Name="Category"
-                          AutomationProperties.AutomationId="ExampleCategory" />
+                <DropDownButton Grid.Column="1" x:Name="JumpToCategory" Content="Jump to"
+                                AutomationProperties.Name="Jump to category" AutomationProperties.AutomationId="JumpToCategory"
+                                ToolTipService.ToolTip="Scroll to a category" />
                 <ToggleButton Grid.Column="2" x:Name="SavedOnly" AutomationProperties.AutomationId="SavedOnly"
                               ToolTipService.ToolTip="Show only saved widgets" />
             </Grid>
@@ -84,29 +85,48 @@
                 <TextBlock x:Name="ExampleCount" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
                            Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <ScrollViewer Grid.Row="1" x:Name="ExampleScroll" AutomationProperties.Name="Widget gallery">
-                    <ItemsRepeater x:Name="ExampleCards" Margin="0,0,8,0"
-                                   ElementPrepared="PrepareExample" ElementClearing="ReleaseExample">
-                        <ItemsRepeater.Layout>
-                            <UniformGridLayout MinItemWidth="220" MinItemHeight="226" ItemsStretch="Fill"
-                                               MinColumnSpacing="12" MinRowSpacing="12" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate>
-                                <Grid>
-                                    <Button x:Name="CardButton" Click="ChooseCard"
-                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                            VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                            Padding="12" CornerRadius="10" />
-                                    <Button x:Name="CardOptions" Click="ManageCard" Visibility="Collapsed"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,5,0"
-                                            Style="{StaticResource SubtleButtonStyle}" Width="32" Height="32" Padding="0"
-                                            ToolTipService.ToolTip="More options">
-                                        <FontIcon Glyph="&#xE712;" FontSize="14" />
-                                    </Button>
+                    <ScrollViewer.Resources>
+                        <DataTemplate x:Key="GallerySection">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="CategoryTitle" Style="{StaticResource SubtitleTextBlockStyle}"
+                                               AutomationProperties.HeadingLevel="Level2" />
+                                    <TextBlock x:Name="CategoryCount" Grid.Column="1" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <Border Grid.Column="2" Height="1" VerticalAlignment="Center"
+                                            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
+                                <ItemsRepeater x:Name="ExampleCards" ElementPrepared="PrepareExample" ElementClearing="ReleaseExample">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout MinItemWidth="220" MinItemHeight="208" ItemsStretch="Fill"
+                                                           MinColumnSpacing="12" MinRowSpacing="12" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Button x:Name="CardButton" Click="ChooseCard"
+                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                        VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                                        Padding="12" CornerRadius="10" />
+                                                <Button x:Name="CardOptions" Click="ManageCard" Visibility="Collapsed"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,5,0"
+                                                        Style="{StaticResource SubtleButtonStyle}" Width="32" Height="32" Padding="0"
+                                                        ToolTipService.ToolTip="More options">
+                                                    <FontIcon Glyph="&#xE712;" FontSize="14" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ScrollViewer.Resources>
+                    <StackPanel x:Name="ExampleSections" Spacing="20" Margin="0,0,8,4" />
                 </ScrollViewer>
             </Grid>
             <Grid Grid.Row="4" ColumnSpacing="16">
@@ -115,7 +135,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Win+W: Add widgets → Widget Canvas → My Widget. Choose a card and select Save."
+                <TextBlock x:Name="BoardHint" Text="Win+W: Add widgets → Widget Canvas → My Widget. Choose a card and select Save."
                            TextWrapping="Wrap" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" />
                 <CheckBox Grid.Column="1" x:Name="TrayOnly" Content="Hide taskbar buttons" AutomationProperties.AutomationId="TrayOnly"
                           Click="ChangeTrayOnly" />

@@ -22,15 +22,17 @@ public static class Cards
     public static Card Pick(Shelf shelf, string current) => Build([
         new { type = "TextBlock", text = "Choose a saved widget", weight = "Bolder" },
         new { type = "Input.ChoiceSet", id = "recipe", value = current, style = "compact",
-            choices = shelf.Widgets.Where(w => w.Recipe.Plan?.DesktopOnly != true)
+            choices = shelf.Widgets.Where(w => !w.Recipe.DesktopOnly)
                 .Select(w => new { title = $"{w.Recipe.Title} ({w.Recipe.Id})", value = w.Recipe.Id }) }
     ], [Button("save", "Save"), Button("cancel", "Cancel")], new { });
 
     public static Card Message(string text) => Build(
         [new { type = "TextBlock", text = "${message}", wrap = true }], [], new { message = text }, true);
 
-    public static Card PrivateSource(Entry entry) => Message(entry.IsAuthenticated || entry.Recipe.Plan?.DesktopOnly == true
-        ? "Private source. View this widget on your desktop." : "Private reading. Enable sharing in Widget Canvas.");
+    public static Card PrivateSource(Entry entry) => Message(entry.Recipe.Kind == "classic"
+        ? "Desktop Classics run on your desktop. Choose a different widget for Win+W."
+        : entry.IsAuthenticated || entry.Recipe.DesktopOnly
+            ? "Private source. View this widget on your desktop." : "Private reading. Enable sharing in Widget Canvas.");
 
     public static Card Render(Entry entry, Snapshot snapshot, string size, DateTimeOffset now, bool desktop = false)
     {

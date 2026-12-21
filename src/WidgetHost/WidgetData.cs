@@ -55,6 +55,8 @@ internal static class WidgetData
     {
         var r = entry.Recipe;
         if (board && entry.IsPrivate) return Snapshot.Failure("Private source.");
+        if (r.Classic is { } classic)
+            return classic.Key == "meter" && !preview && !board ? await PcMonitor.Read(false, false, token) : new("");
         if (r.Kind == "system")
             return await PcMonitor.Read(r.Chart == "cpu-gpu-ram", !small && CardTemplate.ShowsImage(entry), token);
         var now = DateTimeOffset.UtcNow;
@@ -171,7 +173,8 @@ internal static class WidgetData
         {
             EverydayPlan.Sound => 5, EverydayPlan.Runway => 30, EverydayPlan.Sun => 300, _ => 60
         });
-        if (recipe.Kind == "system") return TimeSpan.FromSeconds(failures > 0 ? 30 : board ? 14 : 2);
+        if (recipe.Kind == "system" || recipe.Classic?.Key == "meter")
+            return TimeSpan.FromSeconds(failures > 0 ? 30 : board ? 14 : 2);
         if (recipe.Kind == "science")
         {
             int minutes = ScienceTopic.Find(recipe.Topic).Minutes;

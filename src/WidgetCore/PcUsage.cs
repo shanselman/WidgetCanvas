@@ -34,6 +34,6 @@ public sealed record PcUsage(double Cpu, double? Gpu, ulong TotalBytes, ulong Av
         string gpu = !includeGpu ? "" : Gpu is double percent ? $"GPU {percent:0}% · " : "GPU unavailable · ";
         string time = at == null ? "Sample" : $"{at.Value.ToLocalTime():HH:mm:ss}";
         return new Snapshot($"CPU {Cpu:0}% · {gpu}RAM {Ram:0}%", at, Image: image,
-            Footer: $"{(TotalBytes - AvailableBytes) / gib:0.0} of {TotalBytes / gib:0.#} GiB used · {time}");
+            Footer: $"{(TotalBytes - AvailableBytes) / gib:0.0} of {TotalBytes / gib:0.#} GiB used · {time}") { Usage = this };
     }
 }

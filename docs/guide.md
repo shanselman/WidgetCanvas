@@ -6,7 +6,9 @@ Ask Copilot for a widget, import an existing [Adaptive Card](https://adaptivecar
 
 ## Start with a card
 
-In **My widgets**, search or choose a category. The grid shows sample designs, with illustrated cards first. Select a new card to preview and name it. **Library only** saves it without opening a window. **Add to desktop** saves and opens it. **Cancel** leaves your library alone. **Design your own** opens the web designer.
+In **My widgets**, scroll through the gallery or use the alphabetical **Jump to** menu to skip to a category without hiding the others. The first three sections are **Astronomy**, **Maps and cameras**, and **Desktop Classics**. Search and **Saved** filter all categories together. Each heading shows the number of matches, and empty sections disappear from both the gallery and the menu.
+
+Select a new card to preview and name it. **Library only** saves it without opening a window. **Add to desktop** saves and opens it. **Cancel** leaves your library alone. **Design your own** opens the web designer.
 
 Select **Saved** to see just your own cards. Closing or hiding a widget brings back **+**. Select the card to put the same widget back on the desktop with its settings intact. **On desktop** means it's already open. Use **…** for **Hide**, **Export**, **Source** or **Settings** where applicable. Choose **Add another from template** only if you want a separate copy without the saved connection.
 
@@ -15,6 +17,20 @@ The [web gallery](https://widgetcanvas.net/examples/) and designer use the same 
 The Windows gallery works offline. Public feed checkboxes start unchecked. For example, **Maps and cameras → Hello, INSAT!** shows India from orbit. Its sample uses simulated clouds over Natural Earth coastlines, not an observation. Check the IMD Mausam feed in the app gallery, or paste its URL in **Source** after downloading the design, to refresh from the [INSAT infrared image](https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg). **Latest image** opens the original full frame in your browser. [Science widgets](science.md) use their own optional providers in **Settings**.
 
 Under **This PC**, **CPU + RAM** uses two gauges and never queries the GPU. **CPU + GPU + RAM** adds a graphics meter. The gallery uses samples; selecting either card measures this PC locally. CPU is the busy fraction over a one-second interval. RAM shows physical memory in use. GPU is the busiest engine across adapters, summing processes on the same engine. If Windows or the driver provides no usable counters, the card reports **GPU unavailable**. No readings are exported or sent to a network service.
+
+### Desktop Classics
+
+In **My widgets**, scroll to **Desktop Classics**. Select a card to try its controls before you choose **Add to desktop**. The web gallery shows still images. The interactive versions need a Windows build with this category and run on the desktop, not Win+W.
+
+Standalone gadgets float without a window frame. Drag the artwork to move them. Hover for close, resize and options, or right-click for the menu. On both music players these controls appear inside the card. Grouping a gadget with another widget restores the shared window and headers.
+
+Tap **Clock** to change faces or **Calendar** to browse months. Both use local time. **CPU Meter** uses simulated loads in the preview and measures CPU and RAM locally only while on the desktop. In **Picture Puzzle**, slide a neighboring tile, use the arrow keys to move the gap, or select the gap to reset. **Slide Show** plays three built-in postcards without reading your files.
+
+**Now Playing** and **Modern Player** follow Windows' active media session. Both have **Repeat** and **Mute**. Modern Player also lets you seek on supported tracks. Right-click the player or open **…** for **Choose audio files** and **Follow Windows media**. Closing the widget stops its local queue, not another app. File paths, artwork and track details are not saved or exported.
+
+Repeat uses the media app's own control when possible. For seekable tracks without native repeat, the widget jumps back to the start just before the track ends. This stops when you change tracks or close the widget that started the loop. Mute targets the app in the Windows volume mixer, never the whole PC. Browser audio can be shared across tabs. If Windows reports several matching outputs, choose one from the mute menu. For local files, repeat loops the selected queue and mute affects just that player.
+
+**Weather**, **Currency** and **Feed Headlines** use sample data. You can switch units and forecasts, convert an amount and turn the page without any network connection. Reopening a widget starts a fresh view. The saved design does not include the current puzzle or clock face.
 
 ## Use any agent
 
@@ -122,6 +138,7 @@ On a saved widget, choose **… → Source**, paste an HTTPS address and choose 
 | `rss` | The first plain-text RSS item or Atom entry title (up to 300 characters). No HTML, linked images, dynamic navigation or external entities. Only fixed HTTPS actions in the template can open a site. |
 | `json` | Read [one short scalar](#json-fields-and-private-sensors) from objects or arrays. Public values may appear on Win+W. Bearer connections are desktop only. |
 | `note` | A static Adaptive Card. No data connection. |
+| `classic` | One visible [Desktop Classics](#desktop-classics) gallery image identifies a built-in desktop layout. Keep the image URL and omit actions, sources and locations. Changing the kind to `note` makes the artwork static. |
 | `science` | Local calculations or opt-in public providers with a topic-specific refresh interval. Configure the observing site in **Settings**. |
 | `system` | Local measurements approximately every three seconds on the desktop and every 15 seconds on an active Board pin. No source address. |
 | `everyday` | Offline calculations from editable settings, or desktop-only device snapshots. The mouse position is read only on **Locate**. |
@@ -156,7 +173,7 @@ In **Source**, check **Use a bearer token (desktop only)** before saving a priva
 
 ## Arrange and pin
 
-Select **+** on a saved card or choose **… → Float**. All floating widgets use frosted glass by default, including imported widgets and groups. The glass follows your Windows theme and stays visible when you switch to another app. For a solid background, turn off **Settings → Accessibility → Visual effects → Transparency effects** in Windows.
+Select **+** on a saved card or choose **… → Float**. Except for standalone [Desktop Classics](#desktop-classics), floating widgets and groups use frosted glass by default. The glass follows your Windows theme and stays visible when you switch to another app. For a solid background, turn off **Settings → Accessibility → Visual effects → Transparency effects** in Windows.
 
 Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
 

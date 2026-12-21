@@ -14,7 +14,7 @@ using WinRT;
 
 namespace WidgetHost;
 
-internal sealed class DesktopWindow : Window
+internal sealed partial class DesktopWindow : Window
 {
     private readonly MainWindow? library;
     private readonly StackPanel stack = new() { Spacing = 8 };
@@ -22,9 +22,14 @@ internal sealed class DesktopWindow : Window
     private readonly OverlappedPresenter presenter;
     private Group group;
     private string? signature;
+    private string? menuTargets;
     private bool dismissing;
     private DateTime? saveAt;
     private RectInt32 expected;
+
+    internal bool Frameless { get; }
+    internal static bool IsStandaloneClassic(Group group, Shelf shelf) =>
+        group.Items is [var id] && shelf.Find(id).Recipe.Kind == "classic";
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
@@ -37,10 +42,26 @@ internal sealed class DesktopWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         presenter = (OverlappedPresenter)AppWindow.Presenter;
         presenter.IsMaximizable = false;
-        presenter.SetBorderAndTitleBar(true, false);
-        Content = new ScrollViewer { Content = stack };
-        ApplyGlass();
-        stack.SizeChanged += (_, _) => DragRegion();
+        Frameless = IsStandaloneClassic(group, shelf);
+        if (Frameless) presenter.IsResizable = false;
+        presenter.SetBorderAndTitleBar(!Frameless, false);
+        if (Frameless)
+        {
+            InitializeClassic();
+            if (library == null)
+            {
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                timer.Tick += (_, _) => Tick();
+                Closed += (_, _) => timer.Stop();
+                timer.Start();
+            }
+        }
+        else
+        {
+            Content = new ScrollViewer { Content = stack };
+            ApplyGlass();
+            stack.SizeChanged += (_, _) => DragRegion();
+        }
         AppWindow.Changed += (_, e) =>
         {
             if (dismissing || (!e.DidPositionChange && !e.DidSizeChange) || presenter.State == OverlappedPresenterState.Minimized) return;
@@ -128,6 +149,7 @@ internal sealed class DesktopWindow : Window
     private void DragRegion()
     {
         if (dismissing) return;
+        if (Frameless) { UpdateClassicGrip(); return; }
         var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
         double scale = Scale(this);
         source.SetRegionRects(NonClientRegionKind.Caption, group.Locked ? [] :
@@ -153,8 +175,9 @@ internal sealed class DesktopWindow : Window
             AppWindow.Move(new PointInt32(work.X, work.Y));
         }
         var scale = Scale(this);
-        int width = Math.Min((int)(group.Width * scale), work.Width);
-        int height = Math.Min((int)(group.Height * scale), work.Height);
+        var dimensions = silhouette?.Fit(group.Width, group.Height) ?? (group.Width, group.Height);
+        int width = Math.Min((int)(dimensions.Width * scale), work.Width);
+        int height = Math.Min((int)(dimensions.Height * scale), work.Height);
         int inset = (int)(20 * scale);
         int x = group.X is int left ? (int)(left * scale) : work.Width - width - inset;
         int y = group.Y is int top ? (int)(top * scale) : inset;
@@ -169,20 +192,33 @@ internal sealed class DesktopWindow : Window
         bool move = signature == null || (group.X, group.Y, group.Width, group.Height, group.Monitor) !=
             (next.X, next.Y, next.Width, next.Height, next.Monitor);
         group = next;
+        if (Frameless)
+        {
+            var face = shelf.Find(group.Items[0]).Recipe.Classic;
+            move |= silhouette != face;
+            silhouette = face;
+        }
         if (move) Place();
         if (windowChanged)
         {
-            presenter.IsResizable = !group.Locked;
+            if (!Frameless) presenter.IsResizable = !group.Locked;
             presenter.IsAlwaysOnTop = group.Mode == "top";
             if (group.Mode == "behind") AppWindow.MoveInZOrderAtBottom();
             DragRegion();
         }
         var entries = group.Items.Select(shelf.Find).ToArray();
-        string key = JsonSerializer.Serialize(new { entries = entries.Select(e => new { e.Recipe, e.ProtectedAddress, e.ScienceOnline }),
-            targets = shelf.Widgets.Select(e => (e.Recipe.Id + ":" + e.Recipe.Title)) });
+        string key = JsonSerializer.Serialize(entries.Select(e => new { e.Recipe, e.ProtectedAddress, e.ScienceOnline }));
+        string targets = JsonSerializer.Serialize(shelf.Widgets.Select(e => new { e.Recipe.Id, e.Recipe.Title }));
+        bool refreshMenus = targets != menuTargets;
+        menuTargets = targets;
         if (signature == key)
         {
-            for (int i = 0; i < views.Count; i++) views[i].SetTimer(entries[i].Timer);
+            // Adding another gadget changes Group with, not the state of an open puzzle or clock.
+            for (int i = 0; i < views.Count; i++)
+            {
+                if (refreshMenus) views[i].SetMenu(Menu(entries[i].Recipe.Id, shelf));
+                views[i].SetTimer(entries[i].Timer);
+            }
             return;
         }
         signature = key;
@@ -191,9 +227,10 @@ internal sealed class DesktopWindow : Window
         foreach (var entry in entries)
         {
             var menu = Menu(entry.Recipe.Id, shelf);
-            var view = new WidgetView(entry, menu, library);
+            var view = new WidgetView(entry, menu, library, Frameless);
             views.Add(view);
-            stack.Children.Add(view.Root);
+            if (Frameless) SetClassicContent(view, entry.Recipe);
+            else stack.Children.Add(view.Root);
         }
         DragRegion();
     }

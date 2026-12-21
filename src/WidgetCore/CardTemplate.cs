@@ -7,7 +7,7 @@ namespace WidgetCore;
 // The two hosts share a deliberately small, offline-safe Adaptive Cards 1.5 profile.
 public static class CardTemplate
 {
-    private const string ArtRoot = "https://widgetcanvas.net/art/";
+    internal const string ArtRoot = "https://widgetcanvas.net/art/";
     private const string PngPrefix = "data:image/png;base64,";
     private static readonly Dictionary<string, string> Gallery = typeof(CardTemplate).Assembly.GetManifestResourceNames()
         .Where(name => name.StartsWith("Gallery.", StringComparison.Ordinal))
@@ -61,6 +61,7 @@ public static class CardTemplate
         var fields = new HashSet<string>();
         int count = 0;
         Check(card, "root");
+        if (recipe.Kind == "classic") DesktopClassic.FromCard(card);
         if (recipe.Kind == "glucose" && (!fields.Contains("time") || !fields.Contains("value")))
             throw new InvalidDataException("Glucose requires visible ${value} and ${time} text.");
         if (recipe.Kind == "timer" && !fields.Contains("remaining"))
@@ -124,7 +125,7 @@ public static class CardTemplate
                     if (Get("verb") switch
                         {
                             "start" or "pause" or "reset" => recipe.Kind == "timer",
-                            "refresh" => recipe.Kind is not ("timer" or "note"),
+                            "refresh" => recipe.Kind is not ("timer" or "note" or "classic"),
                             _ => false
                         }) break;
                     throw new InvalidDataException("Unsupported action verb for this source.");

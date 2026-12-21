@@ -1,0 +1,52 @@
+[
+  {
+    "key": "clock", "title": "Clock", "icon": "timer", "width": 300, "height": 300,
+    "alt": "Porcelain analog clock with a silver bezel and a red second hand",
+    "note": "Tap the dial to cycle through eight faces. The clock uses your PC's local time."
+  },
+  {
+    "key": "meter", "title": "CPU Meter", "icon": "desktop", "width": 368, "height": 266,
+    "alt": "Overlapping CPU and RAM gauges with sample readings",
+    "note": "The preview uses sample readings. On the desktop the dials measure this PC's CPU and memory locally."
+  },
+  {
+    "key": "calendar", "title": "Calendar", "icon": "note", "width": 248, "height": 282,
+    "alt": "Orange tear-off calendar with a curled page",
+    "note": "Tap the date to browse months. Tap the page again to return to today."
+  },
+  {
+    "key": "weather", "title": "Weather", "icon": "sun", "width": 360, "height": 240, "sample": true,
+    "alt": "Sun and clouds over a mountain skyline in Redmond",
+    "note": "Tap the sky for a three-day outlook or switch between Celsius and Fahrenheit. Sample weather only."
+  },
+  {
+    "key": "currency", "title": "Currency", "icon": "exchange", "width": 310, "height": 219, "sample": true,
+    "alt": "Currency converter with US dollar and euro flags",
+    "note": "Select the top amount to edit it, tap a flag to change currency or swap the pair. Rates are fixed samples."
+  },
+  {
+    "key": "feed", "title": "Feed Headlines", "icon": "comic", "width": 296, "height": 238, "sample": true,
+    "alt": "A newspaper with an RSS icon and three night sky headlines",
+    "note": "Tap the paper to page through three sample feeds. No live RSS connection."
+  },
+  {
+    "key": "puzzle", "title": "Picture Puzzle", "icon": "grip", "width": 242, "height": 242,
+    "alt": "Sliding tile puzzle of a hot air balloon above a green valley",
+    "note": "Slide a neighboring tile or move the gap with the arrow keys. Select the gap to reset."
+  },
+  {
+    "key": "photos", "title": "Slide Show", "icon": "play", "width": 320, "height": 238,
+    "alt": "Framed mountain lake postcard with slide show controls",
+    "note": "Browse three illustrated postcards or press Play to advance every five seconds. No photo library access."
+  },
+  {
+    "key": "player", "title": "Now Playing", "icon": "play", "width": 308, "height": 222,
+    "alt": "Mini music player with sunset album art and transport controls",
+    "note": "Follow Windows media, repeat a track or mute the playing app. Right-click for local files and source options."
+  },
+  {
+    "key": "modern-player", "title": "Modern Player", "icon": "play", "width": 396, "height": 184,
+    "alt": "WinUI 3 music player with cover art, Now Playing controls and a seek bar",
+    "note": "Repeat, mute and seek from the player. Right-click to choose local music or switch back to Windows media."
+  }
+]

@@ -10,7 +10,7 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
     "title": { "$ref": "#/$defs/label", "maxLength": 64 },
     "caption": { "$ref": "#/$defs/label", "maxLength": 160 },
-    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system", "everyday"] },
+    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system", "everyday", "classic"] },
     "plan": {
       "type": "object", "required": ["type"], "unevaluatedProperties": false,
       "description": "Everyday settings are public recipe data. Schedules repeat daily; use local HH:mm times.",
@@ -105,6 +105,17 @@
       "properties": { "at": { "$ref": "#/$defs/clock" }, "value": { "type": "integer", "minimum": 0, "maximum": 10000 } } }
   },
   "allOf": [
+    { "if": { "properties": { "kind": { "const": "classic" } } },
+      "then": { "properties": {
+        "source": false, "field": false, "latitude": false, "longitude": false,
+        "card": { "properties": {
+          "actions": { "maxItems": 0 },
+          "body": { "minItems": 1, "maxItems": 1, "items": { "required": ["url"], "properties": {
+            "type": { "const": "Image" }, "isVisible": { "const": true }, "$when": false,
+            "url": { "type": "string", "pattern": "^https://widgetcanvas\\.net/art/classic-[a-z-]+\\.png$" }
+          } } }
+        } }
+      } } },
     { "if": { "properties": { "kind": { "const": "everyday" } } },
       "then": { "required": ["plan"], "properties": { "source": false, "field": false,
         "plan": { "properties": { "type": { "enum": ["call", "runway", "mouse", "sound", "sun", "laundry", "dinner", "pool"] } } } } },

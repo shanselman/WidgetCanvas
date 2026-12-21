@@ -22,7 +22,7 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
-    check(feed || ['timer','note','science','everyday','system'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday, system or science.');
+    check(feed || ['timer','note','science','everyday','system','classic'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday, system, classic or science.');
     if (kind === 'system') check(['cpu-ram','cpu-gpu-ram'].includes(widget.chart) &&
       !['source','field','latitude','longitude'].some(key => key in widget),
       'System widgets use cpu-ram or cpu-gpu-ram without a source or location.');
@@ -153,6 +153,13 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     }
   }
   visit(card, 'root', raw ? 1 : 2, true);
+  if (kind === 'classic') {
+    const image = card.body[0];
+    check(!['source','field','latitude','longitude'].some(key => key in widget) &&
+      card.body.length === 1 && !card.actions?.length && image.type === 'Image' &&
+      image.isVisible !== false && !image.$when && galleryArt[image.url]?.startsWith('art/classic-'),
+      'Desktop Classics use one visible, packaged classic image without actions or a source. Use note for a static custom layout.');
+  }
   const required = widget.chart ? ['value','time','image'] : widget.format || widget.plan ? ['value','time'] :
     ({ glucose:['value','time'], rss:['value','time'], timer:['remaining'], map:['caption','mapUrl'], science:['value','detail','time'] }[kind] || []);
   if (widget.imageView) required.push('image');
