@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WidgetCore\WidgetCore.csproj" />
+    <ProjectReference Include="..\..\src\WidgetTool\WidgetTool.csproj" />
   </ItemGroup>
 
 </Project>
