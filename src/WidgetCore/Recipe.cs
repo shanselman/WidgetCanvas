@@ -78,6 +78,8 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
 
     public string Export() => WriteExchange(Current());
 
+    public string ExportCard() => WriteExchange(Current().Card!.Value);
+
     internal static string WriteExchange<T>(T payload)
     {
         var text = JsonSerializer.Serialize(payload, Json);

@@ -82,10 +82,10 @@ Choose **Import file** and open [the sample train card](../examples/cards/depart
 $w = '.\scripts\Widget.ps1'
 & $w Preview -Path .\examples\cards\departure.json
 & $w Import -Path .\examples\cards\departure.json -Id train -Title 'My train'
-& $w Export -Id train -CardOnly | Set-Content .\train.local.json
+& $w Export -Id train -CardOnly | Set-Content -NoNewline .\train.local.json
 ```
 
-`Import` creates a new ID, never overwrites one. `Export -CardOnly` emits the card template, not the runtime settings, current data or credentials. To edit a saved widget or use a data source, export the **full** widget, edit `card`, then `Apply` it. The [version 2 configuration](../schema/widget.schema.json) supplies identity and runtime settings outside the card. For example, [the timer](../examples/timer.json) defines the duration and a card with standard TextBlock and Action.Execute elements.
+`Import` creates a new ID, never overwrites one. `Export -CardOnly` emits the card template, not the runtime settings, current data or credentials. Both export forms use compact JSON if indentation would exceed the 64K-character import limit, and fail if the encoded design still cannot fit. Use `Set-Content -NoNewline` to avoid adding characters at that limit. To edit a saved widget or use a data source, export the **full** widget, edit `card`, then `Apply` it. The [version 2 configuration](../schema/widget.schema.json) supplies identity and runtime settings outside the card. For example, [the timer](../examples/timer.json) defines the duration and a card with standard TextBlock and Action.Execute elements.
 
 **Compatibility:** the shared profile supports Adaptive Cards 1.0–1.5 with TextBlock, Container, ColumnSet, Column, FactSet, Image (catalog PNG, inline PNG or approved snapshot), and top-level Action.OpenUrl (fixed public HTTPS links) or Action.Execute (enabled runtime verbs). Use 1.5 for new designs. There are no arbitrary scripts, remote image loads, input forms, or dynamic link destinations. Imports are for self-contained cards, not arbitrary apps, a full implementation of every Teams extension, or an A2UI message stream. Use `Test` and `Preview` before applying changes.
 
@@ -200,7 +200,7 @@ $w = '.\scripts\Widget.ps1'
 & $w Board
 ```
 
-Use `Export -Id stretch | Set-Content .\stretch.local.json` with the same `& $w` prefix to edit a saved widget. Reapplying the same ID preserves state and placement; changing seconds resets a timer. `Apply -LibraryOnly` saves without creating a new desktop placement. `Duplicate -Id stretch -Target walk -Title Walk` creates independent state. Other operations: `Open`, `Show`, `Hide`, `Up`, `Down`, `Unlock`, `Detach`, `Normal`, `Top`. `Place` accepts `-X` instead of `-Right`; offsets and dimensions are device-independent pixels.
+Use `Export -Id stretch | Set-Content -NoNewline .\stretch.local.json` with the same `& $w` prefix to edit a saved widget. Reapplying the same ID preserves state and placement; changing seconds resets a timer. `Apply -LibraryOnly` saves without creating a new desktop placement. `Duplicate -Id stretch -Target walk -Title Walk` creates independent state. Other operations: `Open`, `Show`, `Hide`, `Up`, `Down`, `Unlock`, `Detach`, `Normal`, `Top`. `Place` accepts `-X` instead of `-Right`; offsets and dimensions are device-independent pixels.
 
 See [the schema](../schema/widget.schema.json) and [starter widgets](../examples). The C# validator used by both the app and scripts enforces the shared profile and action restrictions. A new layout needs only JSON; a new data source or behavior needs runtime support.
 

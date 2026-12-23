@@ -20,8 +20,7 @@ try
         if (request.Command != "list")
         {
             var saved = shelf.Find(request.Id).Recipe;
-            Console.WriteLine(request.Command == "export-card" ? JsonSerializer.Serialize(saved.Card, Recipe.Json)
-                : JsonSerializer.Serialize(saved, Recipe.Json));
+            Console.Write(request.Command == "export-card" ? saved.ExportCard() : saved.Export());
             return 0;
         }
         foreach (var entry in shelf.Widgets)
