@@ -357,7 +357,7 @@ function addRecipeTools(sample, links, idea) {
 }
 
 if (page === 'home') gallery($('gallery'), [
-  'github-status','aurora-map','glucose','flight-status','earth-now','seattle-traffic',
+  'copilot-sessions','github-status','aurora-map','glucose','flight-status','earth-now','seattle-traffic',
   ...science.filter(s => s.featured).map(s => `science-${s.topic}`)
 ]);
 if (page === 'examples') {
