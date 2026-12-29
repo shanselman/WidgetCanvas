@@ -182,7 +182,8 @@ public sealed partial class MainWindow : Window
         {
             if (windows.TryGetValue(group.Key, out var window))
             {
-                if (window.Frameless == DesktopWindow.IsStandaloneClassic(group, shelf))
+                if (window.Frameless == DesktopWindow.IsStandaloneClassic(group, shelf) &&
+                    window.Floating == DesktopWindow.IsStandaloneCopilot(group, shelf))
                 {
                     window.Apply(group, shelf);
                     continue;

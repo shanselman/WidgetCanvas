@@ -15,10 +15,13 @@ internal sealed class WidgetView : IDisposable
     private readonly ChartHistory history = new();
     private readonly AdaptiveCardView? card;
     private readonly ClassicView? classic;
+    private readonly CopilotView? copilot;
     internal ClassicView? Classic => classic;
+    internal CopilotView? Copilot => copilot;
     private readonly MainWindow? library;
     private readonly TextBlock message = Ui.Label("Loading…");
     private readonly FrameworkElement status;
+    private readonly TextBlock? heading;
     private Entry entry;
     private Snapshot? snapshot;
     private DateTimeOffset next = DateTimeOffset.MaxValue;
@@ -54,15 +57,28 @@ internal sealed class WidgetView : IDisposable
             StartClassic();
             return;
         }
+        if (recipe.Kind == "copilot")
+        {
+            Root = copilot = new CopilotView(recipe.Title, Options, live: library != null, floating: frameless, entry.ProjectColors, entry.SessionFilter, entry.Folds, entry.Hidden, entry.Compact, entry.Palette, entry.Dark) { ContextFlyout = menu };
+            copilot.Filtered += filter => library?.Change(s => s.Replace(s.Find(recipe.Id) with { SessionFilter = filter.Active ? filter : null }));
+            copilot.Hid += hidden => library?.Change(s => s.Replace(s.Find(recipe.Id) with { Hidden = hidden.Length > 0 ? hidden : null }));
+            copilot.Folded += folds => library?.Change(s => s.Replace(s.Find(recipe.Id) with { Folds = folds.Count > 0 ? folds : null }));
+            copilot.Switched += () => library?.Change(s => s.Replace(s.Find(recipe.Id) with { Compact = copilot.Compact }));
+            copilot.Rethemed += () => library?.Change(s => s.Replace(s.Find(recipe.Id) with { Palette = copilot.Palette, Dark = copilot.Dark }));
+            copilot.Recolored += colors => library?.Change(s => s.Replace(s.Find(recipe.Id) with { ProjectColors = colors.Count > 0 ? colors : null }));
+            copilot.SetMenu(menu);
+            status = message;
+            return;
+        }
         var panel = new StackPanel { Padding = new Thickness(20, 12, 20, 16), Spacing = 8 };
         Root = panel;
         status = message;
         var header = new Grid { ColumnSpacing = 8 };
         header.ColumnDefinitions.Add(new());
         header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        var title = Ui.Label(recipe.Title, "Subtitle");
-        title.VerticalAlignment = VerticalAlignment.Center;
-        header.Children.Add(title);
+        heading = Ui.Label(recipe.Title, "Subtitle");
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(heading);
         Grid.SetColumn(Options, 1);
         header.Children.Add(Options);
         panel.Children.Add(header);
@@ -123,11 +139,20 @@ internal sealed class WidgetView : IDisposable
         Tick();
     }
 
+    public void SetTitle(string title)
+    {
+        if (heading != null) heading.Text = title;
+        copilot?.SetTitle(title);
+        AutomationProperties.SetName(Options, "Options for " + title);
+        if (ToolTipService.GetToolTip(Options) != null) ToolTipService.SetToolTip(Options, "Options for " + title);
+    }
+
     public void SetMenu(MenuFlyout menu)
     {
         classic?.AttachMediaOptions(menu);
         Options.Flyout = menu;
         if (Root.ContextFlyout != null) Root.ContextFlyout = menu;
+        copilot?.SetMenu(menu);
     }
 
     public void Tick()
@@ -135,6 +160,7 @@ internal sealed class WidgetView : IDisposable
         var now = DateTimeOffset.UtcNow;
         if (!loading && now >= next) _ = Refresh();
         if (classic != null) { classic.Tick(now); return; }
+        if (copilot != null) { copilot.Tick(now); return; }
         if (snapshot == null || card == null) return;
         int second = entry.Timer.Left(now);
         string stamp = snapshot.TimeLabel(now);

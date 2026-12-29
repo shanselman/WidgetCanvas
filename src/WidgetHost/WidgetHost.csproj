@@ -31,6 +31,7 @@
     <Content Include="..\..\site\science\*.png"
              Link="Assets\Science\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\LunarSurface.jpg;Assets\Land.png" LogicalName="Science.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\ProjectIcons.txt" LogicalName="Copilot.ProjectIcons" />
     <Content Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\..\site\SKILL.md" LogicalName="Skills.widget-canvas" />
     <EmbeddedResource Include="..\..\site\prompt.json" LogicalName="Skills.prompt" />

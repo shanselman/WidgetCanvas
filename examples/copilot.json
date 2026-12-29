@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "id": "copilot-sessions",
+  "title": "Copilot Sessions",
+  "kind": "copilot",
+  "card": {
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+      { "type": "Image", "url": "https://widgetcanvas.net/art/copilot-sessions.png", "size": "Stretch", "altText": "List of GitHub Copilot sessions: one needs input, one is working and one is unread" }
+    ]
+  }
+}

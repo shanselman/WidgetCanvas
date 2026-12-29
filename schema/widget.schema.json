@@ -10,7 +10,7 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
     "title": { "$ref": "#/$defs/label", "maxLength": 64 },
     "caption": { "$ref": "#/$defs/label", "maxLength": 160 },
-    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system", "everyday", "classic"] },
+    "kind": { "enum": ["glucose", "timer", "status", "map", "json", "note", "rss", "science", "system", "everyday", "classic", "copilot"] },
     "plan": {
       "type": "object", "required": ["type"], "unevaluatedProperties": false,
       "description": "Everyday settings are public recipe data. Schedules repeat daily; use local HH:mm times.",
@@ -142,6 +142,8 @@
     { "if": { "anyOf": [{ "required": ["sampleImage"] }, { "required": ["imageView"] }] }, "then": { "properties": { "kind": { "const": "map" } } } },
     { "if": { "required": ["format"] }, "then": { "properties": { "kind": { "const": "json" } }, "not": { "required": ["chart"] } } },
     { "if": { "required": ["publicFeed"] }, "then": { "properties": { "kind": { "enum": ["json", "map", "rss", "status"] } } } },
+    { "if": { "properties": { "kind": { "const": "copilot" } } },
+      "then": { "properties": { "source": false, "field": false, "chart": false, "latitude": false, "longitude": false } } },
     { "if": { "properties": { "kind": { "const": "system" } } },
       "then": { "required": ["chart"], "properties": { "source": false, "field": false, "latitude": false, "longitude": false } } },
     { "if": { "required": ["chart"] }, "then": { "anyOf": [

@@ -10,13 +10,15 @@ In **My widgets**, scroll through the gallery or use the alphabetical **Jump to*
 
 Select a new card to preview and name it. **Library only** saves it without opening a window. **Add to desktop** saves and opens it. **Cancel** leaves your library alone. **Design your own** opens the web designer.
 
-Select **Saved** to see just your own cards. Closing or hiding a widget brings back **+**. Select the card to put the same widget back on the desktop with its settings intact. **On desktop** means it's already open. Use **…** for **Hide**, **Export**, **Source** or **Settings** where applicable. Choose **Add another from template** only if you want a separate copy without the saved connection.
+Select **Saved** to see just your own cards. Closing or hiding a widget brings back **+**. Select the card to put the same widget back on the desktop with its settings intact. **On desktop** means it's already open. Use **…** for **Hide**, **Rename**, **Export**, **Source** or **Settings** where applicable. Choose **Add another from template** only if you want a separate copy without the saved connection.
 
 The [web gallery](https://widgetcanvas.net/examples/) and designer use the same catalog as the Windows app. Search and category filters work locally. **Saved** on the web remembers only bookmarked template IDs in that browser; it doesn't read or sync your Windows library. Previews use sample data and never read your devices.
 
 The Windows gallery works offline. Public feed checkboxes start unchecked. For example, **Maps and cameras → Hello, INSAT!** shows India from orbit. Its sample uses simulated clouds over Natural Earth coastlines, not an observation. Check the IMD Mausam feed in the app gallery, or paste its URL in **Source** after downloading the design, to refresh from the [INSAT infrared image](https://mausam.imd.gov.in/Satellite/3Dasiasec_ir1.jpg). **Latest image** opens the original full frame in your browser. [Science widgets](science.md) use their own optional providers in **Settings**.
 
 Under **This PC**, **CPU + RAM** uses two gauges and never queries the GPU. **CPU + GPU + RAM** adds a graphics meter. The gallery uses samples; selecting either card measures this PC locally. CPU is the busy fraction over a one-second interval. RAM shows physical memory in use. GPU is the busiest engine across adapters, summing processes on the same engine. If Windows or the driver provides no usable counters, the card reports **GPU unavailable**. No readings are exported or sent to a network service.
+
+**Copilot Sessions** shows which GitHub Copilot app and CLI sessions need you. See [how to use it](copilot-sessions.md) and [what it reads](copilot-sessions.md#what-it-reads).
 
 ### Desktop Classics
 
@@ -103,6 +105,7 @@ Use standard `${name}` bindings in text, titles, fact values and image alt text.
 | `map` | `${image}` and `${caption}` with `Action.OpenUrl` bound to `${mapUrl}`. |
 | `science` | `${value}`, `${detail}` and `${time}` in visible TextBlocks, plus an optional `${image}`. See [science topics and locations](science.md). |
 | `system` | `${value}` for utilization, `${time}` for memory and sample time, `${image}` for the meters. Start from [system.json](../examples/system.json) and set `chart` to `cpu-ram` or `cpu-gpu-ram`. Measurements run only on Windows. |
+| `copilot` | None. The desktop shows a live list instead of the card. Start from [copilot.json](../examples/copilot.json). Desktop only. |
 | `everyday` or `json` with `plan` | Keep `${value}` and `${time}` visible. `${detail}` and `${image}` explain the answer. See the [12 everyday plans and report formats](everyday.md). |
 | Any connected source | `refresh` verb, normally gated by `${canRefresh}`. |
 
@@ -142,6 +145,7 @@ On a saved widget, choose **… → Source**, paste an HTTPS address and choose 
 | `classic` | One visible [Desktop Classics](#desktop-classics) gallery image identifies a built-in desktop layout. Keep the image URL and omit actions, sources and locations. Changing the kind to `note` makes the artwork static. |
 | `science` | Local calculations or opt-in public providers with a topic-specific refresh interval. Configure the observing site in **Settings**. |
 | `system` | Local measurements approximately every three seconds on the desktop and every 15 seconds on an active Board pin. No source address. |
+| `copilot` | GitHub Copilot sessions on this PC, checked about once a second. Desktop only. No source address. |
 | `everyday` | Offline calculations from editable settings, or desktop-only device snapshots. The mouse position is read only on **Locate**. |
 
 Active status widgets refresh approximately once a minute; science widgets use their [topic's interval](science.md) and other active feeds refresh approximately every five minutes, with backoff after failures. Requests time out after ten seconds. Body downloads are limited to 1 MiB. Windows controls Board activation and caching, so check the timestamp. This is a glanceable display, not a medical alarm or treatment tool.
@@ -174,9 +178,9 @@ In **Source**, check **Use a bearer token (desktop only)** before saving a priva
 
 ## Arrange and pin
 
-Select **+** on a saved card or choose **… → Float**. Except for standalone [Desktop Classics](#desktop-classics), floating widgets and groups use frosted glass by default. The glass follows your Windows theme and stays visible when you switch to another app. For a solid background, turn off **Settings → Accessibility → Visual effects → Transparency effects** in Windows.
+Select **+** on a saved card or choose **… → Float**. Except for standalone [Desktop Classics](#desktop-classics) and [Copilot Sessions](copilot-sessions.md), floating widgets and groups use frosted glass by default. The glass follows your Windows theme and stays visible when you switch to another app. For a solid background, turn off **Settings → Accessibility → Visual effects → Transparency effects** in Windows.
 
-Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
+Drag the top header or resize the edges. Open **…** to see the selected window mode: **Normal window**, **Always on top** or **Behind apps**. Copilot Sessions on its own offers **Pin on top** and **Keep behind apps** instead. **Lock position and size** is a separate checkbox. These settings affect the entire window, including all grouped widgets.
 
 Use **Group with** to combine widgets, **Move up** or **Move down** to reorder them, or **Ungroup this widget** to give just that card its own window. Ungrouping restores each widget's previous height. Groups saved before individual heights were recorded use the default height for each widget. **Hide widget** keeps the card in the library. Closing the library keeps visible cards running; **Quit Canvas** closes the desktop windows and saves their layout. Windows can independently activate the Board provider.
 

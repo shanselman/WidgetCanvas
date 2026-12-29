@@ -164,6 +164,9 @@ for (const meter of meters) {
   downloads.set(meter.id, raw);
   charts[meter.chart] = artwork(meter.chart);
 }
+const copilot = JSON.parse(read('examples/copilot.json'));
+downloads.set(copilot.id, JSON.stringify(copilot, null, 2));
+examples[copilot.id] = validate(downloads.get(copilot.id), galleryArt);
 const classicTemplate = JSON.parse(read('examples/classic.json'));
 const classics = JSON.parse(read('site/classics.json')).map(({key, title, icon, alt, note}) => {
   const id = `classic-${key}`;
@@ -184,7 +187,7 @@ const exampleGroups = {
   'Everyday': everyday.map(item => item.id),
   'Gallery': ideas.filter(item => item.kind !== 'map').map(item => item.id),
   'Maps and cameras': ideas.filter(item => item.kind === 'map').map(item => item.id),
-  'This PC': meters.map(item => item.id)
+  'This PC': [copilot.id, ...meters.map(item => item.id)]
 };
 for (const [group, label] of [['Sky','Astronomy'], ['Earth','Earth sciences'], ['Almanac','Almanac']])
   exampleGroups[label] = science.filter(s => s.group === group).map(s => `science-${s.topic}`);
@@ -197,6 +200,7 @@ const catalog = Object.entries(exampleGroups).flatMap(([category, keys]) => keys
   const sample = samples[widget.topic];
   const keywords = [widget.title, widget.source, widget.caption, idea?.prompt, topic?.description, topic?.provider,
     widget.kind === 'system' && 'System performance processor memory usage', key === 'cpu-gpu-ram' && 'graphics',
+    widget.kind === 'copilot' && 'GitHub Copilot app CLI terminal WSL agents sessions waiting input approval working status',
     widget.kind === 'classic' && `${key === 'classic-modern-player' ? 'Fluent' : 'Windows 7 gadgets'} ${widget.card.body[0].altText}`];
   // Give standalone cards a stable gallery ID. Only Windows offers opt-in connection on import.
   const design = widget.type === 'AdaptiveCard' ? {version:2, id:key, title, kind:'note', card:widget}

@@ -143,7 +143,7 @@ public sealed partial class MainWindow
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(title);
             if (copy) panel.Children.Add(Ui.Label("This widget already exists. A separate copy will be added."));
-            using var previewCard = recipe.Kind == "classic" ? null : new AdaptiveCardView(true);
+            using var previewCard = recipe.Kind is "classic" or "copilot" ? null : new AdaptiveCardView(true);
             if (previewCard != null)
             {
                 var snapshot = await WidgetData.Load(sample, CancellationToken.None);
@@ -158,6 +158,14 @@ public sealed partial class MainWindow
                 if (fromGallery) classicPreview.FollowWindowsMedia();
                 classicPreview.Root.MaxHeight = 280;
                 panel.Children.Add(classicPreview.Root);
+            }
+            else if (recipe.Kind == "copilot")
+            {
+                var view = CopilotView.Preview(recipe.Title, small: false);
+                title.TextChanged += (_, _) => view.SetTitle(title.Text.Trim());
+                panel.MaxWidth = 360;
+                panel.Children.Add(Ui.Label("Desktop only. Shown with sample sessions. Yours appear after you add it.", "Caption"));
+                panel.Children.Add(new Viewbox { Child = view, MaxHeight = 400, StretchDirection = StretchDirection.DownOnly });
             }
             else if (feed != null)
             {

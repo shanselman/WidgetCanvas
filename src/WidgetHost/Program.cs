@@ -11,6 +11,11 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is [CopilotConsole.Argument])
+        {
+            CopilotConsole.Serve();
+            return;
+        }
         ComWrappersSupport.InitializeComWrappers();
         if (args.Contains("--provider"))
         {

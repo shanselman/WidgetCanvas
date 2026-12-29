@@ -1,0 +1,383 @@
+<UserControl
+    x:Class="WidgetHost.CopilotView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#F7F8F8" />
+                    <SolidColorBrush x:Key="EdgeBrush" Color="#16000000" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TrackBrush" Color="#E2E5E9" />
+                    <SolidColorBrush x:Key="TagBrush" Color="#CDD2D9" />
+                    <SolidColorBrush x:Key="ButtonBackground" Color="#EFF1F3" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#DFE3E8" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D1D6DD" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#0969DA" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#0757B8" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#064A9C" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#E4000000" />
+                    <SolidColorBrush x:Key="QuietBrush" Color="#9E000000" />
+                    <SolidColorBrush x:Key="InkBrush" Color="#3C4451" />
+                    <SolidColorBrush x:Key="ChatBrush" Color="#606265" />
+                    <SolidColorBrush x:Key="MergedBrush" Color="#8250DF" />
+                    <SolidColorBrush x:Key="OpenBrush" Color="#1A7F37" />
+                    <SolidColorBrush x:Key="ClosedBrush" Color="#CF222E" />
+                    <SolidColorBrush x:Key="RestBrush" Color="#D0D1D3" />
+                    <SolidColorBrush x:Key="AttentionBrush" Color="#8C5D00" />
+                    <SolidColorBrush x:Key="UnreadBrush" Color="#0969DA" />
+                    <SolidColorBrush x:Key="SubtleButtonBackgroundPointerOver" Color="#E6E8EB" />
+                    <SolidColorBrush x:Key="SubtleButtonBackgroundPressed" Color="#DADDE1" />
+                    <SolidColorBrush x:Key="BlueBrush" Color="#006EDB" />
+                    <SolidColorBrush x:Key="GreenBrush" Color="#2C8141" />
+                    <SolidColorBrush x:Key="YellowBrush" Color="#946A00" />
+                    <SolidColorBrush x:Key="OrangeBrush" Color="#B8500F" />
+                    <SolidColorBrush x:Key="RedBrush" Color="#DF0C24" />
+                    <SolidColorBrush x:Key="PinkBrush" Color="#CE2C85" />
+                    <SolidColorBrush x:Key="PurpleBrush" Color="#894CEB" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#1C1F24" />
+                    <SolidColorBrush x:Key="EdgeBrush" Color="#24FFFFFF" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#262A31" />
+                    <SolidColorBrush x:Key="TrackBrush" Color="#434A54" />
+                    <SolidColorBrush x:Key="TagBrush" Color="#4B535E" />
+                    <SolidColorBrush x:Key="ButtonBackground" Color="#363C46" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#465060" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2F353E" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#4493F8" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#6CABFA" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3B82DB" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="QuietBrush" Color="#C5FFFFFF" />
+                    <SolidColorBrush x:Key="InkBrush" Color="#C6CCD4" />
+                    <SolidColorBrush x:Key="ChatBrush" Color="#A3A8AF" />
+                    <SolidColorBrush x:Key="MergedBrush" Color="#AB7DF8" />
+                    <SolidColorBrush x:Key="OpenBrush" Color="#3FB950" />
+                    <SolidColorBrush x:Key="ClosedBrush" Color="#F85149" />
+                    <SolidColorBrush x:Key="RestBrush" Color="#50555D" />
+                    <SolidColorBrush x:Key="AttentionBrush" Color="#E3B341" />
+                    <SolidColorBrush x:Key="UnreadBrush" Color="#4493F8" />
+                    <SolidColorBrush x:Key="SubtleButtonBackgroundPointerOver" Color="#2D323A" />
+                    <SolidColorBrush x:Key="SubtleButtonBackgroundPressed" Color="#383E47" />
+                    <SolidColorBrush x:Key="BlueBrush" Color="#4DA0FF" />
+                    <SolidColorBrush x:Key="GreenBrush" Color="#41B445" />
+                    <SolidColorBrush x:Key="YellowBrush" Color="#D3910D" />
+                    <SolidColorBrush x:Key="OrangeBrush" Color="#ED8326" />
+                    <SolidColorBrush x:Key="RedBrush" Color="#F27D83" />
+                    <SolidColorBrush x:Key="PinkBrush" Color="#E57BB2" />
+                    <SolidColorBrush x:Key="PurpleBrush" Color="#B687F5" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="EdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="CardBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="TrackBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+                    <SolidColorBrush x:Key="TagBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="TextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="QuietBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="InkBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="ChatBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="MergedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="OpenBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="ClosedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="RestBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+                    <SolidColorBrush x:Key="AttentionBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="UnreadBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="BlueBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="GreenBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="YellowBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="OrangeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="RedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="PinkBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="PurpleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <Style x:Key="Name" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+            <Style x:Key="Strong" TargetType="TextBlock" BasedOn="{StaticResource Name}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="Fact" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+            </Style>
+            <Style x:Key="Action" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="Quiet" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource QuietBrush}" />
+            </Style>
+            <Style x:Key="Tag" TargetType="Border">
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="18" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="{ThemeResource TagBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="TagText" TargetType="TextBlock" BasedOn="{StaticResource Quiet}">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="LineHeight" Value="14" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Quiet}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="Urgent" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource AttentionBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="Icon" TargetType="Path">
+                <Setter Property="Stroke" Value="{ThemeResource InkBrush}" />
+                <Setter Property="StrokeThickness" Value="2" />
+                <Setter Property="StrokeStartLineCap" Value="Round" />
+                <Setter Property="StrokeEndLineCap" Value="Round" />
+                <Setter Property="StrokeLineJoin" Value="Round" />
+            </Style>
+            <Style x:Key="UrgentIcon" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource AttentionBrush}" />
+            </Style>
+            <Style x:Key="Chat" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource ChatBrush}" />
+            </Style>
+            <Style x:Key="OnAccent" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource AccentButtonForeground}" />
+            </Style>
+            <Style x:Key="Merged" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource MergedBrush}" />
+            </Style>
+            <Style x:Key="Open" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource OpenBrush}" />
+            </Style>
+            <Style x:Key="Closed" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource ClosedBrush}" />
+            </Style>
+            <Style x:Key="Blue" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource BlueBrush}" />
+            </Style>
+            <Style x:Key="Green" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource GreenBrush}" />
+            </Style>
+            <Style x:Key="Yellow" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource YellowBrush}" />
+            </Style>
+            <Style x:Key="Orange" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource OrangeBrush}" />
+            </Style>
+            <Style x:Key="Red" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource RedBrush}" />
+            </Style>
+            <Style x:Key="Pink" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource PinkBrush}" />
+            </Style>
+            <Style x:Key="Purple" TargetType="Path" BasedOn="{StaticResource Icon}">
+                <Setter Property="Stroke" Value="{ThemeResource PurpleBrush}" />
+            </Style>
+            <Style x:Key="IdleDot" TargetType="Ellipse">
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="7" />
+                <Setter Property="Fill" Value="{ThemeResource RestBrush}" />
+            </Style>
+            <Style x:Key="UnreadDot" TargetType="Ellipse">
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="7" />
+                <Setter Property="Fill" Value="{ThemeResource UnreadBrush}" />
+            </Style>
+            <Style x:Key="UnknownDot" TargetType="Ellipse">
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="7" />
+                <Setter Property="Stroke" Value="{ThemeResource ChatBrush}" />
+                <Setter Property="StrokeThickness" Value="1.5" />
+            </Style>
+            <!-- Unlike a brush set in code, a style follows Windows into and out of high contrast. -->
+            <Style x:Key="Surface" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EdgeBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="16" />
+            </Style>
+            <Style x:Key="Rule" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="11,10,11,12" />
+                <Setter Property="Background" Value="{ThemeResource TrackBrush}" />
+            </Style>
+            <Style x:Key="Well" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource ButtonBackground}" />
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+            <Style x:Key="Unchecked" TargetType="Border">
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ChatBrush}" />
+            </Style>
+            <Style x:Key="Checked" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource UnreadBrush}" />
+            </Style>
+            <Style x:Key="Row" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="12,8" />
+                <Setter Property="Margin" Value="-12,0" />
+            </Style>
+            <Style x:Key="Menu" TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+                <Setter Property="Background" Value="{ThemeResource CardBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EdgeBrush}" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Padding" Value="8" />
+                <Setter Property="MaxHeight" Value="540" />
+            </Style>
+            <Style x:Key="Items" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}">
+                <Setter Property="Background" Value="{ThemeResource CardBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EdgeBrush}" />
+            </Style>
+            <Style x:Key="Option" TargetType="RadioButton">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{ThemeResource UnreadBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid Background="Transparent">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Over.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CheckStates">
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="Ring.Opacity" Value="1" />
+                                                <Setter Target="Pill.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Unchecked" />
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="Pill" Opacity="0" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+                                <ContentPresenter HorizontalContentAlignment="Stretch" />
+                                <Border x:Name="Over" Opacity="0" BorderBrush="{ThemeResource ChatBrush}" BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}" />
+                                <Border x:Name="Ring" Opacity="0" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="Segment" TargetType="RadioButton" BasedOn="{StaticResource Option}">
+                <Setter Property="Background" Value="{ThemeResource CardBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ChatBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+            <Style x:Key="Fold" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+                <Setter Property="MinWidth" Value="24" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="Padding" Value="5,0" />
+                <Setter Property="Margin" Value="-5,-2" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+            <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+                <Setter Property="Width" Value="30" />
+                <Setter Property="Height" Value="30" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid>
+        <Border x:Name="Backdrop" />
+        <Border x:Name="Surface">
+            <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Hidden">
+                <StackPanel x:Name="Body" VerticalAlignment="Top" Padding="24,16,24,16">
+                    <Grid x:Name="Header" ColumnSpacing="4" Margin="0,0,-10,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="Caption" Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{ThemeResource TextBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <Button x:Name="HiddenButton" Grid.Column="1" Style="{StaticResource SubtleButtonStyle}" Height="30" Padding="8,0" CornerRadius="8"
+                                Visibility="Collapsed" Click="OpenHidden">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <Border x:Name="HiddenIcon" VerticalAlignment="Center" />
+                                <TextBlock x:Name="HiddenCount" Style="{StaticResource Quiet}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="HiddenWord" Text="hidden" Style="{StaticResource Quiet}" VerticalAlignment="Center" Margin="-2,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="FilterButton" Grid.Column="2" Style="{StaticResource Tool}" Click="OpenFilter" />
+                        <Button x:Name="CompactButton" Grid.Column="3" Style="{StaticResource Tool}" Click="SwitchSize" />
+                    </Grid>
+                    <Grid x:Name="Status" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="Headline" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource QuietBrush}"
+                                   AutomationProperties.LiveSetting="Polite">
+                            <Run x:Name="Lead" /><Run x:Name="Rest" />
+                        </TextBlock>
+                        <StackPanel x:Name="Legend" Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    </Grid>
+                    <Grid x:Name="FilterBar" ColumnSpacing="8" Margin="0,8,-8,0" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="FilterText" Style="{StaticResource Quiet}" VerticalAlignment="Center" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" Style="{StaticResource SubtleButtonStyle}" Padding="8,3" CornerRadius="8"
+                                AutomationProperties.Name="Clear filter" Click="ClearFilter">
+                            <TextBlock Text="Clear" Style="{StaticResource Section}" />
+                        </Button>
+                    </Grid>
+                    <Button x:Name="Elsewhere" Style="{StaticResource Row}" Padding="12,6" Visibility="Collapsed" Click="ClearFilter">
+                        <TextBlock x:Name="ElsewhereText" Style="{StaticResource Urgent}" />
+                    </Button>
+                    <Grid x:Name="EmptyPanel" Visibility="Collapsed">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0,30,0,34">
+                            <TextBlock x:Name="EmptyText" FontSize="24" LineHeight="32" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}"
+                                       TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="EmptyHint" MaxWidth="320" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource QuietBrush}"
+                                       TextAlignment="Center" Margin="0,6,0,0" />
+                            <Button x:Name="EmptyButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center"
+                                    Margin="0,20,0,0" Padding="16,7,16,8" CornerRadius="8" Click="ActOnEmpty" />
+                        </StackPanel>
+                    </Grid>
+                    <!-- Rows have no background, so one that slides over another mixes their texts. New rows fade in instead. -->
+                    <StackPanel x:Name="Rows" Spacing="2" Margin="0,12,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <Border x:Name="Toast" VerticalAlignment="Bottom" Margin="12" Padding="14,6,6,6" MinHeight="44" CornerRadius="10" BorderThickness="1" Visibility="Collapsed"
+                Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource TagBrush}" Translation="0,0,24">
+            <Border.Shadow>
+                <ThemeShadow />
+            </Border.Shadow>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ToastText" Style="{StaticResource Fact}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="UndoButton" Grid.Column="1" Style="{StaticResource SubtleButtonStyle}" Padding="10,4" CornerRadius="7" AutomationProperties.Name="Undo" Click="UndoHiding">
+                    <TextBlock Text="Undo" Style="{StaticResource Action}" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

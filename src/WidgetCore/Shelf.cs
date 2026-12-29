@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace WidgetCore;
 
@@ -13,6 +14,9 @@ public sealed class Group
     public int? Y { get; set; }
     public int Width { get; set; } = 380;
     public int Height { get; set; } = 400;
+    // A person chose this height, so the window no longer fits its list.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FixedHeight { get; set; }
     public Dictionary<string, int>? CustomHeights { get; set; }
     public Dictionary<string, int>? CustomWidths { get; set; }
 }
@@ -71,7 +75,7 @@ public sealed class Shelf
     private static int DefaultHeight(Recipe recipe) => recipe.Kind switch
     {
         "glucose" => 420, "map" when recipe.SampleImage != null => 500,
-        "map" => 360, "note" => 320, "rss" => 380, "science" => 390, "system" => 296,
+        "map" => 360, "note" => 320, "rss" => 380, "science" => 390, "system" => 296, "copilot" => 344,
         _ when recipe.Classic is { } classic => classic.Height,
         _ when recipe.Chart != null || recipe.Card?.GetProperty("body").EnumerateArray()
             .Any(node => node.GetProperty("type").ValueEquals("Image")) == true => 360,
@@ -85,6 +89,7 @@ public sealed class Shelf
         if (current != null) return current;
         var group = new Group { Items = [id], Y = 20 + Groups.Count * 72, Height = DefaultHeight(recipe) };
         if (recipe.Classic is { } classic) group.Width = classic.WindowWidth;
+        if (recipe.Kind == "copilot") group.Width = 432;
         Groups.Add(group);
         return group;
     }
@@ -160,6 +165,7 @@ public sealed class Shelf
                 if (other.Items.Count == 1) RememberSize(other, other.Items[0], other.Width, other.Height);
                 RememberSize(other, id, moved.Width, moved.Height);
                 other.Items.Add(id);
+                other.FixedHeight = false;
                 other.Height = Math.Min(1200, other.Height + moved.Height);
                 break;
             default: throw new InvalidOperationException("Unknown arrangement action.");
