@@ -22,10 +22,12 @@ export function validate(source, galleryArt = {}, feedCatalog = [], scienceCatal
     for (const key of Object.keys(widget)) check(keys.includes(key), `Unknown widget field: ${key}`);
     check(widget.version === 2, 'Use version 2 (number) on the widget.');
     check(typeof widget.id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(widget.id), 'Use a short lowercase id starting with a letter.');
-    check(feed || ['timer','note','science','everyday','system','classic'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday, system, classic or science.');
+    check(feed || ['timer','note','science','everyday','system','classic','copilot'].includes(kind), 'Choose a supported kind: timer, note, status, json, map, glucose, rss, everyday, system, classic, copilot or science.');
     if (kind === 'system') check(['cpu-ram','cpu-gpu-ram'].includes(widget.chart) &&
       !['source','field','latitude','longitude'].some(key => key in widget),
       'System widgets use cpu-ram or cpu-gpu-ram without a source or location.');
+    if (kind === 'copilot') check(!['source','field','latitude','longitude'].some(key => key in widget),
+      'Copilot widgets have no source or location.');
     if (kind === 'everyday' || 'plan' in widget) checkPlan(widget, check, timeZones);
     if (kind === 'science') {
       check(scienceCatalog.some(s => s.topic === widget.topic), 'Choose a topic from the science catalog.');

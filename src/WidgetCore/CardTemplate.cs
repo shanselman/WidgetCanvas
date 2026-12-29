@@ -125,7 +125,7 @@ public static class CardTemplate
                     if (Get("verb") switch
                         {
                             "start" or "pause" or "reset" => recipe.Kind == "timer",
-                            "refresh" => recipe.Kind is not ("timer" or "note" or "classic"),
+                            "refresh" => recipe.Kind is not ("timer" or "note" or "classic" or "copilot"),
                             _ => false
                         }) break;
                     throw new InvalidDataException("Unsupported action verb for this source.");

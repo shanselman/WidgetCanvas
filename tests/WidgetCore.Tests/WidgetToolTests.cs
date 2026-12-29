@@ -54,12 +54,31 @@ public class WidgetToolTests
         Assert.Contains("too large to share", result.Error);
     }
 
-    private static async Task<(int ExitCode, string Output, string Error)> RunExport(Recipe recipe, string command)
+    [Theory]
+    [InlineData("note", false)]
+    [InlineData("copilot", true)]
+    public async Task OnlyACopilotWidgetKeepsAPlacedHeight(string kind, bool kept)
+    {
+        var result = await Run(Recipe.Example(kind), new { command = "place", height = 500 }, store =>
+        {
+            var group = Assert.Single(store.Read().Groups);
+            Assert.Equal((500, kept), (group.Height, group.FixedHeight));
+            Assert.Equal(kept, File.ReadAllText(store.FileName).Contains("fixedHeight"));
+        });
+        Assert.True(result.ExitCode == 0, result.Error);
+    }
+
+    private static Task<(int ExitCode, string Output, string Error)> RunExport(Recipe recipe, string command) => Run(recipe, new { command });
+
+    private static async Task<(int ExitCode, string Output, string Error)> Run(Recipe recipe, object request, Action<Store>? check = null)
     {
         var directory = Directory.CreateTempSubdirectory();
         try
         {
-            new Store(directory.FullName).Change(s => s.Import(recipe));
+            var store = new Store(directory.FullName);
+            store.Change(s => s.Import(recipe));
+            var input = JsonSerializer.SerializeToNode(request)!;
+            (input["home"], input["id"]) = (directory.FullName, recipe.Id);
             var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
             {
                 UseShellExecute = false, RedirectStandardInput = true,
@@ -71,10 +90,11 @@ public class WidgetToolTests
             {
                 var output = process.StandardOutput.ReadToEndAsync();
                 var error = process.StandardError.ReadToEndAsync();
-                await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { command, home = directory.FullName, id = recipe.Id }));
+                await process.StandardInput.WriteAsync(input.ToJsonString());
                 process.StandardInput.Close();
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 await process.WaitForExitAsync(timeout.Token);
+                check?.Invoke(store);
                 return (process.ExitCode, await output, await error);
             }
             finally

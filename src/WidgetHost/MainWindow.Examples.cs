@@ -179,6 +179,11 @@ public sealed partial class MainWindow
     {
         if (button.Tag is CancellationTokenSource { IsCancellationRequested: false }) return;
         var card = (GalleryCard)button.CommandParameter;
+        if (card.Design.Kind == "copilot")
+        {
+            body.Child ??= CopilotView.Preview(card.Title, small: true);
+            return;
+        }
         // Schedules, sample timestamps and saved observing sites depend on the current minute.
         long minute = card.Design.Kind is "everyday" or "json" or "rss" or "status" or "glucose" ||
             (card.Saved && card.Design.Kind == "science") ? DateTimeOffset.UtcNow.Ticks / TimeSpan.TicksPerMinute : 0;
@@ -273,6 +278,32 @@ public sealed partial class MainWindow
         else await AddExample(card.Example!);
     }
 
+    private async Task Rename(string id)
+    {
+        var recipe = store.Read().Find(id).Recipe;
+        var name = new TextBox { Header = "Widget name", Text = recipe.Title, MaxLength = 64 };
+        AutomationProperties.SetAutomationId(name, "RenameTitle");
+        name.Loaded += (_, _) => name.SelectAll();
+        var error = new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot, Title = "Rename widget", Content = new StackPanel { Spacing = 10, MinWidth = 300, Children = { name, error } },
+            PrimaryButtonText = "Save", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
+        };
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            try { (recipe with { Title = name.Text.Trim() }).Validate(); }
+            catch (InvalidDataException e)
+            {
+                args.Cancel = true;
+                error.Message = e.Message;
+                error.IsOpen = true;
+            }
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        Change(s => s.Apply(s.Find(id).Recipe with { Title = name.Text.Trim() }));
+    }
+
     private void ManageCard(object sender, RoutedEventArgs args)
     {
         var button = (Button)sender;
@@ -291,8 +322,9 @@ public sealed partial class MainWindow
             Add("Settings", "Science", async () => await ConfigureScience(store.Read().Find(id)));
         else if (card.Design.Plan?.Editable == true)
             Add("Settings", "Plan", async () => await ConfigurePlan(store.Read().Find(id)));
-        if (card.Design.Kind is not ("timer" or "note" or "system" or "science" or "everyday" or "classic"))
+        if (card.Design.Kind is not ("timer" or "note" or "system" or "science" or "everyday" or "classic" or "copilot"))
             Add("Source", "Source", async () => await Configure(store.Read().Find(id)));
+        Add("Rename", "Rename", async () => await Rename(id));
         Add("Export", "Export", async () => await ExportWidget(id));
         if (card.Example is { } original)
             Add("Add another from template", "AddCopy", async () => await AddExample(original));

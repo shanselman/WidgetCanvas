@@ -24,7 +24,7 @@ internal sealed partial class DesktopWindow
         Margin = new Thickness(2, 4, 2, 0), VerticalAlignment = VerticalAlignment.Top, Opacity = 0,
         Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(222, 23, 31, 42))
     };
-    private Button? resize;
+    private Button? resize, close;
     private DesktopClassic? silhouette;
     private (int Width, int Height, int Tools, bool RailVisible) clipSize;
     private Point? pressed;
@@ -34,8 +34,17 @@ internal sealed partial class DesktopWindow
     {
         var root = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
         Content = root;
+        MakeTransparent();
+        HandlePointer(root);
+    }
 
+    private void MakeTransparent()
+    {
         // A transparent XAML panel alone still paints the window's opaque system backdrop.
+        // The system compositor needs a system queue, which WinUI does not always create.
+        if (Windows.System.DispatcherQueue.GetForCurrentThread() == null)
+            Marshal.ThrowExceptionForHR(CreateDispatcherQueueController(
+                new QueueOptions { Size = Marshal.SizeOf<QueueOptions>(), Thread = 2, Apartment = 2 }, out _));
         desktopCompositor ??= new Windows.UI.Composition.Compositor();
         this.As<ICompositionSupportsSystemBackdrop>().SystemBackdrop = desktopCompositor.CreateColorBrush(Microsoft.UI.Colors.Transparent);
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -48,7 +57,10 @@ internal sealed partial class DesktopWindow
             const uint borderColor = 34, noBorder = 0xFFFFFFFE;
             Marshal.ThrowExceptionForHR(DwmSetWindowAttribute(hwnd, borderColor, noBorder, sizeof(uint)));
         }
+    }
 
+    private void HandlePointer(Grid root)
+    {
         // Allow a pointer to cross the transparent gap between a round face and its tools.
         var hide = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         void ShowTools()
@@ -108,6 +120,13 @@ internal sealed partial class DesktopWindow
         }), true);
     }
 
+    private void NameClose(string title)
+    {
+        if (close == null) return;
+        AutomationProperties.SetName(close, "Close " + title);
+        ToolTipService.SetToolTip(close, "Close " + title);
+    }
+
     private void SetClassicContent(WidgetView view, Recipe recipe)
     {
         var design = recipe.Classic!;
@@ -136,11 +155,15 @@ internal sealed partial class DesktopWindow
             tools.Children.Add(b);
             return b;
         }
-        void CloseButton() => Tool("\uE8BB", "Close " + recipe.Title).Click += (_, _) =>
+        void CloseButton()
         {
-            if (library == null) Close();
-            else library.Change(s => s.Hide(recipe.Id));
-        };
+            close = Tool("\uE8BB", "Close " + recipe.Title);
+            close.Click += (_, _) =>
+            {
+                if (library == null) Close();
+                else library.Change(s => s.Hide(recipe.Id));
+            };
+        }
         if (!design.IsPlayer) CloseButton();
         resize = Tool("\uE740", "Toggle gadget size");
         resize.Click += (_, _) =>
@@ -249,6 +272,16 @@ internal sealed partial class DesktopWindow
         public bool Transition;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct QueueOptions
+    {
+        public int Size;
+        public int Thread;
+        public int Apartment;
+    }
+
+    [DllImport("CoreMessaging.dll")]
+    private static extern int CreateDispatcherQueueController(QueueOptions options, out nint controller);
     [DllImport("dwmapi.dll")]
     private static extern int DwmEnableBlurBehindWindow(nint window, in BlurBehind info);
     [DllImport("dwmapi.dll")]

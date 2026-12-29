@@ -65,6 +65,7 @@ try
                 group.Y = request.Y ?? group.Y;
                 group.Width = request.Width ?? group.Width;
                 group.Height = request.Height ?? group.Height;
+                if (request.Height != null && group.Items.Count == 1 && s.Find(id).Recipe.Kind == "copilot") group.FixedHeight = true;
                 break;
             default:
                 s.Arrange(id, request.Command, request.Target);

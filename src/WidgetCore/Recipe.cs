@@ -132,8 +132,10 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             Longitude is < -180 or > 180)
             throw new InvalidDataException("Invalid time range or map coordinates.");
 
-        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss" or "science" or "system" or "everyday" or "classic"))
+        if (Kind is not ("timer" or "note" or "glucose" or "map" or "status" or "json" or "rss" or "science" or "system" or "everyday" or "classic" or "copilot"))
             throw new InvalidDataException("Unknown data source kind.");
+        if (Kind == "copilot" && (Version != 2 || Source != null || Field != null || Latitude != null || Longitude != null))
+            throw new InvalidDataException("Copilot widgets use version 2 without a source, field or location.");
         if (Kind == "classic" && (Version != 2 || Source != null || Field != null || Latitude != null || Longitude != null))
             throw new InvalidDataException("Desktop Classics use version 2 without a source, field or location.");
         if (Kind == "everyday" && Plan == null) throw new InvalidDataException("Choose an everyday plan.");
@@ -169,7 +171,7 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
             ? string.IsNullOrWhiteSpace(HealthyValue) || HealthyValue.Length > 80 || HealthyValue.Contains("://") || HealthyValue.Any(char.IsControl)
             : HealthyValue != null)
             throw new InvalidDataException("Only JSON checks require a short, plain healthyValue.");
-        if (Kind is not ("timer" or "note" or "science" or "system" or "everyday" or "classic") && string.IsNullOrWhiteSpace(Source))
+        if (Kind is not ("timer" or "note" or "science" or "system" or "everyday" or "classic" or "copilot") && string.IsNullOrWhiteSpace(Source))
             throw new InvalidDataException("Give the local connection a short source name, not a URL.");
         if (Kind == "timer" && Seconds < 1) throw new InvalidDataException("Set the timer duration in seconds.");
         if (Kind == "map" && (Latitude == null || Longitude == null || Caption == null))
@@ -217,7 +219,7 @@ public sealed record Recipe(int Version, string Id, string Title, string Kind, s
     public DesktopClassic? Classic => Kind == "classic" ? DesktopClassic.FromCard(Card!.Value) : null;
 
     [JsonIgnore]
-    public bool DesktopOnly => Kind == "classic" || Plan?.DesktopOnly == true;
+    public bool DesktopOnly => Kind is "classic" or "copilot" || Plan?.DesktopOnly == true;
 }
 
 public sealed record Countdown(int Remaining, DateTimeOffset? Deadline = null)
@@ -236,7 +238,14 @@ public sealed record Countdown(int Remaining, DateTimeOffset? Deadline = null)
 }
 
 public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddress = null, bool ShareReading = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ScienceOnline = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ScienceOnline = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Dictionary<string, string>? ProjectColors = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CopilotFilter? SessionFilter = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Dictionary<string, bool>? Folds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Hidden = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Compact = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Palette = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Dark = null)
 {
     public static Entry New(Recipe recipe) => new(recipe, new(recipe.Seconds));
 
@@ -245,7 +254,7 @@ public sealed record Entry(Recipe Recipe, Countdown Timer, string? ProtectedAddr
     {
         "science" => ScienceTopic.Find(Recipe.Topic).Provider != null && !ScienceOnline,
         "classic" => Recipe.Classic!.Sample,
-        "timer" or "note" or "system" or "everyday" => false,
+        "timer" or "note" or "system" or "everyday" or "copilot" => false,
         _ => ProtectedAddress == null
     };
     [JsonIgnore]
